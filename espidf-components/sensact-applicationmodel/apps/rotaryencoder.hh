@@ -20,7 +20,6 @@ namespace sensact::apps
 	class cRotaryEncoder2PWM: public cApplication
 	{
 	private:
-		static constexpr const char *ROTENC_TAG = "ROTENC";
 		eRotaryEncoder encoder;
 		eApplicationID target;
 		uint16_t targetStepsPerPhyicalStep;
@@ -51,13 +50,13 @@ namespace sensact::apps
 			tms_t now=ctx->Now();
 			if (!isPressedOld && isPressed)
 			{
-				RTOS_LOG_DEBUG("%s SENDS TOGGLE to %s (press edge detected)", N(), NID(target));
+				RTOS_LOG_INFO("%s pressed -> TOGGLE to %s", N(), NID(target));
 				ctx->SendTOGGLECommand(target);
 				this->lastEdge = now;
 			}
 			else if(isPressedOld && !isPressed)
 			{
-				RTOS_LOG_DEBUG("%s is released", N());
+				RTOS_LOG_INFO("%s released", N());
 				this->lastEdge = now;
 
 			}

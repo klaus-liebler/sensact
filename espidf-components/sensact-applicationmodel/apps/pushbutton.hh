@@ -17,7 +17,6 @@ namespace sensact::apps
 
 		tms_t lastPress{0};
 		tms_t lastRelease{INT64_MIN / 2}; // "lange her" -- kein Doppelklick direkt nach dem Booten
-		static constexpr const char *PUSHB_TAG = "PUSHB";
 
 	protected:
 		cPushbutton(InOutId const input) : input(input)
@@ -60,35 +59,37 @@ namespace sensact::apps
 			tms_t now = ctx->Now();
 			ctx->GetU16Input(input, inputValue);
 			bool isPressed = inputValue != 0;
+			// Jeder Wechsel eines lokalen Tasters ist eine INFO-Zeile mit der Nummer des Eingangs
 			if (!isPressedOld && isPressed)
 			{
 				this->holdShortSent = false;
-				RTOS_LOG_INFO("OnPressed");
+				RTOS_LOG_INFO("input %u pressed", (unsigned)input);
 				OnPressed(ctx);
 				this->lastPress = now;
 			}
 			else if (isPressedOld && !isPressed && ignoreUntilReleased)
 			{
+				RTOS_LOG_INFO("input %u released (was active at startup, no event)", (unsigned)input);
 				this->ignoreUntilReleased = false;
 			}
 			else if (isPressedOld && !isPressed)
 			{
-				if (now - this->lastPress < sensact::magic::SHORT_PRESS)
+				const bool shortPress = now - this->lastPress < sensact::magic::SHORT_PRESS;
+				RTOS_LOG_INFO("input %u released after %ld ms (%s)", (unsigned)input, (long)(now - this->lastPress),
+							  shortPress ? "short" : "long");
+				if (shortPress)
 				{
-					RTOS_LOG_INFO("OnReleasedShort");
 					OnReleasedShort(ctx);
 				}
 				else
 				{
-					RTOS_LOG_INFO("OnReleasedLong");
 					OnReleasedLong(ctx);
 				}
-				RTOS_LOG_INFO("OnReleased");
 				OnReleased(ctx);
 
 				if (now - lastRelease < sensact::magic::DOUBLE_PRESS)
 				{
-					RTOS_LOG_INFO("OnDoubleclick");
+					RTOS_LOG_INFO("input %u double click", (unsigned)input);
 					OnDoubleclick(ctx);
 				}
 
@@ -98,7 +99,7 @@ namespace sensact::apps
 			{
 				if (!this->holdShortSent && now - lastPress >= sensact::magic::SHORT_PRESS)
 				{
-					RTOS_LOG_INFO("OnPressedShortAndHold");
+					RTOS_LOG_INFO("input %u held", (unsigned)input);
 					OnPressedShortAndHold(ctx);
 					this->holdShortSent = true;
 				}
