@@ -22,6 +22,7 @@
 #include <span>
 
 #include "rtos/port/stm32/i2c.hpp"
+#include <rtos/log/log.hpp>
 
 namespace sensact::f103 {
 
@@ -144,7 +145,12 @@ private:
         std::array<std::byte, 2> m{};
         if (!transfer_ok(Bus::read_register(address, reg_mode1, m))) return false;
         const auto mode1 = static_cast<std::uint8_t>(m[0]) & static_cast<std::uint8_t>(~mode1_restart);
-        return mode1 == mode1_ai && static_cast<std::uint8_t>(m[1]) == mode2_invrt;
+        const bool ok = mode1 == mode1_ai && static_cast<std::uint8_t>(m[1]) == mode2_invrt;
+        if (!ok) {
+            RTOS_LOG_WARN("PCA9685 0x%02x: MODE1 0x%02x MODE2 0x%02x - wird neu eingerichtet", address,
+                          static_cast<unsigned>(m[0]), static_cast<unsigned>(m[1]));
+        }
+        return ok;
     }
 
     /// LEDn_ON/OFF eines Sollwerts (wie die Altfirmware).
@@ -185,8 +191,14 @@ private:
                 dirty >>= 1;
                 ++n;
             }
+            // Der Timeout des Treibers gilt fuer den ganzen Transfer (Standard 10 ms). Ein voller
+            // Block (Adresse, Register, 16 x 4 Byte = 66 Byte zu je 9 Takten) braucht bei 50 kHz schon
+            // 11,9 ms - mit dem Standard schlug er immer fehl, und weil ein Fehler alle Kanaele neu
+            // schreiben laesst, kam der Chip nie wieder hoch. Hier: 360 us je Byte (halbe Bus-Rate als
+            // Reserve fuer Clock-Stretching und langsame Flanken am langen Kabel) plus 2 ms.
+            const std::uint32_t timeout_us = 2'000 + (4 * n + 2) * 360;
             if (!transfer_ok(Bus::write_register(c.address, static_cast<std::uint8_t>(reg_led0 + 4 * ch),
-                                                 std::span<const std::byte>(block.data(), 4 * n)))) {
+                                                 std::span<const std::byte>(block.data(), 4 * n), timeout_us))) {
                 Lock lock;
                 c.dirty = 0xFFFF;  // nach dem Neu-Einrichten alles neu
                 return false;
