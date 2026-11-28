@@ -51,7 +51,7 @@ TEST_F(RotaryTest, FirstDetentAfterIdleIsSwallowedThenStepsAreSent)
     EXPECT_TRUE(Steps().empty());
     Turn(+1);
     Turn(-1);
-    EXPECT_EQ(Steps(), (std::vector<int16_t>{4096, -4096}));
+    EXPECT_EQ(Steps(), (std::vector<int16_t>{(int16_t)apps::STEPS_PER_DETENT, (int16_t)-apps::STEPS_PER_DETENT}));
 }
 
 TEST_F(RotaryTest, TurnRightAfterPressIsIgnoredDuringDeadTime)
@@ -73,13 +73,13 @@ TEST_F(RotaryTest, CounterWrapAroundIsASingleDetent)
     Turn(+1); // 0 -- Zaehler laeuft ueber
     auto s = Steps();
     ASSERT_EQ(s.size(), 2u);
-    EXPECT_EQ(s[1], 4096) << "Ueberlauf des Zaehlers wird als riesiger Rueckwaertsschritt interpretiert";
+    EXPECT_EQ(s[1], apps::STEPS_PER_DETENT) << "Ueberlauf des Zaehlers wird als riesiger Rueckwaertsschritt interpretiert";
 }
 
 TEST_F(RotaryTest, FastTurnDoesNotOverflowStepIntoOppositeDirection)
 {
     Turn(+1);    // aufwecken
-    Turn(+10);   // 10 Rastungen innerhalb eines Loop-Takts -> 40960 passt nicht in int16
+    Turn(+20);   // 20 Rastungen innerhalb eines Loop-Takts -> 20 x 2048 = 40960 passt nicht in int16
     auto s = Steps();
     ASSERT_EQ(s.size(), 1u);
     EXPECT_GT(s[0], 0) << "schnelles Rechtsdrehen dunkelt ab";

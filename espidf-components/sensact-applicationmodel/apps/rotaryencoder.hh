@@ -8,6 +8,9 @@ namespace sensact::apps
 {
 	constexpr uint32_t DEAD_TIME_FOR_TURN_AFTER_PRESS_OR_RELEASE = 200;
 	constexpr uint32_t MAX_TIME_BETWEEN_TURNS = 800;
+	// Schritt je Rastung an die Lampe (cSinglePWM verdoppelt ihn: 2 x 2048 = 4096 von 65535, also
+	// 16 Rastungen von dunkel bis hell). Frueher 4096 -> nur 8 Rastungen, zu grob.
+	constexpr uint16_t STEPS_PER_DETENT = 2048;
 
 	/*
 	Drehgeber mit Taster an eine dimmbare Lampe:
@@ -28,7 +31,7 @@ namespace sensact::apps
 		tms_t lastEdge{0};
 		tms_t lastRotary{0};
 	public:
-		cRotaryEncoder2PWM(eApplicationID const id, eRotaryEncoder encoder, eApplicationID target, uint16_t targetStepsPerPhyicalStep=4096):cApplication(id), encoder(encoder), target(target), targetStepsPerPhyicalStep(targetStepsPerPhyicalStep){
+		cRotaryEncoder2PWM(eApplicationID const id, eRotaryEncoder encoder, eApplicationID target, uint16_t targetStepsPerPhyicalStep=STEPS_PER_DETENT):cApplication(id), encoder(encoder), target(target), targetStepsPerPhyicalStep(targetStepsPerPhyicalStep){
 		}
 
 		eAppType GetAppType() override

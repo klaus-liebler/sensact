@@ -10,7 +10,10 @@
 //     Kanaele neu geschrieben;
 //   * jede Sekunde werden MODE1/MODE2 gelesen: ein Chip, der sich durch eine Stoerung zurueckgesetzt
 //     hat (MODE1 wieder 0x11: SLEEP, ALLCALL), faellt so auf und wird neu eingerichtet;
-//   * alle 10 s werden alle Kanaele neu geschrieben (ein gekipptes Register heilt spaetestens dann).
+//   * alle 10 s werden alle LED-Register gelesen und mit den Sollwerten verglichen; nur bei einer
+//     Abweichung werden die Kanaele neu geschrieben (ein gekipptes Register heilt spaetestens dann).
+//     Nicht blind neu schreiben: der PCA9685 uebernimmt neue Werte beim STOP, mitten in der
+//     PWM-Periode - das kuerzt oder verlaengert diese eine Periode, die Lampen zucken sichtbar.
 // Die Altfirmware wiederholte einen Transfer bis zu zehnmal im Takt der Apps (bis ueber 1 s
 // blockiert) und loeste das BUSY-Erratum nie (kein SWRST) - der Bus blieb dann bis zum Reset haengen.
 //
@@ -20,6 +23,7 @@
 // (dauernd low), 0xFFFF = voll an. Die Altfirmware hatte INVRT = 1, Open-Drain und invertierte dafuer
 // den Wert in der App (cPWM mit LowMeansLampOn = false: 65535 - Helligkeit); die neuen Apps
 // invertieren nicht.
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -96,7 +100,7 @@ public:
                 c.ready = false;
                 continue;  // im naechsten Durchlauf neu einrichten
             }
-            if (refresh) mark_all_dirty(c);
+            if (refresh && !registers_match(c)) mark_all_dirty(c);
             if (!write_dirty(c)) c.ready = false;
         }
     }
@@ -157,11 +161,36 @@ private:
         return ok;
     }
 
+    /// Stehen in den LED-Registern die Sollwerte? (Lesen aendert an den Ausgaengen nichts.)
+    /// Ein Lesefehler zaehlt als Abweichung; der Treiber hat den Bus dann schon wiederhergestellt.
+    bool registers_match(Chip& c) noexcept {
+        std::array<std::uint16_t, 16> value;
+        {
+            Lock lock;
+            value = c.value;
+        }
+        std::array<std::byte, 64> actual{};
+        if (!transfer_ok(Bus::read_register(c.address, reg_led0, actual, 2'000 + 66 * 360))) return false;
+        std::array<std::byte, 4> expected{};
+        for (unsigned ch = 0; ch < 16; ++ch) {
+            encode(ch, value[ch], expected.data());
+            for (unsigned i = 0; i < 4; ++i) {
+                if (actual[4 * ch + i] != expected[i]) {
+                    RTOS_LOG_WARN("PCA9685 0x%02x: Kanal %u weicht ab - wird neu geschrieben", c.address, ch);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /// LEDn_ON/OFF eines Sollwerts. Die Einschaltpunkte sind versetzt: Kanal n geht bei n x 256 an
-    /// (gleichmaessig ueber die 4096 Schritte der Periode), aus nach dem Tastgrad, ueber das
-    /// Periodenende hinweg (OFF < ON erlaubt, Datenblatt 7.3.3). So schalten nicht alle LDD gleichzeitig
-    /// ein; der Strom aus dem Netzteil verteilt sich. Wie der ESP32-Treiber (dort reiht sich jeder Kanal
-    /// an das Ende des vorigen; hier fest je Kanal, damit ein geaenderter Kanal nur sich selbst betrifft).
+    /// (gleichmaessig ueber die 4096 Schritte der Periode), damit nicht alle LDD gleichzeitig
+    /// einschalten - wie der ESP32-Treiber (dort reiht sich jeder Kanal an das Ende des vorigen; hier
+    /// fest je Kanal, damit ein geaenderter Kanal nur sich selbst betrifft). Der Puls reicht nie ueber
+    /// das Periodenende (ON + Tastgrad <= 4095, sonst rueckt ON nach vorn): der PCA9685 uebernimmt
+    /// neue Werte am Ende der LOW-Phase (Datenblatt 7.3.3); laege die mitten in der Periode, koennte
+    /// die Uebernahme einen Puls anschneiden.
     static void encode(unsigned channel, std::uint16_t value, std::byte* out) noexcept {
         std::uint16_t on = 0, off = 0;
         if (value == 0xFFFF) {
@@ -169,8 +198,9 @@ private:
         } else if (value == 0) {
             off = 0x1000;  // voll aus
         } else {
-            on = static_cast<std::uint16_t>(channel * 256u);
-            off = static_cast<std::uint16_t>((on + (value >> 4)) % 4096u);
+            const unsigned duty = value >> 4;  // 0..4095
+            on = static_cast<std::uint16_t>(std::min(channel * 256u, 4095u - duty));
+            off = static_cast<std::uint16_t>(on + duty);
         }
         out[0] = std::byte(on & 0xFF);
         out[1] = std::byte(on >> 8);
