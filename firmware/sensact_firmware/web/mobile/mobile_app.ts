@@ -222,7 +222,22 @@ function prepareDocument() {
 	meta("mobile-web-app-capable", "yes");
 	meta("apple-mobile-web-app-status-bar-style", "black-translucent");
 	meta("apple-mobile-web-app-title", "Licht");
-	document.title = "SensAct mobil";
+	// Installierbar ("Installieren" in Chrome): Manifest und Icons liefert die Firmware ohne Login aus
+	// (main/pwa/pwa_routes.hh), dazu ein minimaler Service Worker. Ohne HTTPS mit vertrauenswürdigem
+	// Zertifikat (Root-CA auf dem Telefon installiert) bleibt es bei "Zum Startbildschirm hinzufügen".
+	const link = (rel: string, href: string) => {
+		if (document.head.querySelector(`link[rel="${rel}"]`)) return;
+		const l = document.createElement("link");
+		l.rel = rel;
+		l.href = href;
+		document.head.appendChild(l);
+	};
+	link("manifest", "/mobil.webmanifest");
+	link("apple-touch-icon", "/sensact-192.png");
+	if ("serviceWorker" in navigator) {
+		navigator.serviceWorker.register("/sensact-sw.js").catch((e) => console.warn("Service Worker nicht registriert", e));
+	}
+	document.title = "Sensact";
 	document.documentElement.removeAttribute("data-theme");
 	document.documentElement.style.background = "#070f1c";
 	document.body.style.margin = "0";

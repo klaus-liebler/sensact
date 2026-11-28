@@ -45,6 +45,7 @@
 #include <can_message_builder_parser.hh>
 #include <nodemaster.hh>
 #include "node_f103flasher.hh"
+#include "pwa/pwa_routes.hh"
 #include <busmaster.hh>
 #include <model_node.hh>
 #include <runtimeconfig_cpp/runtimeconfig.hh>
@@ -266,13 +267,13 @@ extern "C" void app_main(void)
     httpd_conf.prvtkey_pem = esp32_pem_key_start;
     httpd_conf.prvtkey_len = esp32_pem_key_end-esp32_pem_key_start;
     httpd_conf.httpd.uri_match_fn = httpd_uri_match_wildcard;
-    httpd_conf.httpd.max_uri_handlers = 15;
+    httpd_conf.httpd.max_uri_handlers = 22;  // Webmanager 13 + PWA/Logo 6 (pwa/pwa_routes.hh) + Reserve
     ESP_ERROR_CHECK(httpd_ssl_start(&http_server, &httpd_conf));
     RTOS_LOG_INFO("Secure HTTPS Server listening on https://%s:%d", hostname, httpd_conf.port_secure);
 #elif defined(HTTP)
     httpd_config_t httpd_conf = HTTPD_DEFAULT_CONFIG();
     httpd_conf.uri_match_fn = httpd_uri_match_wildcard;
-    httpd_conf.max_uri_handlers = 15;
+    httpd_conf.max_uri_handlers = 22;  // Webmanager 13 + PWA/Logo 6 (pwa/pwa_routes.hh) + Reserve
     ESP_ERROR_CHECK(httpd_start(&http_server, &httpd_conf));
     RTOS_LOG_INFO("Unsecure HTTP Server (not secure!) listening on http://%s:%d", hostname, httpd_conf.server_port);
 #else
@@ -284,6 +285,9 @@ extern "C" void app_main(void)
 #ifdef __STATION_COMPAT_ID__
     ESP_ERROR_CHECK(wm->EnableStationPackage(cfg::NODE_ID, cfg::STATION_COMPAT_ID, "/spiffs"));
 #endif
+    // Manifest, Icons und Service Worker der installierbaren mobilen Bedienung - ohne Login und vor dem
+    // Catch-all "/*" des Webmanagers (s. pwa/pwa_routes.hh)
+    sensact::pwa::RegisterRoutes(http_server);
     wm->RegisterHTTPDHandlers(http_server);
     wm->CallMeAfterInitializationToMarkCurrentPartitionAsValid();
     
