@@ -114,9 +114,11 @@ export class F103FlashController extends ScreenController {
         this.appManagement.RegisterNamespace(this, f103flash.NAMESPACE_ID);
     }
     protected OnFirstStart(): void {
+        this.renderAll();
         this.requestStatus();
     }
     protected OnRestart(): void {
+        this.renderAll();
         this.requestStatus();
     }
     OnPause(): void {}
@@ -191,6 +193,9 @@ export class F103FlashController extends ScreenController {
         this.appManagement.SendFrame(f103flash.NAMESPACE_ID, f103flash.RequestCancel.encode({}, 0));
     }
 
+    // Die Section fuellt NUR renderAll() (wie nodemaster_controller.ts). Rendert auch Template() den Body
+    // hinein, legt lit-htmls render() eine zweite, unabhaengige Kopie daneben an: zwei Bloecke, deren
+    // Eingaben (ref inpFile) nicht zum angezeigten Zustand passen.
     private renderAll() {
         if (this.section.value) render(this.Body(), this.section.value);
     }
@@ -269,6 +274,6 @@ export class F103FlashController extends ScreenController {
 
     public Template = () => html`
         <h1>F103-Stationen über CAN flashen</h1>
-        <section ${ref(this.section)}>${this.Body()}</section>
+        <section ${ref(this.section)}></section>
     `;
 }
