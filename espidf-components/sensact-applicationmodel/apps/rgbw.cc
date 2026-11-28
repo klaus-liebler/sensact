@@ -1,8 +1,7 @@
+#include <rtos/log/log.hpp>
 #include <algorithm> // std::max
 #include "rgbw.hh"
 #include "cApplications.hh"
-#define TAG "RGBW"
-#include <sensact_logger.hh>
 namespace sensact::apps
 {
 
@@ -35,7 +34,7 @@ namespace sensact::apps
 	{
 		index %= wellKnownColors.size();
 		lastColorIndex = index;
-		LOGD(TAG, "Showing Color ID %d", (int)lastColorIndex);
+		RTOS_LOG_DEBUG("Showing Color ID %d", (int)lastColorIndex);
 		showColorOfRGBW(ctx, wellKnownColors[index]);
 	}
 
@@ -118,7 +117,7 @@ namespace sensact::apps
 	{
 		if (state == ePowerState::ACTIVE && ctx->Now() > autoOffCalc)
 		{
-			LOGI(TAG, "%s does AutoOff", N());
+			RTOS_LOG_INFO("%s does AutoOff", N());
 			switchOff(ctx);
 		}
 		if (standbyController != eApplicationID::NO_APPLICATION && state == ePowerState::ACTIVE && ctx->Now() - lastHeartbeatToStandbycontroller > sensact::magic::HEARTBEAT_STANDBY_SENDER)

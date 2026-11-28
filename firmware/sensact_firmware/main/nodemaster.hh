@@ -1,4 +1,5 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <sensact_commons.hh>
 #include "busmaster.hh"
 #include "stdint.h"
@@ -12,7 +13,6 @@
 
 #include <hal.hh>
 #include <animation_pattern.hh>
-#include <sensact_logger.hh>
 #include "node_applicationhost.hh"
 #include "node_gatewayhost.hh"
 #include "node_iohost.hh"
@@ -118,7 +118,7 @@ namespace sensact
 			lastCpuStatsLog = currentNow;
 			static char cpuStatsBuffer[2048];
 			vTaskGetRunTimeStats(cpuStatsBuffer);
-			ESP_LOGI(TAG, "CPU load per task (name\truntime\t%%):\n%s", cpuStatsBuffer);
+			RTOS_LOG_INFO("CPU load per task (name\truntime\t%%):\n%s", cpuStatsBuffer);
 #endif
 		}
 
@@ -204,29 +204,29 @@ namespace sensact
 			switch (auto reason = esp_reset_reason())
             {
             case ESP_RST_POWERON:
-                ESP_LOGI(TAG, "Reset Reason is RESET %d. MessageLog Memory is reset", reason);
+                RTOS_LOG_INFO("Reset Reason is RESET %d. MessageLog Memory is reset", reason);
 				webmanager::JournalPlugin::GetSingleton()->ResetJournal();
                 break;
             case ESP_RST_EXT:
             case ESP_RST_SW:
-                ESP_LOGI(TAG, "Reset Reason is EXT/SW %d. MessageLogEntry is added", reason);
+                RTOS_LOG_INFO("Reset Reason is EXT/SW %d. MessageLogEntry is added", reason);
                 LOGGER::Journal(messagecodes::C::SW, reason);
                 break;
             case ESP_RST_PANIC:
-                ESP_LOGI(TAG, "Reset Reason is PANIC %d. MessageLogEntry is added", reason);
+                RTOS_LOG_INFO("Reset Reason is PANIC %d. MessageLogEntry is added", reason);
                 LOGGER::Journal(messagecodes::C::PANIC, reason);
                 break;
             case ESP_RST_BROWNOUT:
-                ESP_LOGI(TAG, "Reset Reason is BROWNOUT %d. MessageLogEntry is added", reason);
+                RTOS_LOG_INFO("Reset Reason is BROWNOUT %d. MessageLogEntry is added", reason);
                 LOGGER::Journal(messagecodes::C::BROWNOUT, reason);
                 break;
             case ESP_RST_TASK_WDT:
             case ESP_RST_INT_WDT:
-                ESP_LOGI(TAG, "Reset Reason is WATCHDOG %d. MessageLogEntry is added", reason);
+                RTOS_LOG_INFO("Reset Reason is WATCHDOG %d. MessageLogEntry is added", reason);
                 LOGGER::Journal(messagecodes::C::WATCHDOG, 0);
                 break;
             default:
-                ESP_LOGI(TAG, "Reset Reason is %d. MessageLog Memory is reset", reason);
+                RTOS_LOG_INFO("Reset Reason is %d. MessageLog Memory is reset", reason);
                 webmanager::JournalPlugin::GetSingleton()->ResetJournal();
                 break;
             }
@@ -240,11 +240,11 @@ namespace sensact
 				bool manual = manualMode.load();
 				if (wasManual && !manual)
 				{
-					LOGI(TAG, "Switching back to app mode, restoring %u app outputs", (unsigned)appOutputShadow.size());
+					RTOS_LOG_INFO("Switching back to app mode, restoring %u app outputs", (unsigned)appOutputShadow.size());
 					ReplayAppOutputs();
 				}
 				wasManual = manual;
-				ESP_LOGD(TAG, "Before Apploop");
+				RTOS_LOG_DEBUG("Before Apploop");
 				hal->BeforeAppLoop();
 				CANMessage message;
 				while (hal->TryReceiveCanMessage(message) == ErrorCode::OK)
@@ -263,12 +263,12 @@ namespace sensact
 					this->currentHost = rr;
 					rr->Loop(*this);
 				}
-				ESP_LOGD(TAG, "hal->AfterAppLoop(); 1");
+				RTOS_LOG_DEBUG("hal->AfterAppLoop(); 1");
 				hal->AfterAppLoop();
-				ESP_LOGD(TAG, "hal->AfterAppLoop(); 2");
+				RTOS_LOG_DEBUG("hal->AfterAppLoop(); 2");
 				//check problem and log them
 				this->CheckAndLogHealth();
-				ESP_LOGD(TAG, "hal->CheckAndLogHealth();");
+				RTOS_LOG_DEBUG("hal->CheckAndLogHealth();");
 				xTaskDelayUntil(&xLastWakeTime, xFrequency);
 			}
 		}
@@ -290,7 +290,7 @@ namespace sensact
 			{
 				if (bm->Setup(*hal) != ErrorCode::OK)
 				{
-					LOGE(TAG, "Busmaster reported error on Setup");
+					RTOS_LOG_ERROR("Busmaster reported error on Setup");
 				}
 			}
 			PublishNodeEvent(currentNow, sensact::model::node::NodeID, eNodeEventType::NODE_STARTED, 0, 0);
@@ -302,7 +302,7 @@ namespace sensact
 			}
 			PublishNodeEvent(currentNow, sensact::model::node::NodeID, eNodeEventType::NODE_READY, 0, 0);
 
-			LOGI(TAG, "All Hosts have been configured. Now, %s is pleased to be at your service.\r\n", sensact::model::node::NodeDescription);
+			RTOS_LOG_INFO("All Hosts have been configured. Now, %s is pleased to be at your service.\r\n", sensact::model::node::NodeDescription);
 		}
 
 		void RunEternalLoopInTask(void)
@@ -315,12 +315,12 @@ namespace sensact
 			ErrorCode err = hal->TrySendCanMessage(m);
 			if (err != ErrorCode::OK)
 			{
-				LOGE(TAG, "CAN Message couln't be sent out due to %s", ErrorCodeStr[(int)err]);
+				RTOS_LOG_ERROR("CAN Message couln't be sent out due to %s", ErrorCodeStr[(int)err]);
 				LOGGER::Journal(messagecodes::C::CAN_ERROR, m.Id);
 			}
 			else
 			{
-				LOGD(TAG, "Message successfully sent out %lu", m.Id);
+				RTOS_LOG_DEBUG("Message successfully sent out %lu", m.Id);
 			}
 			if (!distributeLocally)
 				return;
@@ -470,7 +470,7 @@ namespace sensact
 				resp.success = success;
 				resp.index = index;
 				resp.value = value;
-				LOGI(TAG, "SetOutput Request for index %u to value %u was %s", index, value, success?"successful":"unsuccessful");
+				RTOS_LOG_INFO("SetOutput Request for index %u to value %u was %s", index, value, success?"successful":"unsuccessful");
 				reply.Send(WsProtocol::nodemaster::ResponseSetOutput::Encode, resp);
 				return webmanager::eMessageReceiverResult::OK;
 			}
@@ -489,7 +489,7 @@ namespace sensact
 				WsProtocol::nodemaster::ResponseGetInput::Payload resp{};
 				resp.index = index;
 				resp.value = value;
-				LOGD(TAG, "GetInput Request for index %u was %s with value %u", index, success?"successful":"unsuccessful", value);
+				RTOS_LOG_DEBUG("GetInput Request for index %u was %s with value %u", index, success?"successful":"unsuccessful", value);
 				reply.Send(WsProtocol::nodemaster::ResponseGetInput::Encode, resp);
 				return webmanager::eMessageReceiverResult::OK;
 			}
@@ -498,7 +498,7 @@ namespace sensact
 				if (!WsProtocol::nodemaster::RequestSetMode::Decode(frame, frameLen, req))
 					return webmanager::eMessageReceiverResult::FOR_ME_BUT_FAILED;
 				if (!req.queryOnly && manualMode.exchange(req.manual) != req.manual)
-					LOGI(TAG, "IO mode switched to %s", req.manual ? "MANUAL (apps stopped)" : "APPS");
+					RTOS_LOG_INFO("IO mode switched to %s", req.manual ? "MANUAL (apps stopped)" : "APPS");
 				WsProtocol::nodemaster::ResponseMode::Payload resp{};
 				resp.manual = manualMode.load();
 				reply.Send(WsProtocol::nodemaster::ResponseMode::Encode, resp);

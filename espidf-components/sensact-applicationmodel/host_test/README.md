@@ -21,7 +21,7 @@ Unter Windows aus **PowerShell/cmd** bauen, nicht aus Git-Bash: dort stehen Git-
 vor denen von MSYS2 im `PATH`, und der Compiler bricht kommentarlos ab.
 
 Nützlich beim Debuggen: `build\sensact_apps_tests.exe --gtest_filter=BlindTest.*` und
-Umgebungsvariable `SENSACT_TEST_LOG=1` (zeigt die `LOGI`/`LOGD`-Ausgaben der Apps).
+Umgebungsvariable `SENSACT_TEST_LOG=1` (zeigt die `RTOS_LOG_*`-Ausgaben der Apps im Format von rtoos).
 
 ## Woher die generierten Dateien kommen
 
@@ -55,7 +55,7 @@ werden.
 | `support/FakeSensactContext.*` | Fake für `iSensactContext`: Zeit (`now`), Ein-/Ausgänge, Drehgeber, aufgezeichnete Kommandos/Events/Sounds/Parameter. `Send<X>Command` stammt aus dem generierten `sendCommandImplementation.inc`, `Dispatch()` dekodiert mit dem generierten `parseCommand.inc` – Tests prüfen also auch den Wire-Codec |
 | `support/TestHelpers.hh` | `RunFor()` (Taktung wie `cApplicationHost`: 20-ms-Tick, Bucket-Rotation, `NeedsFastLoop`), `Tick()`, `Status()`, Payload-Helfer |
 | `support/BlindMotorModel.hh` | unabhängiges elektrisches Modell eines Rollladenmotors an zwei Relais; prüft bei jeder Schaltflanke die Sicherheitsinvarianten (kein Kurzschluss, kein Umschalten unter Last, Totzeit beim Reversieren) |
-| `stubs/` | Ersatz für die wenigen ESP-IDF-Header, die über Hilfsheader hereinkommen (`esp_log.h`, `common-esp32.hh`) |
+| `stubs/` | Ersatz für die wenigen ESP-IDF-Header, die über Hilfsheader hereinkommen (`common-esp32.hh`; das Log ist rtoos selbst, `rtos/log/log.hpp` aus dem Nachbar-Repo `rtoos`) |
 | `tests/test_<app>.cc` | eine Datei pro App; `test_blind_interlock.cc` = randomisierter Dauertest über alle Relais-Modi; `test_integration.cc` = Taster/Drehgeber → Codec → Rollladen/Dimmer/Netzteil |
 
 ## Neue Tests / neue App

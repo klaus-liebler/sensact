@@ -1,8 +1,7 @@
+#include <rtos/log/log.hpp>
 #include <algorithm> // std::max
 #include "onoff.hh"
 #include "cApplications.hh"
-#define TAG "ONOFF"
-#include <sensact_logger.hh>
 
 namespace sensact::apps
 {
@@ -59,13 +58,13 @@ namespace sensact::apps
 			// OnOFFCommand kommt" (s. gleiche Fallunterscheidung im Konstruktor fuer initialState=AN).
 			this->autoOffCalc=sensact::magic::TIME_MAX;
 		}
-		LOGI(TAG, "%s OnONCommand called", N());
+		RTOS_LOG_INFO("%s OnONCommand called", N());
 	}
 
 	void cOnOff::OnOFFCommand(uint32_t autoReturnToOffMsecs, iSensactContext *ctx)
 	{
 		this->autoOffCalc=0;
-		LOGI(TAG, "%s OnOFFCommand called", N());
+		RTOS_LOG_INFO("%s OnOFFCommand called", N());
 	}
 
 	// Heartbeat einer abhaengigen App (z.B. cSinglePWM fuer ihr Standby-Netzteil): "ich brauche
@@ -75,7 +74,7 @@ namespace sensact::apps
 	{
 		const tms_t requested = ctx->Now() + (autoOffCfg == 0 ? sensact::magic::HEARTBEAT_STANDBY_RECEIVER : autoOffCfg);
 		this->autoOffCalc = std::max(this->autoOffCalc, requested);
-		LOGD(TAG, "%s OnHEARTBEATCommand called ", N());
+		RTOS_LOG_DEBUG("%s OnHEARTBEATCommand called ", N());
 	}
 
 	void cOnOff::OnTOGGLE_SPECIALCommand(iSensactContext *ctx)
@@ -94,7 +93,7 @@ namespace sensact::apps
 		else{
 			this->autoOffCalc=ctx->Now()+autoOffCfg;
 		}
-		LOGI(TAG, "%s OnTOGGLECommand called ", N());
+		RTOS_LOG_INFO("%s OnTOGGLECommand called ", N());
 	}
 
 

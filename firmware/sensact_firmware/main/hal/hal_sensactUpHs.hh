@@ -1,6 +1,7 @@
 //Das ist der Knoten, der logisch im L2_BATH_UP sitzt,
 //aber in Wirklichkeiteit im Drempel von L3_WORK sitzt.
 #pragma once
+#include <rtos/log/log.hpp>
 #include "hal_ESP32.hh"
 #include <audioplayer.hh>
 #include <codec_manager.hh>
@@ -10,7 +11,6 @@
 #include <i2c.hh>
 #include <driver/spi_master.h>
 #include <driver/ledc.h>
-#include <esp_log.h>
 #include <messagecodes.hh>
 #include <logger.hh>
 #define TAG "HAL"
@@ -112,20 +112,20 @@ namespace sensact::hal::SensactUpHs
 
         ErrorCode Setup() override
         {
-            ESP_LOGI(TAG, "Setup internal I2C bus");
+            RTOS_LOG_INFO("Setup internal I2C bus");
             i2c_busses[(size_t)R::I2C_INT_PORT].Init(R::I2C_INT_PORT, P::I2C_INT_SCL, P::I2C_INT_SDA);
-            ESP_LOGI(TAG, "Setup external I2C bus");
+            RTOS_LOG_INFO("Setup external I2C bus");
             i2c_busses[(size_t)R::I2C_EXT_PORT].Init(R::I2C_EXT_PORT, P::I2C_EXT_SCL, P::I2C_EXT_SDA);
             
-            ESP_LOGI(TAG, "Setup MAX98357");
+            RTOS_LOG_INFO("Setup MAX98357");
             max98357 = new MAX98357::M(GPIO_NUM_NC, P::AMP_POWERDOWN, 127, 44100);
             MESSAGELOG_ON_ERRORCODE(max98357->Init(P::AMP_I2S_LRCLK, P::AMP_I2S_SCLK, P::AMP_I2S_DATA), messagecodes::C::I2S_INIT);
             mp3player = new AudioPlayer::Player(max98357);
     
-            ESP_LOGI(TAG, "Setup CAN");
+            RTOS_LOG_INFO("Setup CAN");
             this->SetupCAN(P::CAN_TX, P::CAN_RX);
             
-            ESP_LOGI(TAG, "Setup Rotary Encoders");
+            RTOS_LOG_INFO("Setup Rotary Encoders");
             rotenc[0] = new cRotaryEncoder(P::ROT1_A, P::ROT1_B, P::ROT1_S);
             rotenc[0]->Init(cRotaryEncoder::StepMode::Step1);
             rotenc[0]->Start();
@@ -199,7 +199,7 @@ namespace sensact::hal::SensactUpHs
             ErrorCode err = mp3player->PlayMP3({buf, len}, volume0_255, true);
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }
@@ -223,7 +223,7 @@ namespace sensact::hal::SensactUpHs
             ErrorCode err = mp3player->Stop();
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }

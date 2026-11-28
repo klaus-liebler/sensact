@@ -1,10 +1,9 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <stdio.h>
 #include <inttypes.h>
-#include <sensact_logger.hh>
 #include <sensact_commons.hh>
 #include <applicationmodel_enums_and_structs.hh>
-#define TAG "CAN"
 
 namespace sensact
 {
@@ -81,7 +80,22 @@ namespace sensact
 		CNT,
 	};
 	constexpr uint32_t MessageTypeMask{(uint32_t)0x1F000000U};
-	
+
+	// Hex text of a CAN payload ("0A1B2C"), for the trace output. A CAN frame has at most
+	// 8 data bytes; a longer len is clipped, so the buffer can never overflow.
+	inline void HexPayload(const uint8_t *data, size_t len, char (&out)[2 * 8 + 1])
+	{
+		static constexpr char hex[] = "0123456789ABCDEF";
+		if (len > 8)
+			len = 8;
+		for (size_t i = 0; i < len; i++)
+		{
+			out[2 * i] = hex[data[i] >> 4];
+			out[2 * i + 1] = hex[data[i] & 0x0F];
+		}
+		out[2 * len] = '\0';
+	}
+
 	class aCANMessageBuilderParser{
 	public:
 		virtual ErrorCode BuildNodeCommandMessage(uint8_t destinationNodeId, uint8_t commandId, CANMessage &m){m.DataLen=0; return ErrorCode::INVALID_STATE;}
@@ -152,17 +166,13 @@ namespace sensact
 			//assert that it is really a command message
 			u32 type = (m.Id & MessageTypeMask);   
 			if(type!=0){
-				LOGE(TAG, "There is a message with id 0x%08X which is not allowed", (unsigned int)m.Id);
+				RTOS_LOG_ERROR("There is a message with id 0x%08X which is not allowed", (unsigned int)m.Id);
 			}
 			ParseApplicationCommandMessageId(m, appId, commandId);
-			size_t payloadLen=m.DataLen-1;
-			char charbuf[2*payloadLen+1];
-            for(int i=0;i<payloadLen;i++)
-            {
-                sprintf(charbuf+2*i, "%02x, ", m.Data[i+1]);
-            }
-            charbuf[2*payloadLen]='\0';
-            LOGI(TAG, "ApplicationCommand (old CAN-ID) to id 0x%02x (%s); command:0x%02x (%s); len:%d; payload: 0x%s", appId, sensact::AppName(appId), commandId, commandId<sizeof(sensact::CommandNames)/sizeof(sensact::CommandNames[0])?CommandNames[commandId]:"?", payloadLen, charbuf);
+			size_t payloadLen = m.DataLen > 0 ? m.DataLen - 1 : 0; // Data[0] is the command
+			char charbuf[2 * 8 + 1];
+			HexPayload(&m.Data[1], payloadLen, charbuf);
+            RTOS_LOG_INFO("ApplicationCommand (old CAN-ID) to id 0x%02x (%s); command:0x%02x (%s); len:%u; payload: 0x%s", appId, sensact::AppName(appId), commandId, commandId<sizeof(sensact::CommandNames)/sizeof(sensact::CommandNames[0])?CommandNames[commandId]:"?", (unsigned)payloadLen, charbuf);
 		}
 
 		uint8_t* GetPayloadStart(CANMessage &m) override{
@@ -301,27 +311,18 @@ namespace sensact
 			u16 appId;
 			u8 commandId;        
 			ParseApplicationCommandMessageId(m, appId, commandId);
-			char charbuf[2*m.DataLen+1];
-            for(int i=0;i<m.DataLen;i++)
-            {
-                sprintf(&charbuf[2*i], "%02X, ", m.Data[i]);
-            }
-            charbuf[2*m.DataLen]='\0';
-            LOGI(TAG, "ApplicationCommand to id:%s; command:%d; len:%d; payload: 0x%s", sensact::AppName(appId), commandId, m.DataLen, charbuf);
+			char charbuf[2 * 8 + 1];
+			HexPayload(m.Data, m.DataLen, charbuf);
+            RTOS_LOG_INFO("ApplicationCommand to id:%s; command:%d; len:%u; payload: 0x%s", sensact::AppName(appId), commandId, (unsigned)m.DataLen, charbuf);
 		}
 
 		void TraceEventMessage(CANMessage &m){
 			u16 appId;
 			u8 eventId; 
 			ParseApplicationEventMessageId(m, appId, eventId);
-			char charbuf[2*m.DataLen+1];
-			for(int i=0;i<m.DataLen;i++)
-			{
-				sprintf(&charbuf[2*i], "%02X, ", m.Data[i]);
-			}
-            charbuf[2*m.DataLen]='\0';
-            LOGI(TAG, "ApplicationEvent from id:%s; command:%d; len:%d; payload: 0x%s", sensact::AppName(appId), eventId, m.DataLen, charbuf);
+			char charbuf[2 * 8 + 1];
+			HexPayload(m.Data, m.DataLen, charbuf);
+            RTOS_LOG_INFO("ApplicationEvent from id:%s; command:%d; len:%u; payload: 0x%s", sensact::AppName(appId), eventId, (unsigned)m.DataLen, charbuf);
 		}
 	};
 }
-#undef TAG

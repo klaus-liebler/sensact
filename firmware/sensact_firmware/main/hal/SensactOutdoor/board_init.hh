@@ -2,6 +2,7 @@
 // Board-Initialisierung fuer den Board-Typ SensactOutdoor (model/catalog.xml): vier Relais,
 // LED-Leistungsausgang, Milight-Funkempfaenger. Der Empfaenger wird mit der ersten
 // Milight-App der Stationskonfiguration verbunden.
+#include <rtos/log/log.hpp>
 #include "../board_init_interface.hh"
 #include "../hal_sensactOutdoor.hh"
 #include <apps/milightcontroller.hh>
@@ -50,7 +51,7 @@ public:
         auto* milightControllerApp = static_cast<sensact::apps::cMilightController*>(sensact::apps::cApplications::FindFirst(sensact::eAppType::REMOT));
         if (milightControllerApp == nullptr)
         {
-            ESP_LOGI("BoardInit", "No milight app in the station configuration -- milight receiver not started");
+            RTOS_LOG_INFO("No milight app in the station configuration -- milight receiver not started");
             return;
         }
 
@@ -58,7 +59,7 @@ public:
         auto* nrf24 = new Nrf24Receiver(CONFIG_REGISTER_DEFAULT_VALUE_FOR_MILIGHT, P::NRF_CE, P::NRF_IRQ);
         nrf24->SetupSpi(SPI2_HOST, P::NRF_MISO, P::NRF_MOSI, P::NRF_SCLK, P::NRF_CS);
         auto* milight = new milight::Milight9BytePayload(nrf24, new MilightToAppAdapter(milightControllerApp));
-        ESP_LOGI("BoardInit", "Init milight");
+        RTOS_LOG_INFO("Init milight");
         ESP_ERROR_CHECK(milight->SetupAndRun());
     }
 };

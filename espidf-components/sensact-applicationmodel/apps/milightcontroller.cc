@@ -1,7 +1,6 @@
+#include <rtos/log/log.hpp>
 #include "milightcontroller.hh"
 #include "cApplications.hh"
-#define TAG "MILIGHT"
-#include <sensact_logger.hh>
 
 namespace sensact::apps
 {
@@ -84,14 +83,14 @@ namespace sensact::apps
 				break;
 			}
 			default:
-				LOGD(TAG, "%s: command %d has no handler", N(), m.cmd);
+				RTOS_LOG_DEBUG("%s: command %d has no handler", N(), m.cmd);
 				break;
 			}
 		}
 		const uint32_t d = dropped.exchange(0, std::memory_order_relaxed);
 		if (d != 0)
 		{
-			LOGW(TAG, "%s: queue full, %u messages dropped", N(), (unsigned)d);
+			RTOS_LOG_WARN("%s: queue full, %u messages dropped", N(), (unsigned)d);
 		}
 		return eAppCallResult::OK;
 	}

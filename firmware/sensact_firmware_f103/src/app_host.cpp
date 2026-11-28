@@ -1,12 +1,10 @@
+#include <rtos/log/log.hpp>
 #include "app_host.hpp"
 
 #include <sensact_commons.hh>
-#include <sensact_logger.hh>
 
 #include "cApplications.hh"
 
-#undef TAG
-#define TAG "APPHOST"
 
 namespace sensact {
 
@@ -23,14 +21,14 @@ void cApplicationHost::Setup() {
         localAppIds.push_back(appId);
         const eAppCallResult r = app->Setup(this);
         if ((uint8_t)r < (uint8_t)eAppCallResult::GENERIC_ERROR) {
-            LOGI(TAG, "%s configured", AppName(appId));
+            RTOS_LOG_INFO("%s configured", AppName(appId));
         } else {
-            LOGE(TAG, "%s: setup failed: %s", AppName(appId), eAppCallResultStr[(int)r]);
+            RTOS_LOG_ERROR("%s: setup failed: %s", AppName(appId), eAppCallResultStr[(int)r]);
         }
     }
     statusBuffer.assign(localAppIds.size(), std::array<uint16_t, 4>{0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF});
     appNeedsFastLoop.assign(localAppIds.size(), false);
-    LOGI(TAG, "%u local applications", (unsigned)localAppIds.size());
+    RTOS_LOG_INFO("%u local applications", (unsigned)localAppIds.size());
 }
 
 void cApplicationHost::Loop() {
@@ -53,10 +51,10 @@ void cApplicationHost::Loop() {
             continue;
         }
         if ((uint8_t)r >= (uint8_t)eAppCallResult::GENERIC_ERROR) {
-            LOGW(TAG, "%s: error %s in loop", AppName(appId), eAppCallResultStr[(int)r]);
+            RTOS_LOG_WARN("%s: error %s in loop", AppName(appId), eAppCallResultStr[(int)r]);
             PublishStatus((eApplicationID)appId, eApplicationStatus::ERROR_ON_CYCLIC, statusBuffer[i]);
         } else {
-            LOGI(TAG, "%s: status=[%u,%u,%u,%u]", AppName(appId), statusBuffer[i][0], statusBuffer[i][1],
+            RTOS_LOG_INFO("%s: status=[%u,%u,%u,%u]", AppName(appId), statusBuffer[i][0], statusBuffer[i][1],
                  statusBuffer[i][2], statusBuffer[i][3]);
             PublishStatus((eApplicationID)appId, eApplicationStatus::CHANGED, statusBuffer[i]);
         }
@@ -79,7 +77,7 @@ void cApplicationHost::OfferMessage(CANMessage& m) {
         return;  // eine App einer anderen Station - kein Fehler
     }
     nowForCurrentLoop = io.Now();
-    LOGI(TAG, "CAN CMD %s cmd=%u", AppName(appId), command);
+    RTOS_LOG_INFO("CAN CMD %s cmd=%u", AppName(appId), command);
     (void)OnApplicationCommand(app, (eCommandType)command, canMBP.GetPayloadStart(m), canMBP.GetPayloadLen(m));
 }
 
@@ -101,11 +99,11 @@ void cApplicationHost::SendApplicationCommandToMessageBus(eApplicationID destina
         return;
     }
     if ((uint16_t)destinationApp >= cApplications::AppIdCount()) {
-        LOGE(TAG, "command to an invalid application id %u", (unsigned)destinationApp);
+        RTOS_LOG_ERROR("command to an invalid application id %u", (unsigned)destinationApp);
         return;
     }
     if (apps::cApplication* const app = cApplications::Get(destinationApp)) {
-        LOGI(TAG, "CMD %s -> %s (local)", (unsigned)command < sizeof(CommandNames) / sizeof(CommandNames[0]) ? CommandNames[(unsigned)command] : "?",
+        RTOS_LOG_INFO("CMD %s -> %s (local)", (unsigned)command < sizeof(CommandNames) / sizeof(CommandNames[0]) ? CommandNames[(unsigned)command] : "?",
              AppName(destinationApp));
         (void)OnApplicationCommand(app, command, payload, payloadLength);  // lokal: nicht ueber den Bus
         if (IsOperatorCommand(command)) {
@@ -119,7 +117,7 @@ void cApplicationHost::SendApplicationCommandToMessageBus(eApplicationID destina
         }
         return;
     }
-    LOGI(TAG, "CMD %s -> %s (CAN)", (unsigned)command < sizeof(CommandNames) / sizeof(CommandNames[0]) ? CommandNames[(unsigned)command] : "?",
+    RTOS_LOG_INFO("CMD %s -> %s (CAN)", (unsigned)command < sizeof(CommandNames) / sizeof(CommandNames[0]) ? CommandNames[(unsigned)command] : "?",
          AppName(destinationApp));
     if (IsOperatorCommand(command)) {
         io.CommandFeedback(iHostIo::Feedback::Remote, 0);
@@ -127,7 +125,7 @@ void cApplicationHost::SendApplicationCommandToMessageBus(eApplicationID destina
     CANMessage m;
     if (canMBP.BuildApplicationCommandMessage((u16)destinationApp, (u8)command, payload, payloadLength, m) == ErrorCode::OK) {
         if (!io.SendCan(m)) {
-            LOGE(TAG, "CAN send queue full, command %u to %s lost", (unsigned)command, AppName(destinationApp));
+            RTOS_LOG_ERROR("CAN send queue full, command %u to %s lost", (unsigned)command, AppName(destinationApp));
         }
     }
 }
@@ -192,7 +190,7 @@ void cApplicationHost::PlayMP3(uint8_t volume0_255, const uint8_t* buf, size_t l
     (void)buf;
     (void)len;
     if (!soundWarned) {
-        LOGW(TAG, "no sound on this station");
+        RTOS_LOG_WARN("no sound on this station");
         soundWarned = true;
     }
 }
@@ -204,7 +202,7 @@ void cApplicationHost::LoadPersistedParams(eApplicationID appId, std::array<uint
 
 void cApplicationHost::SavePersistedParams(eApplicationID appId, const std::array<uint16_t, 4>& params) {
     (void)params;
-    LOGW(TAG, "%s: parameters are not persisted on this station", AppName(appId));
+    RTOS_LOG_WARN("%s: parameters are not persisted on this station", AppName(appId));
 }
 
 }  // namespace sensact

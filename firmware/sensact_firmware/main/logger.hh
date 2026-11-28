@@ -1,4 +1,5 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <messagecodes.hh>
 #include <journal_plugin.hh>
 
@@ -9,7 +10,7 @@
         if (unlikely(err_rc_ != ESP_OK))                                                    \
         {                                                                                   \
             LOGGER::Journal(ml, (uint32_t)err_rc_);                      \
-            ESP_LOGE(TAG, "%s(%d) %s %lu", __FUNCTION__, __LINE__, #ml, (uint32_t)err_rc_); \
+            RTOS_LOG_ERROR("%s(%d) %s %lu", __FUNCTION__, __LINE__, #ml, (uint32_t)err_rc_); \
         }                                                                                   \
     } while (0)
 #define MESSAGELOG_ON_ERRORCODE(x, mc)                                                      \
@@ -19,7 +20,7 @@
         if (err_rc_ != ErrorCode::OK)                                                       \
         {                                                                                   \
             LOGGER::Journal(mc, (uint32_t)err_rc_);                      \
-            ESP_LOGE(TAG, "%s(%d) %s %lu", __FUNCTION__, __LINE__, #mc, (uint32_t)err_rc_); \
+            RTOS_LOG_ERROR("%s(%d) %s %lu", __FUNCTION__, __LINE__, #mc, (uint32_t)err_rc_); \
         }                                                                                   \
     } while (0)
 

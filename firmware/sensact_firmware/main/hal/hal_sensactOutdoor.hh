@@ -1,4 +1,5 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <driver/spi_master.h>
 #include <i2c.hh>
 #include <audioplayer.hh>
@@ -6,7 +7,6 @@
 #include "hal_ESP32.hh"
 #include <single_led.hh>
 #include <rgb_strip.hh>
-#include <esp_log.h>
 #define TAG "HAL"
 
 /*
@@ -150,7 +150,7 @@ namespace sensact::hal::SensactOutdoor
                 this->SetPowerLed(value);
                 return ErrorCode::OK;
             default:
-                ESP_LOGW(TAG, "sensactOutdoor has only inOutId 0...4, not %d", id);
+                RTOS_LOG_WARN("sensactOutdoor has only inOutId 0...4, not %d", id);
                 return ErrorCode::PIN_NOT_AVAILABLE;
             }
         }
@@ -212,7 +212,7 @@ namespace sensact::hal::SensactOutdoor
             ErrorCode err = mp3player->PlayMP3({buf, len}, volume0_255, true);
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }
@@ -235,7 +235,7 @@ namespace sensact::hal::SensactOutdoor
             ErrorCode err = mp3player->Stop();
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }

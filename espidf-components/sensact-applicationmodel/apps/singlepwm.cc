@@ -1,9 +1,8 @@
+#include <rtos/log/log.hpp>
 #include <algorithm> // std::max
 
 #include "singlepwm.hh"
 #include "cApplications.hh"
-#define TAG "SINGLEPWM"
-#include <sensact_logger.hh>
 
 namespace sensact::apps
 {
@@ -12,13 +11,28 @@ namespace sensact::apps
 	// Fade-Geschwindigkeit, wenn sich targetLevel sprunghaft aendert (Ein/Aus, Slider, ...):
 	// zeitbasiert (Einheiten/ms * tatsaechlich vergangene Zeit), damit die Fade-Dauer nicht von
 	// der (nicht garantierten) Taktung von Loop() abhaengt. Voller Bereich in ~800 ms.
-	constexpr double DIM_RATE_PER_MS = (32.0 * 256.0) / 100.0;
+	// Rate als Bruch NUM/DEN Einheiten pro ms (81,92/ms), ganzzahlig gerechnet.
+	constexpr uint32_t DIM_RATE_NUM = 32 * 256;
+	constexpr uint32_t DIM_RATE_DEN = 100;
 	// Geschwindigkeit beim Dimmen per Gedrueckthalten (UP/DOWN/START ... STOP): voller Bereich
 	// (0..65535) in AUTO_DIM_FULL_RANGE_MS. Frueher: +-1 pro Loop()-Aufruf -- stammte noch aus der
 	// Zeit, als die Helligkeit 0..255 lief, und war nach der Umstellung auf 0..65535 praktisch
 	// nicht mehr wahrnehmbar (voller Bereich in ~20 min).
-	constexpr tms_t AUTO_DIM_FULL_RANGE_MS = 5000;
-	constexpr double AUTO_DIM_RATE_PER_MS = (double)MAXIMUM_LEVEL / AUTO_DIM_FULL_RANGE_MS;
+	constexpr uint32_t AUTO_DIM_FULL_RANGE_MS = 5000;
+
+	// Schritt fuer elapsedMs bei NUM/DEN Einheiten pro ms, mindestens 1 (auch bei elapsedMs <= 0,
+	// z.B. zwei Loop()-Aufrufe in derselben ms). Ganzzahlig: auf Chips ohne FPU (STM32F103) kein
+	// Gleitkomma in Software, und bei konstantem DEN wird die Division eine Multiplikation. Die Zeit
+	// wird auf MAX_ELAPSED_MS begrenzt: laenger als den vollen Bereich braucht keine Rate, und so
+	// reichen 32 bit (MAX_ELAPSED_MS * NUM < 2^32).
+	constexpr uint32_t MAX_ELAPSED_MS = 10000;
+	template <uint32_t NUM, uint32_t DEN>
+	static int RateStep(tms_t elapsedMs)
+	{
+		static_assert(DEN != 0 && (uint64_t)MAX_ELAPSED_MS * NUM <= UINT32_MAX);
+		const uint32_t ms = elapsedMs <= 0 ? 0 : elapsedMs >= MAX_ELAPSED_MS ? MAX_ELAPSED_MS : (uint32_t)elapsedMs;
+		return std::max(1, (int)(ms * NUM / DEN));
+	}
 
 	// Wahrnehmungsangepasste Kennlinie: Index = level >> 8
 	constexpr const uint16_t level2pwm[256] = {
@@ -56,6 +70,13 @@ namespace sensact::apps
 		61681, 62224, 62769, 63317, 63868, 64421, 64977, 65535,
 	};
 
+	// Fuer das Log: Zeitpunkt als ms ab jetzt, -1 = nie (TIME_MAX). Als long, denn newlib-nano
+	// (STM32F103) kennt kein %lld; die Zeiten der App liegen weit unter 2^31 ms (24 Tage).
+	static long MsUntil(tms_t at, iSensactContext *ctx)
+	{
+		return at == sensact::magic::TIME_MAX ? -1L : (long)(at - ctx->Now());
+	}
+
 	cSinglePWM::cSinglePWM(eApplicationID id, std::vector<InOutId> pwmOutputs, uint16_t minimalLevel, uint16_t initialLevel, tms_t autoOffMsecs, eApplicationID idOfStandbyController) :
 		cApplication(id),
 		pwmOutputs(pwmOutputs),
@@ -92,7 +113,7 @@ namespace sensact::apps
 		{
 			autoOffCalc = ctx->Now() + autoReturnToOffMsecs;
 		}
-		LOGI(TAG, "%s OnONCommand called resulting in targetLevel %d, autoOff @ %lld", N(), targetLevel, (long long)autoOffCalc);
+		RTOS_LOG_INFO("%s OnONCommand called resulting in targetLevel %d, autoOff in %ld ms", N(), targetLevel, MsUntil(autoOffCalc, ctx));
 	}
 
 	void cSinglePWM::OnOFFCommand(uint32_t autoReturnToOnMsecs, iSensactContext *ctx)
@@ -102,7 +123,7 @@ namespace sensact::apps
 		{
 			autoOnCalc = ctx->Now() + autoReturnToOnMsecs;
 		}
-		LOGI(TAG, "%s OnOFFCommand called resulting in {'targetLevel':%d, 'storedLevel':%d, 'autoOn':%lld}", N(), targetLevel, storedLevel, (long long)autoOnCalc);
+		RTOS_LOG_INFO("%s OnOFFCommand called resulting in {'targetLevel':%d, 'storedLevel':%d, 'autoOn in ms':%ld}", N(), targetLevel, storedLevel, MsUntil(autoOnCalc, ctx));
 	}
 
 	void cSinglePWM::OnTOGGLECommand(iSensactContext *ctx)
@@ -115,14 +136,14 @@ namespace sensact::apps
 		{
 			SetOff(ctx);
 		}
-		LOGD(TAG, "%s OnTOGGLECommand called resulting in targetLevel %d", N(), targetLevel);
+		RTOS_LOG_DEBUG("%s OnTOGGLECommand called resulting in targetLevel %d", N(), targetLevel);
 	}
 
 	// 0 = aus (storedLevel bleibt erhalten), sonst mindestens minimalLevel
 	void cSinglePWM::OnSET_VERTICAL_TARGETCommand(uint16_t target, iSensactContext *ctx)
 	{
 		SetTargetAbsolute(target, ctx);
-		LOGD(TAG, "%s OnSET_VERTICAL_TARGETCommand called with target %d resulting in targetLevel %d", N(), target, targetLevel);
+		RTOS_LOG_DEBUG("%s OnSET_VERTICAL_TARGETCommand called with target %d resulting in targetLevel %d", N(), target, targetLevel);
 	}
 
 	// gesendet vom Inkrementalgeber. Komfortfunktion bei ausgeschalteter Lampe: Drehen nach
@@ -140,7 +161,7 @@ namespace sensact::apps
 		{
 			SetTargetRelative(2 * step, ctx);
 		}
-		LOGI(TAG, "%s OnSTEP_VERTICALCommand called with step %d resulting in targetLevel %d", N(), step, targetLevel);
+		RTOS_LOG_INFO("%s OnSTEP_VERTICALCommand called with step %d resulting in targetLevel %d", N(), step, targetLevel);
 	}
 
 	// gesendet vom 1BP beim Gedrueckthalten: dimmt abwechselnd hoch und runter; nach
@@ -157,28 +178,28 @@ namespace sensact::apps
 		}
 
 		MoveInDirection(this->autoDimPreset, ctx);
-		LOGI(TAG, "%s OnSTARTCommand called resulting in targetLevel %d", N(), targetLevel);
+		RTOS_LOG_INFO("%s OnSTARTCommand called resulting in targetLevel %d", N(), targetLevel);
 	}
 
 	// gesendet vom 1PB/2PB beim Loslassen
 	void cSinglePWM::OnSTOPCommand(iSensactContext *ctx)
 	{
 		StopMove(ctx);
-		LOGI(TAG, "%s OnSTOPCommand called resulting in targetLevel %d", N(), targetLevel);
+		RTOS_LOG_INFO("%s OnSTOPCommand called resulting in targetLevel %d", N(), targetLevel);
 	}
 
 	void cSinglePWM::OnUPCommand(uint8_t forced, iSensactContext *ctx)
 	{
 		(void)(forced);
 		MoveInDirection(+1, ctx);
-		LOGI(TAG, "%s OnUPCommand called resulting in targetLevel %d", N(), targetLevel);
+		RTOS_LOG_INFO("%s OnUPCommand called resulting in targetLevel %d", N(), targetLevel);
 	}
 
 	void cSinglePWM::OnDOWNCommand(uint8_t forced, iSensactContext *ctx)
 	{
 		(void)(forced);
 		MoveInDirection(-1, ctx);
-		LOGI(TAG, "%s OnDOWNCommand called resulting in targetLevel %d", N(), targetLevel);
+		RTOS_LOG_INFO("%s OnDOWNCommand called resulting in targetLevel %d", N(), targetLevel);
 	}
 
 	// Jede bewusste Bedienung verwirft ein evtl. noch ausstehendes Auto-On (OFF mit
@@ -251,7 +272,7 @@ namespace sensact::apps
 
 	eAppCallResult cSinglePWM::Setup(iSensactContext *ctx)
 	{
-		LOGI(TAG, "Build cSinglePWM for id:%s, pwmFirst:%d autoOffMsecs:%lld", N(), pwmOutputs.empty() ? -1 : (int)pwmOutputs[0], (long long)autoOffCfg);
+		RTOS_LOG_INFO("Build cSinglePWM for id:%s, pwmFirst:%d autoOffMsecs:%ld", N(), pwmOutputs.empty() ? -1 : (int)pwmOutputs[0], (long)autoOffCfg);
 		currentLevel = 0;
 		targetLevel = 0;
 		lastLevelUpdate = ctx->Now();
@@ -269,7 +290,7 @@ namespace sensact::apps
 		// Gemeinsamkeit: sie veraendern das targetLevel.
 		if (autoDim != 0)
 		{
-			const int delta = std::max(1, (int)(AUTO_DIM_RATE_PER_MS * elapsedMs));
+			const int delta = RateStep<MAXIMUM_LEVEL, AUTO_DIM_FULL_RANGE_MS>(elapsedMs);
 			int newTarget;
 			if (autoDim > 0)
 			{
@@ -296,7 +317,7 @@ namespace sensact::apps
 		}
 		else if (now > autoOffCalc)
 		{
-			LOGI(TAG, "%s does AutoOff", N());
+			RTOS_LOG_INFO("%s does AutoOff", N());
 			if (targetLevel != 0)
 				storedLevel = targetLevel;
 			targetLevel = 0;
@@ -305,7 +326,7 @@ namespace sensact::apps
 		}
 		else if (now > autoOnCalc)
 		{
-			LOGI(TAG, "%s does AutoOn", N());
+			RTOS_LOG_INFO("%s does AutoOn", N());
 			targetLevel = LevelForSwitchOn();
 			targetChangedFlag.store(true);
 			autoOnCalc = sensact::magic::TIME_MAX;
@@ -317,12 +338,12 @@ namespace sensact::apps
 
 		if (idOfStandbyController != eApplicationID::NO_APPLICATION && currentLevel > 0 && lastHeartbeatSent + sensact::magic::HEARTBEAT_STANDBY_SENDER < now)
 		{
-			LOGI(TAG, "%s sends heartbeat to id %s", N(), NID(idOfStandbyController));
+			RTOS_LOG_INFO("%s sends heartbeat to id %s", N(), NID(idOfStandbyController));
 			ctx->SendHEARTBEATCommand(idOfStandbyController, (uint32_t)id);
 			lastHeartbeatSent = now;
 		}
 
-		const int step = std::max(1, (int)(DIM_RATE_PER_MS * elapsedMs));
+		const int step = RateStep<DIM_RATE_NUM, DIM_RATE_DEN>(elapsedMs);
 		if (currentLevel < targetLevel)
 		{
 			currentLevel = std::min(currentLevel + step, (int)targetLevel);

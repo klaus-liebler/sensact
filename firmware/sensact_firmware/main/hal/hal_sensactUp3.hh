@@ -1,10 +1,10 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include "hal_ESP32.hh"
 #include <audioplayer.hh>
 #include <ns4168.hh>
 #include <rotenc.hh>
 #include <driver/spi_master.h>
-#include <esp_log.h>
 #include <webmanager.hh>
 #include <i2c.hh>
 #define TAG "HAL"
@@ -157,7 +157,7 @@ namespace sensact::hal::SensactUp3
             ErrorCode err = mp3player->PlayMP3({buf, len}, volume0_255, true);
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }
@@ -182,7 +182,7 @@ namespace sensact::hal::SensactUp3
             ErrorCode err = mp3player->Stop();
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }
