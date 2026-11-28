@@ -7,6 +7,8 @@
 #include <driver/uart.h>
 #include <driver/mcpwm_prelude.h>
 #include <freertos/queue.h>
+#include <freertos/semphr.h>
+#include <array>
 #include <vector>
 #include <driver/temperature_sensor.h>
 #include <logger.hh>
@@ -72,12 +74,33 @@ namespace sensact::hal
 		twai_node_handle_t twai_node{nullptr};
 		QueueHandle_t can_rx_queue{nullptr};
 
+		// Sendepuffer: twai_node_transmit() reiht bei belegtem Controller nur den ZEIGER auf den
+		// twai_frame_t (samt Datenpuffer) ein und liest ihn erst beim Senden. Ein Frame auf dem Stack
+		// von TrySendCanMessage() waere dann laengst ueberschrieben - spaetestens bei mehreren Frames
+		// direkt hintereinander (F103-Flasher: 16 je Fenster). Deshalb ein Ring fester Plaetze, mehr als
+		// gleichzeitig unterwegs sein koennen (tx_queue_depth in der Warteschlange + 1 im Controller);
+		// weitergeschaltet wird nur nach angenommenem Frame, unter can_tx_mutex.
+		static constexpr size_t CAN_TX_QUEUE_DEPTH{16};
+		struct CanTxSlot
+		{
+			twai_frame_t frame;
+			uint8_t data[8];
+		};
+		std::array<CanTxSlot, 2 * CAN_TX_QUEUE_DEPTH> can_tx_slots{};
+		size_t can_tx_next{0};
+		SemaphoreHandle_t can_tx_mutex{nullptr};
+
 		void SetupCAN(gpio_num_t tx, gpio_num_t rx)
 		{
 			if (!can_rx_queue)
 			{
 				can_rx_queue = xQueueCreate(32, sizeof(CanRxFrame));
 				assert(can_rx_queue);
+			}
+			if (!can_tx_mutex)
+			{
+				can_tx_mutex = xSemaphoreCreateMutex();
+				assert(can_tx_mutex);
 			}
 
 			twai_onchip_node_config_t node_config = {};
@@ -86,7 +109,7 @@ namespace sensact::hal
 			node_config.io_cfg.quanta_clk_out = GPIO_NUM_NC;
 			node_config.io_cfg.bus_off_indicator = GPIO_NUM_NC;
 			node_config.bit_timing.bitrate = 125000;
-			node_config.tx_queue_depth = 16;
+			node_config.tx_queue_depth = CAN_TX_QUEUE_DEPTH;
 			node_config.fail_retry_cnt = -1;
 
 			ESP_ERROR_CHECK(twai_new_node_onchip(&node_config, &twai_node));
@@ -285,30 +308,33 @@ namespace sensact::hal
 		}
 		ErrorCode TrySendCanMessage(CANMessage &m) override
 		{
-			if (!twai_node)
+			if (!twai_node || !can_tx_mutex)
 			{
 				return ErrorCode::FUNCTION_NOT_AVAILABLE;
 			}
-
-			twai_frame_t tx_frame = {};
-			tx_frame.header.id = m.Id;
-			// sensact uses 29-bit IDs exclusively (old and new scheme). Never send standard frames:
-			// old STM32 nodes only evaluate RxHeader.ExtId, which the HAL leaves stale on standard frames.
-			tx_frame.header.ide = 1;
-			tx_frame.header.dlc = static_cast<uint16_t>(m.DataLen);
-			tx_frame.buffer = m.Data;
-			tx_frame.buffer_len = m.DataLen;
-
-			if (tx_frame.header.dlc > TWAI_FRAME_MAX_DLC)
+			if (m.DataLen > TWAI_FRAME_MAX_DLC || m.DataLen > sizeof(CanTxSlot::data))
 			{
 				return ErrorCode::DATA_FORMAT_ERROR;
 			}
 
-			if (twai_node_transmit(twai_node, &tx_frame, 200) != ESP_OK)
+			xSemaphoreTake(can_tx_mutex, portMAX_DELAY);
+			CanTxSlot &slot = can_tx_slots[can_tx_next];
+			slot.frame = {};
+			slot.frame.header.id = m.Id;
+			// sensact uses 29-bit IDs exclusively (old and new scheme). Never send standard frames:
+			// old STM32 nodes only evaluate RxHeader.ExtId, which the HAL leaves stale on standard frames.
+			slot.frame.header.ide = 1;
+			slot.frame.header.dlc = static_cast<uint16_t>(m.DataLen);
+			memcpy(slot.data, m.Data, m.DataLen);
+			slot.frame.buffer = slot.data;
+			slot.frame.buffer_len = m.DataLen;
+			const bool accepted = twai_node_transmit(twai_node, &slot.frame, 200) == ESP_OK;
+			if (accepted)
 			{
-				return ErrorCode::QUEUE_OVERLOAD;
+				can_tx_next = (can_tx_next + 1) % can_tx_slots.size();
 			}
-			return ErrorCode::OK;
+			xSemaphoreGive(can_tx_mutex);
+			return accepted ? ErrorCode::OK : ErrorCode::QUEUE_OVERLOAD;
 		}
 
 		ErrorCode GetCanDiagnostics(uint16_t &txErrorCount, uint16_t &rxErrorCount, uint32_t &busErrorCount)

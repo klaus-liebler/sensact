@@ -21,7 +21,7 @@ if(NOT GTest_FOUND)
 endif()
 
 enable_testing()
-add_executable(boot_protocol_tests test_boot_protocol.cpp)
+add_executable(boot_protocol_tests test_boot_protocol.cpp test_boot_sender.cpp)
 target_include_directories(boot_protocol_tests PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../boot)
 target_compile_options(boot_protocol_tests PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(boot_protocol_tests PRIVATE GTest::gtest_main)
@@ -31,6 +31,11 @@ gtest_discover_tests(boot_protocol_tests DISCOVERY_MODE PRE_TEST)
 # Sende-Werkzeug (tools/sensact_f103_flash.py) gegen denselben Automaten: boot_sim + Python-Test
 add_executable(boot_sim boot_sim.cpp)
 target_include_directories(boot_sim PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../boot)
+
+# Sende-Automat des ESP32-Gateways ueber stdin/stdout: Uebertragung in den Emulator (emulation/flash_over_can.py)
+add_executable(sender_pipe sender_pipe.cpp)
+target_include_directories(sender_pipe PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../boot)
+target_compile_options(sender_pipe PRIVATE -Wall -Wextra -Werror)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME sensact_f103_flash_tool

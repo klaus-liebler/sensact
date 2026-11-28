@@ -15,13 +15,18 @@ ab 0x0800'4000, ihr ELF mit versiegeltem Kopf aus dem Build): er wartet 1 s und 
      --setup "sysbus.gpioPortA OnGPIO 2 true" --expect "sensact bootloader" --expect "starting firmware" --expect "sealed"
 
 Mit --expect endet der Lauf, sobald jede erwartete Zeile erschienen ist (Exit-Code 0), sonst nach
---seconds mit Exit-Code 1. Renode: C:/opt/renode (wie bei rtoos, s. dessen emulation/run.py).
+--seconds mit Exit-Code 1. Steht derselbe Text mehrmals da, muss er so oft erscheinen; --min-seconds
+haelt den Lauf mindestens so lange offen (damit die --at-Befehle drankommen). START_IAP ueber CAN: der
+Bootloader meldet sich ein zweites Mal und startet die Firmware erneut (Aufruf s. README.md).
+
+Renode: C:/opt/renode (wie bei rtoos, s. dessen emulation/run.py).
 """
 from __future__ import annotations
 
 import argparse
 import codecs
 import re
+from collections import Counter
 import socket
 import subprocess
 import sys
@@ -50,7 +55,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("elf", type=Path)
     ap.add_argument("--seconds", type=float, default=10.0, help="Wanduhr-Zeit, nach der abgebrochen wird")
-    ap.add_argument("--expect", action="append", default=[], help="Text, der in der Konsole erscheinen muss")
+    ap.add_argument("--expect", action="append", default=[],
+                    help="Text, der in der Konsole erscheinen muss (mehrfach angegeben: so oft)")
+    ap.add_argument("--min-seconds", type=float, default=0.0,
+                    help="nicht vor dieser Zeit (Wanduhr) enden, auch wenn alles Erwartete da ist")
     ap.add_argument("--setup", action="append", default=[], help="Monitorbefehl vor dem Start")
     ap.add_argument("--at", action="append", default=[], help="SEKUNDEN:Monitorbefehl waehrend des Laufs")
     ap.add_argument("--bootloader", type=Path, help="ELF des CAN-Bootloaders: er startet vor der Firmware")
@@ -97,7 +105,8 @@ def main() -> int:
         sock.settimeout(0.2)
         monitor = socket.create_connection(("127.0.0.1", monitor_port), timeout=5) if timed else None
         start = time.monotonic()
-        missing = list(args.expect)
+        wanted = Counter(args.expect)
+        missing = list(wanted)
         text = ""
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         monitor_text = ""
@@ -123,18 +132,19 @@ def main() -> int:
             try:
                 chunk = sock.recv(4096)
             except socket.timeout:
-                continue
-            if not chunk:
-                break
-            s = decoder.decode(chunk).replace("\r", "")
-            sys.stdout.write(s)
-            sys.stdout.flush()
-            text += s
-            missing = [e for e in missing if e not in text]
-            if args.expect and not missing:
+                chunk = None
+            if chunk is not None:
+                if not chunk:
+                    break
+                s = decoder.decode(chunk).replace("\r", "")
+                sys.stdout.write(s)
+                sys.stdout.flush()
+                text += s
+                missing = [e for e, n in wanted.items() if text.count(e) < n]
+            if args.expect and not missing and time.monotonic() - start >= args.min_seconds:
                 return 0
         if missing:
-            print(f"\n=> fehlt: {missing}", file=sys.stderr)
+            print(f"\n=> fehlt: {[f'{e} ({text.count(e)}/{wanted[e]})' for e in missing]}", file=sys.stderr)
             return 1
         return 0
     finally:

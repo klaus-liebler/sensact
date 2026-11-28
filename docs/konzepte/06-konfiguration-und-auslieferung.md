@@ -167,8 +167,14 @@ sequenceDiagram
     B->>A: Firmware starten
 ```
 
-Bedienung (PC mit USB-CAN-Adapter):
-`python -I tools/sensact_f103_flash.py flash build/lvng/sensact_f103.bin --interface gs_usb`.
+Bedienung, zwei Wege mit demselben Ablauf:
+
+- **Weboberfläche einer ESP32-Station** am selben CAN-Bus (Gateway): Arbeitsbereich „F103-Stationen
+  flashen“ (Gruppe Gerät) – Paket wählen (die Seite zeigt Station, Größe, CRC und prüft es), Station
+  bei Bedarf überschreiben (255 = Station ohne gültige Firmware), „Über CAN flashen“; Fortschritt und
+  Ergebnis erscheinen auf der Seite.
+- **PC mit USB-CAN-Adapter:**
+  `python -I tools/sensact_f103_flash.py flash build/lvng/sensact_f103.bin --interface gs_usb`.
+
 Protokoll und Einzelheiten: [sensact_firmware_f103/README.md](../../firmware/sensact_firmware_f103/README.md#flashen)
-und [boot_protocol.hpp](../../firmware/sensact_firmware_f103/boot/boot_protocol.hpp). Geplant: dasselbe
-über die Weboberfläche einer ESP32-Station als Gateway.
+und [boot_protocol.hpp](../../firmware/sensact_firmware_f103/boot/boot_protocol.hpp).

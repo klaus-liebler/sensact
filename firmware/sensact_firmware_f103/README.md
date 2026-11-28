@@ -56,6 +56,22 @@ Station lehnt der Bootloader ab, bevor er etwas löscht. Weitere Befehle: `query
 `reboot --station 5 [--bootloader]`. CAN-Adapter über python-can (`pip install python-can`):
 `--interface gs_usb` (candleLight), `slcan --channel COM5`, `pcan --channel PCAN_USBBUS1`, ...
 
+**Über die Weboberfläche einer ESP32-Station** (Gateway, ohne PC am Bus): jede ESP32-Station am selben
+CAN-Bus hat den Arbeitsbereich **„F103-Stationen flashen“** (Gruppe Gerät, `/f103flash`):
+
+1. `sensact_f103.bin` wählen – die Seite liest den Image-Kopf (Station, Name, Größe, CRC32, Bauzeit)
+   und prüft das Paket wie `info`.
+2. Station bei Bedarf überschreiben (Standard: die aus dem Paket; 255 = Station ohne gültige Firmware,
+   sie dann aus- und einschalten), „auch übertragen, wenn die Station dieses Paket schon hat“ = `--force`.
+3. „Über CAN flashen“: das Paket geht per `POST /files/spiffs/f103.bin` (angemeldet) ins LittleFS der
+   ESP32-Station, dann überträgt sie es; Zustand, Fortschritt und Ergebnis kommen live auf die Seite.
+
+Der Ablauf ist derselbe wie beim Werkzeug, als hardwarefreier Sende-Automat
+[boot/boot_sender.hpp](boot/boot_sender.hpp) (nicht blockierend, ohne Heap); auf dem ESP32 bindet ihn
+`sensact_firmware/main/node_f103flasher.hh` ein (Antworten aus dem Nodemaster-Empfang, `poll()` im
+20-ms-Takt, ws-Namespace `f103flash`). Im manuellen Modus der Seite „Ein-/Ausgänge“ laufen die Hosts
+nicht – dann auch keine Übertragung.
+
 **Bootloader** ([bootloader/](bootloader/main.cpp), rtoos-Treiber ohne Kernel, ~5,5 KB):
 
 - nach jedem Reset: Firmware prüfen (Kopf, Vektoren, CRC32), HELLO senden, **1 s** auf ein Kommando
@@ -79,7 +95,8 @@ SWD bleibt eingeschaltet. Die Altfirmware schaltete es ab (`SWJ_DISABLE`), desha
 der Reset-Modus nötig. Seriell über den ROM-Bootloader am Stecker P4 (TX PA9, RX PA10, BOOT0, NRST,
 3,3 V) geht weiterhin: BOOT0 high, Reset, dieselben zwei Dateien an dieselben Adressen.
 
-Tests des Protokolls (Automat, CRC, Werkzeug gegen den Automaten; ohne Hardware, normaler PC-Compiler):
+Tests des Protokolls (Empfangsautomat, CRC, Sende-Automat des Gateways und Werkzeug gegen den
+Empfangsautomaten, mit verlorenen Frames und Quittungen; ohne Hardware, normaler PC-Compiler):
 `cmake -S host_test -B build/host_test -G Ninja && cmake --build build/host_test && ctest --test-dir build/host_test`.
 
 Konsole: USART1 an P4, 115200 Baud. Sie zeigt Start, Stationsname, angelegte Apps, Kommandos
@@ -163,6 +180,32 @@ Mit `--at "T:sysbus.canInjector Send 0x0000016B \"0F\""` speist ein zweiter Knot
 `sysbus.canInjector Received` zeigt, was die Station gesendet hat; `--at "T:dump board::rgb_frame 5"`
 liest die zuletzt an die WS2812 gesendeten Farben. TIM1 und DMA1 sind die eigenen Modelle aus rtoos.
 
+`--expect` mehrfach mit demselben Text verlangt ihn so oft, `--min-seconds` hält den Lauf mindestens so
+lange offen (damit spätere `--at` noch drankommen). Unbeaufsichtigt: `START_IAP` über CAN, der
+Bootloader meldet sich ein zweites Mal und startet die Firmware erneut (Exit-Code 0):
+
+```
+python -I emulation/run.py build/lvng/sensact_f103.elf --bootloader build/bootloader/sensact_f103_boot.elf \
+   --seconds 40 --setup "sysbus.gpioPortA OnGPIO 2 true" \
+   --at "8:sysbus.canInjector Send 0x00000005 \"01\"" --at "12:sysbus.canInjector Received" --min-seconds 12.5 \
+   --expect "sensact bootloader" --expect "sensact bootloader" --expect "START_IAP" --expect "sealed" --expect "sealed"
+```
+
+Das Backup-Register fehlt dem Modell: der Bootloader wartet danach 1 s statt 10 s.
+
+Der Sende-Automat des Gateways gegen den echten Bootloader im Emulator:
+[emulation/flash_over_can.py](emulation/flash_over_can.py) startet Renode, wartet auf die Firmware und
+verbindet `build/host_test/sender_pipe` (der Automat über stdin/stdout) mit dem canInjector. Mit dem
+Paket, das die Station schon hat, läuft der ganze Ablauf bis zum Neustart der Firmware (START_IAP,
+HELLO, QUERY, gleiche CRC, START):
+
+```
+python -I emulation/flash_over_can.py build/lvng/sensact_f103.elf --bootloader build/bootloader/sensact_f103_boot.elf \
+   --package build/lvng/sensact_f103.bin --sender build/host_test/sender_pipe.exe
+```
+
+Eine echte Übertragung (`--force`) braucht den Flash-Controller des F1, den das Modell nicht hat.
+
 Damit erprobt: Laden der Stationskonfiguration (18 Apps), ein Tastendruck IO7 schaltet den Dimmer
 W1 ein, und PCA0 Kanal 12 steht danach auf voll an (MODE1 0x20, MODE2 0x10, PRE_SCALE 14). Kommandos an
 fremde Apps (Rollladen J1, Steckdose C1) und Heartbeats gehen auf den CAN-Bus. Renode kennt keine
@@ -176,6 +219,6 @@ Pull-ups: Eingänge vor dem Start auf high setzen (`--setup`), sonst gelten alle
 - **Siliziumrevision des Chips:** Revision Z/B (ab 2008) verträgt laut ES096 2.2.9 Code neuerer
   Compiler nicht. Bei einer Platine von 2015 ist das unwahrscheinlich; die Kennung auf dem Gehäuse
   prüfen (Y, X, 1, 2, 3 sind in Ordnung).
-- **Bootloader am Gerät erproben** (known-issues T18); Upload des Pakets über die Weboberfläche einer
-  ESP32-Station als Gateway.
+- **Bootloader am Gerät erproben** (known-issues T18), auch über die Weboberfläche einer ESP32-Station
+  als Gateway (Host-Tests und Emulator bestanden, am Bus noch nicht).
 - PCA9555-Eingänge, Status-/Event-Nachrichten mit dem neuen CAN-ID-Schema.
