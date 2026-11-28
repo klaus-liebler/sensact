@@ -12,13 +12,13 @@
 // Threads: ProvideWebsocketMessage() laeuft im Task des Webservers - liest und prueft dort die Datei
 // und uebergibt sie unter `mtx` an Loop() (NodemasterTask), das den Automaten allein bedient. Der
 // Zustand fuer die Web-UI ist eine Kopie (Snapshot), ebenfalls unter `mtx`.
+#include <rtos/log/log.hpp>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <sys/stat.h>
 
 #include <esp_heap_caps.h>
-#include <esp_log.h>
 
 #include <hal.hh>
 #include "interfaces.hh"
@@ -31,7 +31,6 @@ namespace sensact
     class cF103FlasherHost : public iHost, public webmanager::iWebmanagerPlugin
     {
     private:
-        static constexpr const char *TAG_F103{"F103FLSH"};
         static constexpr const char *FILES_PREFIX{"/spiffs/"};
         // so lange darf der TX-Puffer voll sein (oder der Knoten keinen CAN-Bus haben), bevor abgebrochen wird
         static constexpr tms_t SEND_BLOCKED_LIMIT_MS{3000};
@@ -230,7 +229,7 @@ namespace sensact
                     }
                 }
             }
-            ESP_LOGI(TAG_F103, "RequestFlash %s: %s %s", req.path, resp.accepted ? "accepted" : "refused", why.c_str());
+            RTOS_LOG_INFO("RequestFlash %s: %s %s", req.path, resp.accepted ? "accepted" : "refused", why.c_str());
             resp.message = why.c_str();
             reply.Send(WsProtocol::f103flash::ResponseFlash::Encode, resp);
             return webmanager::eMessageReceiverResult::OK;
@@ -266,7 +265,7 @@ namespace sensact
                     sendBlockedSince = -1;
                     cancelledBlocked = false;
                     if (sender.start(activeImage, pendingSize, pendingStation, pendingForce, t))
-                        ESP_LOGI(TAG_F103, "flashing %s to station %u", sender.header().name, sender.node());
+                        RTOS_LOG_INFO("flashing %s to station %u", sender.header().name, sender.node());
                     force_notify = true;
                 }
                 if (sender.busy())
@@ -287,9 +286,9 @@ namespace sensact
             {
                 FreeImage(activeImage);
                 if (s.state == boot::SendState::Done)
-                    ESP_LOGI(TAG_F103, "station %u runs %s%s", s.station, s.packageName, s.upToDate ? " (was up to date)" : "");
+                    RTOS_LOG_INFO("station %u runs %s%s", s.station, s.packageName, s.upToDate ? " (was up to date)" : "");
                 else
-                    ESP_LOGW(TAG_F103, "flashing failed: %s", s.error);
+                    RTOS_LOG_WARN("flashing failed: %s", s.error);
             }
             if (force_notify || s.state != notifiedState ||
                 (s.done != notifiedDone && now - lastNotify >= NOTIFY_INTERVAL_MS))
