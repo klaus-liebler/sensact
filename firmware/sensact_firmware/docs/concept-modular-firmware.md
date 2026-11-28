@@ -473,8 +473,11 @@ Umgesetzt in `firmware/sensact_firmware_f103` (Einzelheiten dort im README und i
    nur die nötigen Seiten, ein Paket für eine andere Station wird vorher abgelehnt), DATA (7 Byte je
    Frame, Quittung nach 16 Frames: die CPU steht beim Schreiben, der bxCAN-FIFO ist 3 tief), END (CRC und
    Kopf prüfen), START. Kein RAM-Puffer über 112 Byte. Host-Tests mit verlorenen Frames und Quittungen.
-4. **Sender:** `tools/sensact_f103_flash.py` (python-can, USB-CAN-Adapter). Danach eine ESP32-Station als
-   Gateway mit Upload über die Weboberfläche (`node_gatewayhost.hh`).
+4. **Sender:** `tools/sensact_f103_flash.py` (python-can, USB-CAN-Adapter) und jede ESP32-Station als
+   **Gateway** (umgesetzt 2026-11-28): Weboberfläche „F103-Stationen flashen“, Paket per `POST /files`
+   ins LittleFS, Start und Fortschritt über den ws-Namespace `f103flash`. Ablauf als hardwarefreier
+   Sende-Automat `sensact_firmware_f103/boot/boot_sender.hpp` (Host-Tests gegen den echten
+   Empfangsautomaten), auf dem ESP32 eingebunden von `main/node_f103flasher.hh`.
 5. Stationen mit altem CAN-ID-Schema werten den Nachrichtentyp jetzt aus
    (`cCANMessageBuilderParserOld::ParseCanMessageType`): Bootloader-Frames sind kein Kommando an eine App.
 

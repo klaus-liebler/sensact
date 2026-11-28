@@ -43,6 +43,7 @@
 #include <sensact_projectconfig.hh>
 #include <can_message_builder_parser.hh>
 #include <nodemaster.hh>
+#include "node_f103flasher.hh"
 #include <busmaster.hh>
 #include <model_node.hh>
 #include <runtimeconfig_cpp/runtimeconfig.hh>
@@ -201,6 +202,11 @@ extern "C" void app_main(void)
     std::vector<sensact::iHost *> hosts;
 
     boardInit.CreateHosts(initCtx, nodemaster, hosts);
+    // Gateway zum Flashen der STM32F103-Stationen ueber CAN (Web-UI "F103-Stationen flashen"), fuer
+    // alle Boards: ohne CAN-Bus bricht ein Versuch mit einer Meldung ab
+    auto* f103Flasher = new sensact::cF103FlasherHost(halobj);
+    hosts.push_back(f103Flasher);
+    plugins.push_back(f103Flasher);
     nodemaster->Setup(hosts);
     
     //Configure Network -- Boards mit funktionierendem Ethernet koennen WiFi per sensact.json

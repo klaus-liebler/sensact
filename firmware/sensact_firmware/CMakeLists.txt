@@ -4,7 +4,7 @@ set(PROJECT_VER "0.0.0.1")
 set(GENERATED_DIR "${CMAKE_CURRENT_LIST_DIR}/generated/")
 set(USERPROFILE $ENV{USERPROFILE})
 
-set(EXTRA_COMPONENT_DIRS "C:/repos/espidf-components" "C:/repos/sensact/espidf-components" "C:/repos/espidf-components-lcd" "C:/repos/espidf-component-webmanager")
+set(EXTRA_COMPONENT_DIRS "C:/repos/espidf-components" "${CMAKE_CURRENT_LIST_DIR}/../../espidf-components" "C:/repos/espidf-components-lcd" "C:/repos/espidf-component-webmanager")
 
 file(READ "${GENERATED_DIR}/cmake/config.json" config_json)
 # Neu konfigurieren, sobald der Builder eine andere config.json schreibt (anderes Board/andere Station):

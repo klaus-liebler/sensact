@@ -12,6 +12,7 @@ import SensactAppsBuild from "@generated/sensact_appsbuilder/sensactapps"
 import * as CFG from "@generated/runtimeconfig_ts"
 import * as CONST from "@klaus-liebler/web-components/typescript/utils/constants";
 import { NodemasterController } from "./nodemaster_controller";
+import { F103FlashController } from "./f103flash_controller";
 import { IsMobilePath, StartMobileApp } from "./mobile/mobile_app";
 import { MobileLinkController } from "./mobile/mobile_link_controller";
 
@@ -63,6 +64,8 @@ document.addEventListener("DOMContentLoaded", (_) => {
     { title: "CAN-Monitor", icon: "can", group: "Diagnose", description: "Nachrichten auf dem CAN-Bus mitlesen" })
   app.AddScreenController("journal", new RegExp("^/journal$"), html`<span>Journal</span>`, new JournalController(app),
     { icon: "book", group: "Diagnose", description: "Ereignisse der Station" })
+  app.AddScreenController("f103flash", new RegExp("^/f103flash$"), html`<span>F103-Stationen flashen</span>`, new F103FlashController(app),
+    { title: "F103-Stationen flashen", icon: "can", group: "Gerät", description: "Firmware einer sensactUp-Station über den CAN-Bus übertragen" })
   app.AddTerminal()
   app.AddScreenController("system", new RegExp("^/system$"), html`<span>System</span>`, new SystemController(app),
     { icon: "chip", group: "Gerät", description: "Firmware, Stationspaket, Dateien, Neustart" })

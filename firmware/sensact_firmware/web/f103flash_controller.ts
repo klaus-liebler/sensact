@@ -1,0 +1,274 @@
+// "F103-Stationen flashen": diese ESP32-Station ueberträgt als Gateway ueber den CAN-Bus die Firmware
+// einer sensactUp-Station (STM32F103). Das Paket (build/<preset>/sensact_f103.bin der F103-Firmware)
+// wird im Browser geprueft (Image-Kopf bei +0x100, CRC32 wie boot/boot_protocol.hpp), ueber
+// POST /files/spiffs/f103.bin ins LittleFS geladen, dann startet RequestFlash die Uebertragung
+// (main/node_f103flasher.hh). Fortschritt kommt als NotifyStatus.
+import { ScreenController } from "@klaus-liebler/web-components";
+import { html, render } from "lit-html";
+import { Ref, createRef, ref } from "lit-html/directives/ref.js";
+import { f103flash } from "@generated/wsprotocol_ts/ws-protocol";
+import { IAppManagement } from "@klaus-liebler/web-components/typescript/utils/interfaces";
+
+const PACKAGE_PATH = "/spiffs/f103.bin";
+const UPLOAD_URL = "/files" + PACKAGE_PATH;
+
+// wie boot/boot_protocol.hpp
+const HEADER_OFFSET = 0x100;
+const HEADER_SIZE = 56;
+const CRC_OFFSET = HEADER_OFFSET + 16;
+const APP_MAGIC = 0x3150_4153;
+const HEADER_VERSION = 1;
+const BOARD_SENSACTUP02 = 1;
+const APP_MAX_SIZE = 112 * 1024;
+const NODE_UNCONFIGURED = 255;
+
+interface PackageInfo {
+    name: string;
+    station: number;
+    size: number;
+    crc: number;
+    buildTime: Date;
+    problem: string | null; // null: Paket in Ordnung
+}
+
+const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        t[i] = c >>> 0;
+    }
+    return t;
+})();
+
+// CRC des Images wie im Kopf: das Feld image_crc zaehlt als 0
+function imageCrc(image: Uint8Array): number {
+    let crc = 0xffffffff;
+    for (let i = 0; i < image.length; i++) {
+        const b = i >= CRC_OFFSET && i < CRC_OFFSET + 4 ? 0 : image[i];
+        crc = CRC_TABLE[(crc ^ b) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+}
+
+export function ParsePackage(image: Uint8Array): PackageInfo {
+    if (image.length < HEADER_OFFSET + HEADER_SIZE) {
+        return { name: "", station: 0, size: image.length, crc: 0, buildTime: new Date(0), problem: "Datei zu kurz für einen Image-Kopf" };
+    }
+    const v = new DataView(image.buffer, image.byteOffset + HEADER_OFFSET, HEADER_SIZE);
+    const nameBytes = image.subarray(HEADER_OFFSET + 24, HEADER_OFFSET + 56);
+    const end = nameBytes.indexOf(0);
+    const info: PackageInfo = {
+        name: new TextDecoder("ascii").decode(end >= 0 ? nameBytes.subarray(0, end) : nameBytes),
+        station: v.getUint16(8, true),
+        size: v.getUint32(12, true),
+        crc: v.getUint32(16, true),
+        buildTime: new Date(v.getUint32(20, true) * 1000),
+        problem: null,
+    };
+    if (v.getUint32(0, true) != APP_MAGIC || v.getUint16(4, true) != HEADER_VERSION) {
+        info.problem = "kein sensact-F103-Paket (Image-Kopf fehlt)";
+    } else if (v.getUint16(6, true) != BOARD_SENSACTUP02) {
+        info.problem = `Paket für Board ${v.getUint16(6, true)}, erwartet sensactUp rev 0.2`;
+    } else if (info.size != image.length || image.length > APP_MAX_SIZE) {
+        info.problem = `Länge im Kopf ${info.size}, Datei ${image.length} (höchstens ${APP_MAX_SIZE}) – Paket nicht versiegelt?`;
+    } else if (imageCrc(image) != info.crc) {
+        info.problem = "CRC des Pakets falsch – Paket beschädigt oder nicht versiegelt";
+    }
+    return info;
+}
+
+const STATE_TEXT: Record<number, string> = {
+    [f103flash.FlashState.IDLE]: "bereit",
+    [f103flash.FlashState.WAIT_HELLO]: "Station startet in den Bootloader …",
+    [f103flash.FlashState.PROBE]: "frage den Bootloader ab …",
+    [f103flash.FlashState.HOLD]: "Bootloader gefunden",
+    [f103flash.FlashState.BEGIN]: "lösche den Flash der Station …",
+    [f103flash.FlashState.DATA]: "übertrage …",
+    [f103flash.FlashState.END]: "prüfe die CRC …",
+    [f103flash.FlashState.START]: "starte die Firmware …",
+    [f103flash.FlashState.DONE]: "fertig",
+    [f103flash.FlashState.FAILED]: "fehlgeschlagen",
+};
+
+const hex8 = (n: number) => (n >>> 0).toString(16).toUpperCase().padStart(8, "0");
+
+export class F103FlashController extends ScreenController {
+    private inpFile: Ref<HTMLInputElement> = createRef();
+    private section: Ref<HTMLElement> = createRef();
+    private pkg: PackageInfo | null = null;
+    private file: File | null = null;
+    private stationOverride = false;
+    private station = 0;
+    private force = false;
+    private uploading = false;
+    private message = "";
+    private failure = ""; // Ablehnung oder Fehler beim Hochladen, rot angezeigt
+    private status: f103flash.ResponseStatus.Payload | null = null;
+
+    constructor(appManagement: IAppManagement) {
+        super(appManagement);
+    }
+
+    OnCreate(): void {
+        this.appManagement.RegisterNamespace(this, f103flash.NAMESPACE_ID);
+    }
+    protected OnFirstStart(): void {
+        this.requestStatus();
+    }
+    protected OnRestart(): void {
+        this.requestStatus();
+    }
+    OnPause(): void {}
+
+    private get busy(): boolean {
+        const s = this.status?.state;
+        return this.uploading || (s !== undefined && s != f103flash.FlashState.IDLE && s != f103flash.FlashState.DONE && s != f103flash.FlashState.FAILED);
+    }
+
+    OnMessage(namespaceId: number, messageTypeId: number, view: DataView): void {
+        if (namespaceId != f103flash.NAMESPACE_ID) return;
+        switch (messageTypeId) {
+            case f103flash.ResponseStatus.TYPE_ID:
+                this.status = f103flash.ResponseStatus.decode(view, 0);
+                break;
+            case f103flash.NotifyStatus.TYPE_ID:
+                this.status = f103flash.NotifyStatus.decode(view, 0);
+                break;
+            case f103flash.ResponseFlash.TYPE_ID: {
+                const r = f103flash.ResponseFlash.decode(view, 0);
+                this.message = r.accepted ? `Übertragung gestartet: ${r.message}` : "";
+                this.failure = r.accepted ? "" : `Station hat abgelehnt: ${r.message}`;
+                break;
+            }
+        }
+        this.renderAll();
+    }
+
+    private requestStatus() {
+        this.appManagement.SendFrame(f103flash.NAMESPACE_ID, f103flash.RequestStatus.encode({}, 0));
+    }
+
+    private async fileChosen() {
+        const files = this.inpFile.value?.files;
+        this.file = files && files.length > 0 ? files[0] : null;
+        this.pkg = this.file ? ParsePackage(new Uint8Array(await this.file.arrayBuffer())) : null;
+        if (this.pkg && !this.stationOverride) this.station = this.pkg.station;
+        this.message = "";
+        this.failure = "";
+        this.renderAll();
+    }
+
+    private async startFlash() {
+        if (!this.file || !this.pkg || this.pkg.problem) return;
+        this.uploading = true;
+        this.failure = "";
+        this.message = "Paket wird auf diese Station hochgeladen …";
+        this.renderAll();
+        try {
+            const response = await fetch(UPLOAD_URL, { method: "POST", body: this.file });
+            if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+        } catch (e) {
+            this.uploading = false;
+            this.message = "";
+            this.failure = `Hochladen fehlgeschlagen: ${e}`;
+            this.renderAll();
+            return;
+        }
+        this.uploading = false;
+        this.message = "Übertragung wird gestartet …";
+        this.renderAll();
+        const bytes = f103flash.RequestFlash.encode({
+            path: PACKAGE_PATH,
+            useStation: this.stationOverride,
+            station: this.station,
+            force: this.force,
+        }, 0);
+        this.appManagement.SendFrame(f103flash.NAMESPACE_ID, bytes, 10000);
+    }
+
+    private cancel() {
+        this.appManagement.SendFrame(f103flash.NAMESPACE_ID, f103flash.RequestCancel.encode({}, 0));
+    }
+
+    private renderAll() {
+        if (this.section.value) render(this.Body(), this.section.value);
+    }
+
+    private PackageTemplate = (p: PackageInfo) => html`
+        <tr><td>Station im Paket</td><td>${p.name} (Station ${p.station})</td></tr>
+        <tr><td>Größe, CRC32</td><td>${p.size} Byte, ${hex8(p.crc)}</td></tr>
+        <tr><td>Gebaut</td><td>${p.buildTime.toLocaleString("de-DE")}</td></tr>
+        <tr><td>Prüfung</td><td>${p.problem ? html`<span class="dangerous">${p.problem}</span>` : "Paket in Ordnung"}</td></tr>
+    `;
+
+    private StatusTemplate = () => {
+        const s = this.status;
+        if (!s) return html`<tr><td>Zustand</td><td>unbekannt</td></tr>`;
+        const percent = s.size > 0 ? Math.floor((s.done * 100) / s.size) : 0;
+        let result = "";
+        if (s.state == f103flash.FlashState.DONE) {
+            result = s.upToDate
+                ? `Station ${s.station} hatte ${s.packageName} schon (CRC32 ${hex8(s.crc)}) – nur gestartet`
+                : `Station ${s.station} startet ${s.packageName}`;
+        } else if (s.state == f103flash.FlashState.FAILED) {
+            result = s.error;
+        }
+        return html`
+            <tr><td>Zustand</td><td>${STATE_TEXT[s.state] ?? s.state}${s.size > 0 && s.state != f103flash.FlashState.IDLE ? ` – ${s.packageName} an Station ${s.station}` : ""}</td></tr>
+            <tr><td>Fortschritt</td><td><progress value=${percent} max="100"></progress> ${s.done} / ${s.size} Byte</td></tr>
+            ${result ? html`<tr><td>Ergebnis</td><td class=${s.state == f103flash.FlashState.FAILED ? "dangerous" : ""}>${result}</td></tr>` : ""}
+        `;
+    };
+
+    private Body = () => html`
+        <table>
+            <tbody>
+                <tr>
+                    <td>1. Paket (sensact_f103.bin) wählen</td>
+                    <td><input type="file" ${ref(this.inpFile)} accept=".bin" ?disabled=${this.busy} @change=${() => this.fileChosen()}></td>
+                </tr>
+                ${this.pkg ? this.PackageTemplate(this.pkg) : ""}
+                <tr>
+                    <td>2. Station am Bus</td>
+                    <td>
+                        <label><input type="checkbox" .checked=${this.stationOverride} ?disabled=${this.busy}
+                            @change=${(e: Event) => { this.stationOverride = (e.target as HTMLInputElement).checked; if (!this.stationOverride && this.pkg) this.station = this.pkg.station; this.renderAll(); }}/>
+                            andere Station als im Paket:</label>
+                        <input type="number" min="0" max="255" style="width:70px" .value=${String(this.station)} ?disabled=${!this.stationOverride || this.busy}
+                            @change=${(e: Event) => { this.station = Math.max(0, Math.min(255, Number((e.target as HTMLInputElement).value))); this.renderAll(); }}/>
+                        ${this.stationOverride && this.station == NODE_UNCONFIGURED ? html`<div>255: Station ohne gültige Firmware – sie nach dem Start aus- und wieder einschalten.</div>` : ""}
+                    </td>
+                </tr>
+                <tr>
+                    <td>3. Optionen</td>
+                    <td><label><input type="checkbox" .checked=${this.force} ?disabled=${this.busy}
+                        @change=${(e: Event) => { this.force = (e.target as HTMLInputElement).checked; }}/>
+                        auch übertragen, wenn die Station dieses Paket schon hat</label></td>
+                </tr>
+                <tr>
+                    <td>4. Flashen</td>
+                    <td>
+                        <input type="button" class="primary" value="Über CAN flashen" ?disabled=${this.busy || !this.pkg || this.pkg.problem != null}
+                            @click=${() => this.startFlash()}/>
+                        <input type="button" value="Abbrechen" ?disabled=${!this.busy || this.uploading} @click=${() => this.cancel()}/>
+                        <span>${this.message}</span>
+                        ${this.failure ? html`<div class="dangerous">${this.failure}</div>` : ""}
+                    </td>
+                </tr>
+                ${this.StatusTemplate()}
+                <tr>
+                    <td>Hinweis</td>
+                    <td>Die Station bekommt per CAN das Kommando, in ihren Bootloader zu starten, und wartet dort 10 s. Antwortet sie nicht
+                    (Firmware defekt), die Station nach dem Start aus- und wieder einschalten: Der Bootloader wartet nach jedem Einschalten 1 s.
+                    Die Übertragung dauert bei 125 kbit/s etwa 20 s. Im manuellen Modus der Ein-/Ausgänge läuft sie nicht.</td>
+                </tr>
+            </tbody>
+        </table>
+    `;
+
+    public Template = () => html`
+        <h1>F103-Stationen über CAN flashen</h1>
+        <section ${ref(this.section)}>${this.Body()}</section>
+    `;
+}

@@ -7,6 +7,7 @@
 // Monitor:
 //   sysbus.canInjector Send 0x0000016B "0F"         (29-bit-ID, Nutzdaten hex)
 //   sysbus.canInjector Received                     (alle empfangenen Frames, "ID: daten")
+//   sysbus.canInjector Take                         (dasselbe, danach geleert)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -53,11 +54,28 @@ namespace Antmicro.Renode.Peripherals.CAN
             FrameSent?.Invoke(new CANMessageFrame(id, data, true));
         }
 
+        /// Frame ohne Nutzdaten (der Monitor nimmt "" nicht als Argument).
+        public void Send(uint id)
+        {
+            FrameSent?.Invoke(new CANMessageFrame(id, new byte[0], true));
+        }
+
         public string Received()
         {
             lock(received)
             {
                 return string.Join("\n", received);
+            }
+        }
+
+        /// Wie Received, leert danach die Liste (fuer flash_over_can.py: nur die neuen Frames).
+        public string Take()
+        {
+            lock(received)
+            {
+                var all = string.Join("\n", received);
+                received.Clear();
+                return all;
             }
         }
 
