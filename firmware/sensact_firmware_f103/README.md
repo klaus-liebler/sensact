@@ -207,7 +207,7 @@ python -I emulation/flash_over_can.py build/lvng/sensact_f103.elf --bootloader b
 Eine echte Übertragung (`--force`) braucht den Flash-Controller des F1, den das Modell nicht hat.
 
 Damit erprobt: Laden der Stationskonfiguration (18 Apps), ein Tastendruck IO7 schaltet den Dimmer
-W1 ein, und PCA0 Kanal 12 steht danach auf voll an (MODE1 0x20, MODE2 0x10, PRE_SCALE 14). Kommandos an
+W1 ein, und PCA0 Kanal 12 steht danach auf voll an (MODE1 0x20, MODE2 0x04, PRE_SCALE 14). Kommandos an
 fremde Apps (Rollladen J1, Steckdose C1) und Heartbeats gehen auf den CAN-Bus. Renode kennt keine
 Pull-ups: Eingänge vor dem Start auf high setzen (`--setup`), sonst gelten alle Taster als gedrückt.
 

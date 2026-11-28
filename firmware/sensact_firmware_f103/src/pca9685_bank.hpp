@@ -14,8 +14,12 @@
 // Die Altfirmware wiederholte einen Transfer bis zu zehnmal im Takt der Apps (bis ueber 1 s
 // blockiert) und loeste das BUSY-Erratum nie (kein SWRST) - der Bus blieb dann bis zum Reset haengen.
 //
-// Registerwerte wie in der Altfirmware fuer die sensactUp-Knoten: Ausgaenge invertiert, Open-Drain,
-// 400 Hz; 16-bit-Sollwert -> 12 bit (>> 4), 0 = voll aus, 0xFFFF = voll an.
+// An den Ausgaengen haengen direkt die DIM-Eingaenge von Mean Well LDD-700 (DIM low = aus, high =
+// an). Darum Totem-Pole, nicht invertiert - wie auf den ESP32-Stationen: der Ausgang treibt in der
+// ON-Phase aktiv high (Lampe an), sonst low. 400 Hz; 16-bit-Sollwert -> 12 bit (>> 4), 0 = voll aus
+// (dauernd low), 0xFFFF = voll an. Die Altfirmware hatte INVRT = 1, Open-Drain und invertierte dafuer
+// den Wert in der App (cPWM mit LowMeansLampOn = false: 65535 - Helligkeit); die neuen Apps
+// invertieren nicht.
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -41,7 +45,7 @@ class Pca9685Bank {
 public:
     static constexpr std::size_t max_chips = 4;
     static constexpr std::uint8_t mode1_ai = 0x20, mode1_sleep = 0x10, mode1_restart = 0x80;
-    static constexpr std::uint8_t mode2_invrt = 0x10;  // OUTDRV = 0: Open-Drain
+    static constexpr std::uint8_t mode2_value = 0x04;  // INVRT = 0, OUTDRV = 1: Totem-Pole
     static constexpr std::uint8_t prescale_400hz = 14;  // round(25 MHz / (4096 x 400 Hz)) - 1
     static constexpr std::uint8_t reg_mode1 = 0x00, reg_mode2 = 0x01, reg_led0 = 0x06, reg_prescale = 0xFE;
 
@@ -138,14 +142,14 @@ private:
             return false;
         }
         // Oszillator: 500 us bis stabil (Datenblatt 7.3.1.1) - der naechste Transfer dauert laenger
-        return write_reg(address, reg_mode2, mode2_invrt);
+        return write_reg(address, reg_mode2, mode2_value);
     }
 
     bool modes_intact(std::uint8_t address) noexcept {
         std::array<std::byte, 2> m{};
         if (!transfer_ok(Bus::read_register(address, reg_mode1, m))) return false;
         const auto mode1 = static_cast<std::uint8_t>(m[0]) & static_cast<std::uint8_t>(~mode1_restart);
-        const bool ok = mode1 == mode1_ai && static_cast<std::uint8_t>(m[1]) == mode2_invrt;
+        const bool ok = mode1 == mode1_ai && static_cast<std::uint8_t>(m[1]) == mode2_value;
         if (!ok) {
             RTOS_LOG_WARN("PCA9685 0x%02x: MODE1 0x%02x MODE2 0x%02x - wird neu eingerichtet", address,
                           static_cast<unsigned>(m[0]), static_cast<unsigned>(m[1]));
@@ -153,15 +157,20 @@ private:
         return ok;
     }
 
-    /// LEDn_ON/OFF eines Sollwerts (wie die Altfirmware).
-    static void encode(std::uint16_t value, std::byte* out) noexcept {
+    /// LEDn_ON/OFF eines Sollwerts. Die Einschaltpunkte sind versetzt: Kanal n geht bei n x 256 an
+    /// (gleichmaessig ueber die 4096 Schritte der Periode), aus nach dem Tastgrad, ueber das
+    /// Periodenende hinweg (OFF < ON erlaubt, Datenblatt 7.3.3). So schalten nicht alle LDD gleichzeitig
+    /// ein; der Strom aus dem Netzteil verteilt sich. Wie der ESP32-Treiber (dort reiht sich jeder Kanal
+    /// an das Ende des vorigen; hier fest je Kanal, damit ein geaenderter Kanal nur sich selbst betrifft).
+    static void encode(unsigned channel, std::uint16_t value, std::byte* out) noexcept {
         std::uint16_t on = 0, off = 0;
         if (value == 0xFFFF) {
             on = 0x1000;  // voll an
         } else if (value == 0) {
             off = 0x1000;  // voll aus
         } else {
-            off = static_cast<std::uint16_t>(value >> 4);
+            on = static_cast<std::uint16_t>(channel * 256u);
+            off = static_cast<std::uint16_t>((on + (value >> 4)) % 4096u);
         }
         out[0] = std::byte(on & 0xFF);
         out[1] = std::byte(on >> 8);
@@ -187,7 +196,7 @@ private:
             unsigned n = 0;
             std::array<std::byte, 64> block{};
             while ((dirty & 1u) != 0) {
-                encode(value[ch + n], &block[4 * n]);
+                encode(ch + n, value[ch + n], &block[4 * n]);
                 dirty >>= 1;
                 ++n;
             }
