@@ -1,6 +1,6 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include "hal.hh"
-#include <sensact_logger.hh>
 #include <driver/gpio.h>
 #include <esp_twai.h>
 #include <esp_twai_onchip.h>
@@ -197,7 +197,7 @@ namespace sensact::hal
 
 		void SetLedcDuty(ledc_channel_t channel, uint16_t value_0_65635){
 			uint16_t val = value_0_65635>>(16-DUTY_RESOLUTION);
-			ESP_LOGI(TAG, "SetDuty %d/1024 = %6.2f", val, val/1024.0f);
+			RTOS_LOG_INFO("SetDuty %d/1024 = %6.2f", val, val/1024.0f);
 			ledc_set_duty(LEDC_LOW_SPEED_MODE, channel, val);
 			ledc_update_duty(LEDC_LOW_SPEED_MODE, channel);
 		}
@@ -297,7 +297,7 @@ namespace sensact::hal
 			{
 				return ErrorCode::NONE_AVAILABLE;
 			}
-			LOGD(TAG, "Received id %lu", rx.id);
+			RTOS_LOG_DEBUG("Received id %lu", rx.id);
 			m.Id = rx.id;
 			m.DataLen = rx.len;
 			for (size_t i = 0; i < rx.len; i++)

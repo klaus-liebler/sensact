@@ -77,7 +77,8 @@ rtos_add_firmware(sensact_f103
     LIBRARIES rtos_stm32f103)
 
 target_include_directories(sensact_f103 PRIVATE
-    # Ersatz-Header ZUERST: sie verdecken die gleichnamigen ESP-IDF-Header (esp_log.h, common-esp32.hh)
+    # Ersatz-Header ZUERST: sie verdecken den gleichnamigen ESP-IDF-Header (common-esp32.hh).
+    # Das Log ist rtoos selbst (rtos/log/log.hpp, Sink in src/log.cpp).
     src/stubs
     src
     boot
@@ -93,7 +94,6 @@ target_include_directories(sensact_f103 PRIVATE
     ${ESPIDF_COMPONENTS_DIR}/led)
 target_compile_definitions(sensact_f103 PRIVATE
     SENSACT_WITHOUT_SOUND SENSACT_WITHOUT_FINGERPRINT SENSACT_WITHOUT_MILIGHT SENSACT_WITHOUT_BLINDSTIMER
-    SENSACT_LOG_LEVEL=3
     SENSACT_HEAP_BYTES=8192
     SENSACT_NODE_NAME="${SENSACT_NODE}"
     SENSACT_NODE_NUMBER=${SENSACT_NODE_NUMBER})

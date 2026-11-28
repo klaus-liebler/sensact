@@ -2,6 +2,7 @@
 #define HTTPS
 
 //c++ lib incudes
+#include <rtos/log/log.hpp>
 #include <cstdio>
 #include <cstring>
 #include <vector>
@@ -118,7 +119,7 @@ extern "C" void app_main(void)
     // Startmeldungen im Puffer landen; angemeldet wird es unten mit den anderen Plugins.
     auto *firmwareLogPlugin = new FirmwareLogPlugin(48);
     //ESP_LOGI(TAG, "\n%s", cfg::BANNER);
-    ESP_LOGI(TAG, "%s is booting up. Firmware build at %s on Git %s", cfg::NODE_ID, cfg::CREATION_DT_STR, cfg::GIT_SHORT_HASH);
+    RTOS_LOG_INFO("%s is booting up. Firmware build at %s on Git %s", cfg::NODE_ID, cfg::CREATION_DT_STR, cfg::GIT_SHORT_HASH);
 
     sensact::BoardInit boardInit;
 
@@ -127,10 +128,10 @@ extern "C" void app_main(void)
     esp_vfs_littlefs_conf_t conf = {"/spiffs", "storage", nullptr, 0,0,0,0};
     ESP_ERROR_CHECK(esp_vfs_littlefs_register(&conf));
     ESP_ERROR_CHECK(esp_littlefs_info(conf.partition_label, &total, &used));
-    ESP_LOGI(TAG, "LittleFS Partition successfully mounted: total: %dbyte, used: %dbyte", total, used);
+    RTOS_LOG_INFO("LittleFS Partition successfully mounted: total: %dbyte, used: %dbyte", total, used);
     nvs_stats_t nvsStats;
     ESP_ERROR_CHECK(nvs_flash_init_and_erase_lazily(NVS_PARTITION_NAME, &nvsStats));
-    ESP_LOGI(TAG, "NVS flash initialized. Namespace count: %d, total entries: %d, used entries: %d, free entries: %d, available entries: %d", nvsStats.namespace_count, nvsStats.total_entries, nvsStats.used_entries, nvsStats.free_entries, nvsStats.available_entries);
+    RTOS_LOG_INFO("NVS flash initialized. Namespace count: %d, total entries: %d, used entries: %d, free entries: %d, available entries: %d", nvsStats.namespace_count, nvsStats.total_entries, nvsStats.used_entries, nvsStats.free_entries, nvsStats.available_entries);
     
     //Configure USB
     tinyusb_config_t tusb_cfg = TINYUSB_DEFAULT_CONFIG();
@@ -143,7 +144,7 @@ extern "C" void app_main(void)
     ESP_ERROR_CHECK(tinyusb_driver_install(&tusb_cfg));
     tinyusb_config_cdcacm_t acm_cfg = {}; // the configuration uses default values
     ESP_ERROR_CHECK(tinyusb_cdcacm_init(&acm_cfg));
-    ESP_LOGI(TAG, "USB initialization completed. Device IDs are VID=0x%04X PID=0x%04X", s_usb_device_desc.idVendor, s_usb_device_desc.idProduct);
+    RTOS_LOG_INFO("USB initialization completed. Device IDs are VID=0x%04X PID=0x%04X", s_usb_device_desc.idVendor, s_usb_device_desc.idProduct);
 
     //Install Temperature sensor. Temperature Sensor is used in generic hal for generic use _AND_ is used in the SystemPlugin
     //this is why the handly is created here and passed to both the hal and the plugin
@@ -151,7 +152,7 @@ extern "C" void app_main(void)
     temperature_sensor_config_t temp_sensor_config = {-10, 80, TEMPERATURE_SENSOR_CLK_SRC_DEFAULT, {0}};
     ESP_ERROR_CHECK(temperature_sensor_install(&temp_sensor_config, &tempHandle));
     ESP_ERROR_CHECK(temperature_sensor_enable(tempHandle));
-    ESP_LOGI(TAG, "Temperature sensor initialized and enabled");
+    RTOS_LOG_INFO("Temperature sensor initialized and enabled");
     
     std::vector<webmanager::iWebmanagerPlugin*> plugins;
     plugins.push_back(new SystemInfoPlugin(tempHandle));
@@ -177,17 +178,17 @@ extern "C" void app_main(void)
         std::string error;
         if (r != webmanager::station_package::CheckResult::OK || !found)
         {
-            ESP_LOGW(TAG, "No usable station package (%s) -- SAFE MODE without apps. Upload a station package via the web interface.",
+            RTOS_LOG_WARN("No usable station package (%s) -- SAFE MODE without apps. Upload a station package via the web interface.",
                      r != webmanager::station_package::CheckResult::OK ? webmanager::station_package::ToString(r) : "package has no station configuration");
         }
         else if (!sensact::config::LoadStationConfig(stationConfigData.data(), stationConfigData.size(), error))
         {
-            ESP_LOGE(TAG, "Station configuration rejected: %s -- SAFE MODE without apps", error.c_str());
+            RTOS_LOG_ERROR("Station configuration rejected: %s -- SAFE MODE without apps", error.c_str());
         }
         else
         {
             sensact::model::node::ApplyStationConfig();
-            ESP_LOGI(TAG, "Station configuration loaded: %s, %u apps (house \"%s\", created %s)", sensact::config::Station.nodeName.c_str(),
+            RTOS_LOG_INFO("Station configuration loaded: %s, %u apps (house \"%s\", created %s)", sensact::config::Station.nodeName.c_str(),
                      (unsigned)sensact::apps::cApplications::Local().size(), sensact::config::Station.houseName.c_str(), sensact::config::Station.created.c_str());
         }
     }
@@ -267,13 +268,13 @@ extern "C" void app_main(void)
     httpd_conf.httpd.uri_match_fn = httpd_uri_match_wildcard;
     httpd_conf.httpd.max_uri_handlers = 15;
     ESP_ERROR_CHECK(httpd_ssl_start(&http_server, &httpd_conf));
-    ESP_LOGI(TAG, "Secure HTTPS Server listening on https://%s:%d", hostname, httpd_conf.port_secure);
+    RTOS_LOG_INFO("Secure HTTPS Server listening on https://%s:%d", hostname, httpd_conf.port_secure);
 #elif defined(HTTP)
     httpd_config_t httpd_conf = HTTPD_DEFAULT_CONFIG();
     httpd_conf.uri_match_fn = httpd_uri_match_wildcard;
     httpd_conf.max_uri_handlers = 15;
     ESP_ERROR_CHECK(httpd_start(&http_server, &httpd_conf));
-    ESP_LOGI(TAG, "Unsecure HTTP Server (not secure!) listening on http://%s:%d", hostname, httpd_conf.server_port);
+    RTOS_LOG_INFO("Unsecure HTTP Server (not secure!) listening on http://%s:%d", hostname, httpd_conf.server_port);
 #else
     #error "Either define HTTP or HTTPS"
 #endif
@@ -294,7 +295,7 @@ extern "C" void app_main(void)
         wm->Supervise();
         if (++counter % 10 == 0)
         {
-            ESP_LOGI(TAG, "Heap %6lu nodemaster tells:\n %s", esp_get_free_heap_size(), nodemaster->GetStatusMessage());
+            RTOS_LOG_INFO("Heap %6lu nodemaster tells:\n %s", esp_get_free_heap_size(), nodemaster->GetStatusMessage());
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
     }

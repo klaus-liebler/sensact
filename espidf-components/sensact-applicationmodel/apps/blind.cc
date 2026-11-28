@@ -1,8 +1,7 @@
+#include <rtos/log/log.hpp>
 #include <algorithm>
 #include "blind.hh"
 #include "cApplications.hh"
-#include <sensact_logger.hh>
-#define TAG "BLIND"
 #define CUR_POS_PERCENT() (positionToPercent(currentPosition))
 #define TAR_POS_PERCENT() (positionToPercent(targetPosition))
 
@@ -14,20 +13,27 @@ namespace sensact::apps
 		constexpr u16 WAIT_STOP2ENERGYSAVE = 500;
 		constexpr s32 STOP = 0; // Sentinel "kein Ziel", keine Position
 		constexpr s32 PERMANENT_DOWN = 1;
-		constexpr s32 SAFE_DOWN = 0.1 * INT32_MAX;
-		constexpr s32 FULL_DOWN = 0.25 * INT32_MAX;
-		constexpr s32 FULL_UP = 0.75 * INT32_MAX;
-		constexpr s32 SAFE_UP = 0.90 * INT32_MAX;
+		// Anteile von INT32_MAX, ganzzahlig (dieselben Werte wie frueher 0.1 * INT32_MAX usw.)
+		constexpr s32 SAFE_DOWN = (int64_t)INT32_MAX * 10 / 100;
+		constexpr s32 FULL_DOWN = (int64_t)INT32_MAX * 25 / 100;
+		constexpr s32 FULL_UP = (int64_t)INT32_MAX * 75 / 100;
+		constexpr s32 SAFE_UP = (int64_t)INT32_MAX * 90 / 100;
 		constexpr s32 PERMANENT_UP =  INT32_MAX;
 		constexpr s32 FULL_RANGE = FULL_UP - FULL_DOWN;
+		static_assert(SAFE_DOWN == 214748364 && FULL_DOWN == 536870911 && FULL_UP == 1610612735 && SAFE_UP == 1932735282);
+		// Positionsschritte je Prozent; FULL_RANGE / STEPS_PER_PERCENT ergibt genau 100
+		constexpr s32 STEPS_PER_PERCENT = FULL_RANGE / 100;
+		static_assert(FULL_RANGE / STEPS_PER_PERCENT == 100);
 		// Sicherheitsgrenze fuer Dauerbetrieb (PERMANENT_UP/DOWN): spaetestens nach so vielen
 		// Fahrzeiten am Stueck wird angehalten -- falls das beendende Kommando (z.B. STOP beim
 		// Loslassen des Tasters) verloren geht, bleibt das Relais sonst unbegrenzt angezogen.
 		constexpr int64_t MAX_CONTINUOUS_RUN_TRAVEL_TIMES = 10;
 
+		// 0 % = FULL_DOWN, 100 % = FULL_UP; ausserhalb davon < 0 bzw. > 100 (Aufrufer begrenzen).
+		// position - FULL_DOWN liegt in [-FULL_DOWN, PERMANENT_UP - FULL_DOWN] und passt in s32.
 		static int positionToPercent(s32 position)
 		{
-			return (int)(100 * ((float)position - (float)FULL_DOWN) / ((float)FULL_UP - (float)FULL_DOWN));
+			return (position - FULL_DOWN) / STEPS_PER_PERCENT;
 		}
 	}
 	using namespace BLIND;
@@ -35,7 +41,7 @@ namespace sensact::apps
 	// Fahrzeit 0 wuerde durch 0 teilen; s.u. -- unrealistisch kleine Werte werden begrenzt.
 	static s32 millistepsFor(uint32_t time_msecs)
 	{
-		return (s32)(FULL_RANGE / std::max<int64_t>(1, time_msecs));
+		return (s32)((uint32_t)FULL_RANGE / std::max<uint32_t>(1, time_msecs));
 	}
 
 	// Hysterese: so weit (Fahrweg in 1 s) muss ein Ziel mindestens entfernt sein, damit losgefahren
@@ -72,7 +78,7 @@ namespace sensact::apps
 		ctx->SetU16Output(relay1, sensact::magic::INACTIVE);
 		ctx->SetU16Output(relay2, sensact::magic::INACTIVE);
 		this->lastPositionCalculation = ctx->Now();
-		LOGI(TAG, "%s Setup sigUp:%ld sigDown:%ld", N(), (long)this->significant_steps_up, (long)this->significant_steps_down);
+		RTOS_LOG_INFO("%s Setup sigUp:%ld sigDown:%ld", N(), (long)this->significant_steps_up, (long)this->significant_steps_down);
 		return eAppCallResult::OK;
 	}
 
@@ -93,7 +99,7 @@ namespace sensact::apps
 		if(this->currentState==eCurrentBlindState::PREPARE_UP){
 			return;
 		}
-		LOGI(TAG, "%s prepareUp {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
+		RTOS_LOG_INFO("%s prepareUp {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
 		this->currentState = eCurrentBlindState::PREPARE_UP;
 		this->lastChanged = ctx->Now();
 		switch (this->mode)
@@ -120,7 +126,7 @@ namespace sensact::apps
 		if(this->currentState==eCurrentBlindState::UP){
 			return;
 		}
-		LOGI(TAG, "%s up {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
+		RTOS_LOG_INFO("%s up {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
 		this->currentState = eCurrentBlindState::UP;
 		this->lastChanged = ctx->Now();
 		this->moveStarted = ctx->Now();
@@ -146,7 +152,7 @@ namespace sensact::apps
 		if(this->currentState==eCurrentBlindState::PREPARE_DOWN){
 			return;
 		}
-		LOGI(TAG, "%s prepareDown {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
+		RTOS_LOG_INFO("%s prepareDown {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
 		this->currentState = eCurrentBlindState::PREPARE_DOWN;
 		this->lastChanged = ctx->Now();
 		switch (this->mode)
@@ -173,7 +179,7 @@ namespace sensact::apps
 		if(this->currentState==eCurrentBlindState::DOWN){
 			return;
 		}
-		LOGI(TAG, "%s down {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
+		RTOS_LOG_INFO("%s down {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
 		this->currentState = eCurrentBlindState::DOWN;
 		this->lastChanged = ctx->Now();
 		this->moveStarted = ctx->Now();
@@ -205,14 +211,14 @@ namespace sensact::apps
 		if(this->currentState==eCurrentBlindState::STOP || this->currentState==eCurrentBlindState::ENERGY_SAVE){
 			return;
 		}
-		LOGI(TAG, "%s stop {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
+		RTOS_LOG_INFO("%s stop {CUR:%d, TAR:%d}", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
 		// Lief der Motor mindestens die volle Fahrzeit am Stueck, steht der Rollladen sicher in der
 		// Endlage -- ab jetzt ist die Position bekannt (Positionsschaetzung wird unten begrenzt).
 		if ((this->currentState == eCurrentBlindState::UP && ctx->Now() - moveStarted >= time_up_msecs) ||
 			(this->currentState == eCurrentBlindState::DOWN && ctx->Now() - moveStarted >= time_down_msecs))
 		{
 			if (!positionKnown)
-				LOGI(TAG, "%s position is known now", N());
+				RTOS_LOG_INFO("%s position is known now", N());
 			positionKnown = true;
 		}
 		this->currentState = eCurrentBlindState::STOP;
@@ -243,7 +249,7 @@ namespace sensact::apps
 		if(this->currentState==eCurrentBlindState::ENERGY_SAVE){
 			return;
 		}
-		LOGI(TAG, "%s energy save", N());
+		RTOS_LOG_INFO("%s energy save", N());
 		this->currentState = eCurrentBlindState::ENERGY_SAVE;
 		this->targetPosition=BLIND::STOP;
 		this->lastChanged = ctx->Now();
@@ -264,35 +270,35 @@ namespace sensact::apps
 
 	void cBlind::OnDOWNCommand(uint8_t forced, iSensactContext *ctx){
 		if(forced){
-			LOGI(TAG, "%s OnDOWNCommand called, target BLIND::PERMANENT_DOWN", N());
+			RTOS_LOG_INFO("%s OnDOWNCommand called, target BLIND::PERMANENT_DOWN", N());
 			this->targetPosition=BLIND::PERMANENT_DOWN;
 		} else if(positionKnown && this->currentPosition==BLIND::FULL_DOWN){
-			LOGI(TAG, "%s OnDOWNCommand called while fully closed, target BLIND::SAFE_UP", N());
+			RTOS_LOG_INFO("%s OnDOWNCommand called while fully closed, target BLIND::SAFE_UP", N());
 			this->targetPosition = BLIND::SAFE_UP;//Komfortfunktion: Wenn der Rollo ganz unten ist, kann er nicht weiter runter. Also geht es nach oben!
 		} else if (this->targetPosition == BLIND::STOP){
-			LOGI(TAG, "%s OnDOWNCommand called, target BLIND::SAFE_DOWN", N());
+			RTOS_LOG_INFO("%s OnDOWNCommand called, target BLIND::SAFE_DOWN", N());
 			assumeWorstCaseIfUnknown(false);
 			this->targetPosition = BLIND::SAFE_DOWN;
 		}
 		else{
-			LOGI(TAG, "%s OnDOWNCommand called, target BLIND::STOP", N());
+			RTOS_LOG_INFO("%s OnDOWNCommand called, target BLIND::STOP", N());
 			this->targetPosition = BLIND::STOP;
 		}
 	}
 	void cBlind::OnUPCommand(uint8_t forced, iSensactContext *ctx) {
 		if(forced){
-			LOGI(TAG, "%s OnUPCommand called, target BLIND::PERMANENT_UP", N());
+			RTOS_LOG_INFO("%s OnUPCommand called, target BLIND::PERMANENT_UP", N());
 			this->targetPosition=BLIND::PERMANENT_UP;
 		} else if(positionKnown && this->currentPosition==BLIND::FULL_UP){
-			LOGI(TAG, "%s OnUPCommand called while fully open, target BLIND::SAFE_DOWN", N());
+			RTOS_LOG_INFO("%s OnUPCommand called while fully open, target BLIND::SAFE_DOWN", N());
 			this->targetPosition = BLIND::SAFE_DOWN;//Komfortfunktion: Wenn der Rollo ganz oben ist, kann er nicht weiter nach oben. Also geht es nach unten!
 		}else if (this->targetPosition == BLIND::STOP){
-			LOGI(TAG, "%s OnUPCommand called, target BLIND::SAFE_UP", N());
+			RTOS_LOG_INFO("%s OnUPCommand called, target BLIND::SAFE_UP", N());
 			assumeWorstCaseIfUnknown(true);
 			this->targetPosition = BLIND::SAFE_UP;
 		}
 		else{
-			LOGI(TAG, "%s OnUPCommand called, target BLIND::STOP", N());
+			RTOS_LOG_INFO("%s OnUPCommand called, target BLIND::STOP", N());
 			this->targetPosition = BLIND::STOP;
 		}
 	}
@@ -314,11 +320,11 @@ namespace sensact::apps
 		}else{
 			this->targetPosition=(s32)((int32_t)target << 15);
 		}
-		LOGI(TAG, "%s OnSET_VERTICAL_TARGETCommand called with %u -> TAR:%d%%", N(), target, TAR_POS_PERCENT());
+		RTOS_LOG_INFO("%s OnSET_VERTICAL_TARGETCommand called with %u -> TAR:%d%%", N(), target, TAR_POS_PERCENT());
 	}
 
 	void cBlind::OnSTOPCommand(iSensactContext *ctx) {
-		LOGI(TAG, "%s OnSTOPCommand called ", N());
+		RTOS_LOG_INFO("%s OnSTOPCommand called ", N());
 		this->targetPosition = BLIND::STOP;
 	}
 
@@ -340,7 +346,7 @@ namespace sensact::apps
 		this->currentPosition = (s32)std::clamp<int64_t>(pos, PERMANENT_DOWN, PERMANENT_UP);
 		this->lastPositionCalculation = now;
 		if((now - this->lastPositionOutput > 1000) && (this->currentState == eCurrentBlindState::UP || this->currentState == eCurrentBlindState::DOWN)){
-			LOGI(TAG, "%s current position %3d%%", N(), CUR_POS_PERCENT());
+			RTOS_LOG_INFO("%s current position %3d%%", N(), CUR_POS_PERCENT());
 			this->lastPositionOutput = now;
 			return true;
 		}
@@ -372,7 +378,7 @@ namespace sensact::apps
 			// Hysteresebreite davor).
 			if (targetPosition == PERMANENT_UP && now - moveStarted >= MAX_CONTINUOUS_RUN_TRAVEL_TIMES * time_up_msecs)
 			{
-				LOGW(TAG, "%s continuous run up exceeded safety limit -> STOP", N());
+				RTOS_LOG_WARN("%s continuous run up exceeded safety limit -> STOP", N());
 				stop(ctx, true);
 			}
 			else if (targetPosition != PERMANENT_UP && currentPosition >= targetPosition)
@@ -386,7 +392,7 @@ namespace sensact::apps
 		{
 			if (targetPosition == PERMANENT_DOWN && now - moveStarted >= MAX_CONTINUOUS_RUN_TRAVEL_TIMES * time_down_msecs)
 			{
-				LOGW(TAG, "%s continuous run down exceeded safety limit -> STOP", N());
+				RTOS_LOG_WARN("%s continuous run down exceeded safety limit -> STOP", N());
 				stop(ctx, true);
 			}
 			else if (targetPosition != PERMANENT_DOWN && currentPosition <= targetPosition)
@@ -436,7 +442,7 @@ namespace sensact::apps
 			}
 			else
 			{
-				LOGI(TAG, "%s CUR:%d is in the range of TAR:%d -> nothing to do", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
+				RTOS_LOG_INFO("%s CUR:%d is in the range of TAR:%d -> nothing to do", N(), CUR_POS_PERCENT(), TAR_POS_PERCENT());
 				stop(ctx, true);
 			}
 		}

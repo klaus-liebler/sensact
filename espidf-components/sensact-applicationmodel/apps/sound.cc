@@ -1,7 +1,6 @@
+#include <rtos/log/log.hpp>
 #include "sound.hh"
 #include "cApplications.hh"
-#define TAG "SOUND"
-#include <sensact_logger.hh>
 #include <common-esp32.hh>
 using namespace std;
 
@@ -99,7 +98,7 @@ namespace sensact::apps
 			signal = 0;
 		this->sound = signal;
 		Play(ctx, ComputeAutomaticVolume(ctx));
-		LOGI(TAG, "OnTOGGLECommand plays sound %d at automatic (Tag/Nacht) volume", (int)sound);
+		RTOS_LOG_INFO("OnTOGGLECommand plays sound %d at automatic (Tag/Nacht) volume", (int)sound);
 	}
 	void cSound::OnSET_SIGNALCommand(uint16_t signal, iSensactContext *ctx)
 	{
@@ -107,7 +106,7 @@ namespace sensact::apps
 			signal = 0;
 		this->sound = signal;
 		Play(ctx, this->currentVolume >> 8);
-		LOGI(TAG, "Set Sound to %d", (int)sound);
+		RTOS_LOG_INFO("Set Sound to %d", (int)sound);
 	}
 
 	void cSound::OnONCommand(uint32_t autoReturnToOffMsecs, iSensactContext *ctx){
@@ -143,7 +142,7 @@ namespace sensact::apps
 			highVolumeEndQuarterHour = (uint16_t)value;
 			break;
 		default:
-			LOGW(TAG, "%s: unknown paramIndex %u", N(), paramIndex);
+			RTOS_LOG_WARN("%s: unknown paramIndex %u", N(), paramIndex);
 			break;
 		}
 	}
@@ -152,7 +151,7 @@ namespace sensact::apps
 	{
 		std::array<uint16_t, 4> params{highVolume, lowVolume, highVolumeStartQuarterHour, highVolumeEndQuarterHour};
 		ctx->SavePersistedParams(id, params);
-		LOGI(TAG, "%s: saved highVolume=%u lowVolume=%u highVolumeStartQuarterHour=%u highVolumeEndQuarterHour=%u",
+		RTOS_LOG_INFO("%s: saved highVolume=%u lowVolume=%u highVolumeStartQuarterHour=%u highVolumeEndQuarterHour=%u",
 			N(), highVolume, lowVolume, highVolumeStartQuarterHour, highVolumeEndQuarterHour);
 	}
 }

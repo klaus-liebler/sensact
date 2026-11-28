@@ -1,8 +1,7 @@
+#include <rtos/log/log.hpp>
 #include <algorithm>
 #include "blindstimer.hh"
 #include "cApplications.hh"
-#define TAG "BLITIM"
-#include <sensact_logger.hh>
 
 namespace sensact::apps
 {
@@ -68,7 +67,7 @@ namespace sensact::apps
 		ctx->LoadPersistedParams(id, params);
 		timerActive = params[0] != 0;
 		next.assign(blindTargets.size(), NextEvents{INT64_MAX, INT64_MAX});
-		LOGI(TAG, "%s Setup: %u blinds, timer %s", N(), (unsigned)blindTargets.size(), timerActive ? "active" : "inactive");
+		RTOS_LOG_INFO("%s Setup: %u blinds, timer %s", N(), (unsigned)blindTargets.size(), timerActive ? "active" : "inactive");
 		return eAppCallResult::OK;
 	}
 
@@ -99,7 +98,7 @@ namespace sensact::apps
 			{
 				if (timerActive && now - next[i].open <= LATE_TOLERANCE_SECS)
 				{
-					LOGI(TAG, "%s opens %s", N(), NID(blindTargets[i]));
+					RTOS_LOG_INFO("%s opens %s", N(), NID(blindTargets[i]));
 					ctx->SendSET_VERTICAL_TARGETCommand(blindTargets[i], TARGET_OPEN);
 				}
 				next[i].open = NextEvent(i, now, true);
@@ -109,7 +108,7 @@ namespace sensact::apps
 			{
 				if (timerActive && now - next[i].close <= LATE_TOLERANCE_SECS)
 				{
-					LOGI(TAG, "%s closes %s", N(), NID(blindTargets[i]));
+					RTOS_LOG_INFO("%s closes %s", N(), NID(blindTargets[i]));
 					ctx->SendSET_VERTICAL_TARGETCommand(blindTargets[i], TARGET_CLOSE);
 				}
 				next[i].close = NextEvent(i, now, false);
@@ -150,7 +149,7 @@ namespace sensact::apps
 		timerActive = active;
 		ctx->SavePersistedParams(id, std::array<uint16_t, 4>{(uint16_t)(active ? 1 : 0), 0, 0, 0});
 		changed = true;
-		LOGI(TAG, "%s timer %s", N(), active ? "activated" : "deactivated");
+		RTOS_LOG_INFO("%s timer %s", N(), active ? "activated" : "deactivated");
 	}
 
 	void cBlindsTimer::OnONCommand(uint32_t autoReturnToOffMsecs, iSensactContext *ctx)

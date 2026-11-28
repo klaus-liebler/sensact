@@ -1,4 +1,5 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include "hal_ESP32.hh"
 #include <audioplayer.hh>
 #include <tas580x.hh>
@@ -6,7 +7,6 @@
 #include <driver/ledc.h>
 #include <ethernet.hh>
 #include <i2c.hh>
-#include <esp_log.h>
 #include <adc_buttons.hh>
 #include <messagecodes.hh>
 #include <buzzer.hh>
@@ -185,7 +185,7 @@ namespace sensact::hal::SensactHsNano3
             ErrorCode err = mp3player->PlayMP3({buf, len}, volume0_255, true);
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->PlayMP3 raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }
@@ -210,7 +210,7 @@ namespace sensact::hal::SensactHsNano3
             ErrorCode err = mp3player->Stop();
             if (err != ErrorCode::OK)
             {
-                LOGE(TAG, "mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
+                RTOS_LOG_ERROR("mp3player->Stop raised error %s", ErrorCodeStr[(int)err]);
             }
             return err;
         }

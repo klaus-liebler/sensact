@@ -9,6 +9,7 @@
 // Watchdog (IWDG, 2..4 s): nur der App-Thread bedient ihn, und nur, solange auch der IO-Thread lebt.
 // Flash ab 0x0800'4000 hinter dem CAN-Bootloader (boot/boot_protocol.hpp); RESET/START_IAP an die
 // Knoten-App starten die Station neu (START_IAP: der Bootloader wartet dann 10 s auf ein Update).
+#include <rtos/log/log.hpp>
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -17,7 +18,6 @@
 #include <string>
 
 #include <sensact_commons.hh>
-#include <sensact_logger.hh>
 
 #include "app_host.hpp"
 #include "board/sensactup02.hpp"
@@ -26,13 +26,12 @@
 #include "cApplications.hh"
 #include "firmware.hpp"
 #include "heap.hpp"
+#include "log.hpp"
 #include "pca9685_bank.hpp"
 #include "rgb_leds.hpp"
 #include "rtos/sync/spsc_ring.hpp"
 #include "station_config.hh"
 
-#undef TAG
-#define TAG "MAIN"
 
 firmware::Kernel kernel;
 RTOS_CM3_BIND_KERNEL(kernel)
@@ -112,7 +111,7 @@ public:
         } else if (bus == 1) {
             ok = pca.set(local >> 4, local & 0xFu, value);
         }
-        if (!ok) LOGE(TAG, "output 0x%04X does not exist on this station", id);
+        if (!ok) RTOS_LOG_ERROR("output 0x%04X does not exist on this station", id);
     }
 
     void GetInput(InOutId id, std::uint16_t& value) override {
@@ -127,7 +126,7 @@ public:
             value = active ? sensact::magic::ACTIVE : sensact::magic::INACTIVE;
             return;
         }
-        LOGE(TAG, "input 0x%04X does not exist on this station", id);
+        RTOS_LOG_ERROR("input 0x%04X does not exist on this station", id);
     }
 
     void GetRotaryEncoderValue(sensact::eRotaryEncoder re, std::uint16_t& value, bool& pressed) override {
@@ -149,7 +148,7 @@ public:
     }
 
     void Reboot(bool toBootloader) override {
-        LOGI(TAG, "restart%s in 200 ms", toBootloader ? " into the bootloader" : "");
+        RTOS_LOG_INFO("restart%s in 200 ms", toBootloader ? " into the bootloader" : "");
         reboot_to_bootloader = toBootloader;
         reboot_at = kernel.now() + 200;  // Log und CAN-Sendepuffer leeren
         reboot_pending = true;
@@ -160,7 +159,7 @@ public:
     void SetRgbLed(std::uint8_t index, std::uint32_t rgb) override { leds.SetApp(index, rgb); }
     void ClearRgbLeds() override { leds.ClearApps(); }
     void Identify(tms_t durationMs) override {
-        LOGI(TAG, "IDENTIFY for %lu ms", (unsigned long)durationMs);
+        RTOS_LOG_INFO("IDENTIFY for %lu ms", (unsigned long)durationMs);
         leds.Identify(static_cast<std::uint32_t>(durationMs), kernel.now());
     }
     void CommandFeedback(Feedback kind, std::uint16_t level) override {
@@ -195,9 +194,9 @@ void log_diagnostics() noexcept {
     const auto s = Can::status();
     const auto& i2c = board::I2c::stats();
     const auto& p = pca.stats();
-    LOGI(TAG, "CAN tec=%u rec=%u busoff=%u rx_dropped=%lu tx_dropped=%lu", s.tx_errors, s.rx_errors,
+    RTOS_LOG_INFO("CAN tec=%u rec=%u busoff=%u rx_dropped=%lu tx_dropped=%lu", s.tx_errors, s.rx_errors,
          s.bus_off ? 1u : 0u, (unsigned long)can_rx_dropped.load(), (unsigned long)can_tx_dropped);
-    LOGI(TAG, "I2C nack=%lu err=%lu recover=%lu/%lu PCA transfers=%lu failures=%lu reinits=%lu ready=%u%u",
+    RTOS_LOG_INFO("I2C nack=%lu err=%lu recover=%lu/%lu PCA transfers=%lu failures=%lu reinits=%lu ready=%u%u",
          (unsigned long)i2c.nacks, (unsigned long)i2c.errors, (unsigned long)i2c.recoveries,
          (unsigned long)i2c.failed_recoveries, (unsigned long)p.transfers, (unsigned long)p.failures,
          (unsigned long)p.reinits, pca.ready(0) ? 1u : 0u, pca.ready(1) ? 1u : 0u);
@@ -206,22 +205,22 @@ void log_diagnostics() noexcept {
 void configure_station() noexcept {
     std::string error;
     if (!sensact::config::LoadStationConfig(station_config, sizeof station_config, error)) {
-        LOGE(TAG, "station configuration rejected: %s - no apps", error.c_str());
+        RTOS_LOG_ERROR("station configuration rejected: %s - no apps", error.c_str());
         return;
     }
     const auto& st = sensact::config::Station;
-    LOGI(TAG, "station %s of %s (configuration %s)", st.nodeName.c_str(), st.houseName.c_str(), st.created.c_str());
+    RTOS_LOG_INFO("station %s of %s (configuration %s)", st.nodeName.c_str(), st.houseName.c_str(), st.created.c_str());
     if (static_cast<unsigned>(st.nodeAppId) != app_header.node) {
-        LOGE(TAG, "configuration is for station %u, the image header says %u (bootloader address)",
+        RTOS_LOG_ERROR("configuration is for station %u, the image header says %u (bootloader address)",
              static_cast<unsigned>(st.nodeAppId), static_cast<unsigned>(app_header.node));
     }
     for (const auto& bus : st.buses) {
         if (bus.index == 1 && bus.isI2c) {
             for (const std::uint8_t a : bus.pca9685) {
                 pca.add(a);
-                LOGI(TAG, "PCA9685 at 0x%02X", a);
+                RTOS_LOG_INFO("PCA9685 at 0x%02X", a);
             }
-            if (!bus.pca9555.empty()) LOGE(TAG, "PCA9555 inputs are not supported on this station");
+            if (!bus.pca9555.empty()) RTOS_LOG_ERROR("PCA9555 inputs are not supported on this station");
         }
     }
     host.Setup();
@@ -244,14 +243,20 @@ void io_thread(void*) {
 }
 
 void app_thread(void*) {
+    // Anlauf: die Apps melden sich in wenigen ms mit mehr Text, als der Konsolenpuffer fasst
+    log_wait_for_console(true);
     configure_station();
     heap::seal();
-    LOGI(TAG, "heap %u of %u bytes, peak %u - sealed", (unsigned)heap::in_use(), (unsigned)heap::capacity(),
+    RTOS_LOG_INFO("heap %u of %u bytes, peak %u - sealed", (unsigned)heap::in_use(), (unsigned)heap::capacity(),
          (unsigned)heap::peak());
+    log_wait_for_console(false);
     pca_configured.store(true, std::memory_order_release);
 
+    // Diagnose: in den ersten 2 Minuten alle 5 s (Inbetriebnahme), dann jede Minute
+    constexpr std::uint32_t diag_fast_ms = 5'000, diag_slow_ms = 60'000, diag_fast_until_ms = 120'000;
+    const std::uint32_t started_at = kernel.now();
     std::uint32_t next_tick = kernel.now() + app_tick_ms;
-    std::uint32_t next_diag = kernel.now() + 5'000;  // die erste nach 5 s, dann jede Minute
+    std::uint32_t next_diag = kernel.now() + diag_fast_ms;
     std::uint32_t last_io_beat = 0, io_seen_at = kernel.now();
     for (;;) {
         const std::uint32_t now = kernel.now();
@@ -291,7 +296,7 @@ void app_thread(void*) {
         leds.SetFault(fault);
         leds.Update(t);
         if (static_cast<std::int32_t>(t - next_diag) >= 0) {
-            next_diag += 60'000;
+            next_diag += t - started_at < diag_fast_until_ms ? diag_fast_ms : diag_slow_ms;
             log_diagnostics();
         }
         if (board_io.reboot_pending && static_cast<std::int32_t>(t - board_io.reboot_at) >= 0) {
@@ -319,12 +324,13 @@ extern "C" void USART1_IRQHandler() noexcept { board::console.on_irq(); }
 int main() {
     const std::uint32_t reset_flags = board::f1::rcc::take_reset_flags();
     const bool hse = board::init();
+    log_init();
     board::Watchdog::start();
-    LOGI(TAG, "sensact F103 (sensactUp rev 0.2, rtoos) %s, station %u - reset flags 0x%02lX%s", app_header.name,
+    RTOS_LOG_INFO("sensact F103 (sensactUp rev 0.2, rtoos) %s, station %u - reset flags 0x%02lX%s", app_header.name,
          static_cast<unsigned>(app_header.node), (unsigned long)(reset_flags >> 24),
          (reset_flags & board::f1::rcc::csr_iwdgrstf) != 0 ? " WATCHDOG" : "");
     if (!hse) {
-        LOGE(TAG, "12 MHz oscillator (HSE) did not start: running on HSI, no CAN");
+        RTOS_LOG_ERROR("12 MHz oscillator (HSE) did not start: running on HSI, no CAN");
     }
     can_up = hse && Can::init();
     if (can_up) {
@@ -332,7 +338,7 @@ int main() {
         rtos::port::cortex_m::nvic::ipr(Can::irq_rx0) = firmware::Port::priority(6);
         rtos::port::cortex_m::nvic::enable(Can::irq_rx0);
     } else if (hse) {
-        LOGE(TAG, "CAN controller did not start");
+        RTOS_LOG_ERROR("CAN controller did not start");
     }
     rtos::port::cortex_m::nvic::ipr(board::Console::irq) = firmware::Port::priority(7);
     rtos::port::cortex_m::nvic::enable(board::Console::irq);

@@ -1,6 +1,5 @@
 #pragma once
 #include "cApplication.hh"
-#include <sensact_logger.hh>
 
 namespace sensact::apps
 {

@@ -1,8 +1,7 @@
+#include <rtos/log/log.hpp>
 #include "node.hh"
-#include <sensact_logger.hh>
 #include "cApplications.hh"
 
-#define TAG "SNSCT"
 
 namespace sensact::apps
 {
@@ -30,21 +29,21 @@ namespace sensact::apps
 	void cSensactNode::OnIDENTIFYCommand(uint32_t durationMs, iSensactContext *ctx)
 	{
 		const tms_t d = durationMs == 0 ? 10'000 : (durationMs > 60'000 ? 60'000 : durationMs);
-		LOGI(TAG, "%s: IDENTIFY for %u ms", N(), (unsigned)d);
+		RTOS_LOG_INFO("%s: IDENTIFY for %u ms", N(), (unsigned)d);
 		ctx->Identify(d);
 	}
 
 	// RESET: Neustart der Station
 	void cSensactNode::OnRESETCommand(iSensactContext *ctx)
 	{
-		LOGI(TAG, "%s: RESET - restarting", N());
+		RTOS_LOG_INFO("%s: RESET - restarting", N());
 		ctx->Reboot(false);
 	}
 
 	// START_IAP: Neustart in den Bootloader (Firmware-Update ueber CAN, s. sensact_firmware_f103/boot)
 	void cSensactNode::OnSTART_IAPCommand(iSensactContext *ctx)
 	{
-		LOGI(TAG, "%s: START_IAP - restarting into the bootloader", N());
+		RTOS_LOG_INFO("%s: START_IAP - restarting into the bootloader", N());
 		ctx->Reboot(true);
 	}
 

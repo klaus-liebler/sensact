@@ -1,4 +1,5 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <stdio.h>
 #include <atomic>
 #include <freertos/FreeRTOS.h>
@@ -8,7 +9,6 @@
 #include <algorithm>
 #include <sensact_commons.hh>
 #include <hal.hh>
-#include <sensact_logger.hh>
 
 #include <pca9555.hh>
 #include <pca9685.hh>
@@ -137,7 +137,7 @@ namespace sensact
 
 		void Task()
 		{
-			ESP_LOGI(TAG, "I2CBusmaster task started");
+			RTOS_LOG_INFO("I2CBusmaster task started");
 		
 			TickType_t xLastWakeTime{0};
 			// War 100ms -- eine willkuerlich gewaehlte Konstante, keine echte I2C-Bandbreitengrenze
@@ -182,7 +182,7 @@ namespace sensact
 				if (known || this->i2c_master_bus->ProbeAddress(addr) != ErrorCode::OK) continue;
 				auto *dev = new PCA9555::M((PCA9555::Device)addr);
 				if (dev->Setup(this->i2c_master_bus) != ErrorCode::OK) { delete dev; continue; }
-				LOGI(TAG, "Discovered additional PCA9555 at 0x%02X", addr);
+				RTOS_LOG_INFO("Discovered additional PCA9555 at 0x%02X", addr);
 				pca9555_vec.push_back(dev);
 				discoveredPca9555.push_back(true);
 			}
@@ -193,7 +193,7 @@ namespace sensact
 				if (known || this->i2c_master_bus->ProbeAddress(addr) != ErrorCode::OK) continue;
 				auto *dev = new PCA9685::M((PCA9685::Device)addr, PCA9685::InvOutputs::NotInvOutputs, PCA9685::OutputDriver::TotemPole, PCA9685::OutputNotEn::OutputNotEn_0, PCA9685::Frequency::Frequency_400Hz);
 				if (dev->Setup(this->i2c_master_bus) != ErrorCode::OK) { delete dev; continue; }
-				LOGI(TAG, "Discovered additional PCA9685 at 0x%02X", addr);
+				RTOS_LOG_INFO("Discovered additional PCA9685 at 0x%02X", addr);
 				pca9685_vec.push_back(dev);
 				discoveredPca9685.push_back(true);
 			}
@@ -228,20 +228,20 @@ namespace sensact
 			this->i2c_master_bus = hal.GetI2CBus(this->i2c_port_index);
 			if (this->i2c_master_bus == nullptr)
 			{
-				ESP_LOGE(TAG, "I2C bus handle for port %u is null", this->i2c_port_index);
+				RTOS_LOG_ERROR("I2C bus handle for port %u is null", this->i2c_port_index);
 				return ErrorCode::NOT_YET_INITIALIZED;
 			}
 			PCA9685::M::SoftwareReset(this->i2c_master_bus);
 			delayMs(100);
 			
-			LOGI(TAG, "Starting I2C bus scan");
+			RTOS_LOG_INFO("Starting I2C bus scan");
 			this->i2c_master_bus->Scan(stdout, "I2C Internal Bus");
 			
 			for (auto &pca9685 : this->pca9685_vec)
 			{
 				if (pca9685->Setup(this->i2c_master_bus) != ErrorCode::OK)
 				{
-					LOGE(TAG, "Failed to setup PCA9685 device at address 0x%02X", pca9685->GetDeviceAddress());
+					RTOS_LOG_ERROR("Failed to setup PCA9685 device at address 0x%02X", pca9685->GetDeviceAddress());
 					LOGGER::Journal(messagecodes::C::I2C_SETUP_DEVICE, pca9685->GetDeviceAddress());
 				}
 			}
@@ -249,7 +249,7 @@ namespace sensact
 			{
 				if (pca9555->Setup(this->i2c_master_bus) != ErrorCode::OK)
 				{
-					LOGE(TAG, "Failed to setup PCA9555 device at address 0x%02X", pca9555->GetDeviceAddress());
+					RTOS_LOG_ERROR("Failed to setup PCA9555 device at address 0x%02X", pca9555->GetDeviceAddress());
 					LOGGER::Journal(messagecodes::C::I2C_SETUP_DEVICE, pca9555->GetDeviceAddress());
 				}
 			}
@@ -314,7 +314,7 @@ namespace sensact
 			}
 			this->lastOutputValue[id] = value;
 			int locIndex=id & 0x0F;
-			ESP_LOGI(TAG, "PCA9685 SetOutput called for global index %u (local index %u on chip index %u) with value %u", id, locIndex, io16Index, value);
+			RTOS_LOG_INFO("PCA9685 SetOutput called for global index %u (local index %u on chip index %u) with value %u", id, locIndex, io16Index, value);
 			return pca9685->SetOutput(locIndex, value);
 		}
 

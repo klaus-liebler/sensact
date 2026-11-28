@@ -4,7 +4,6 @@
 #include <string>
 #include <common.hh>
 #include <errorcodes.hh>
-#include <esp_log.h>
 
 
 

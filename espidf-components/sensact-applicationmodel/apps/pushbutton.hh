@@ -1,6 +1,6 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <vector>
-#include <sensact_logger.hh>
 #include "cApplication.hh"
 
 namespace sensact::apps
@@ -51,7 +51,7 @@ namespace sensact::apps
 			this->holdShortSent = this->isPressedOld;
 			if (this->isPressedOld)
 			{
-				LOGW(PUSHB_TAG, "input %u is active at startup -- ignored until released", (unsigned)input);
+				RTOS_LOG_WARN("input %u is active at startup -- ignored until released", (unsigned)input);
 			}
 		}
 		void ButtonLoop(iSensactContext *ctx)
@@ -63,7 +63,7 @@ namespace sensact::apps
 			if (!isPressedOld && isPressed)
 			{
 				this->holdShortSent = false;
-				LOGI(PUSHB_TAG, "OnPressed");
+				RTOS_LOG_INFO("OnPressed");
 				OnPressed(ctx);
 				this->lastPress = now;
 			}
@@ -75,20 +75,20 @@ namespace sensact::apps
 			{
 				if (now - this->lastPress < sensact::magic::SHORT_PRESS)
 				{
-					LOGI(PUSHB_TAG, "OnReleasedShort");
+					RTOS_LOG_INFO("OnReleasedShort");
 					OnReleasedShort(ctx);
 				}
 				else
 				{
-					LOGI(PUSHB_TAG, "OnReleasedLong");
+					RTOS_LOG_INFO("OnReleasedLong");
 					OnReleasedLong(ctx);
 				}
-				LOGI(PUSHB_TAG, "OnReleased");
+				RTOS_LOG_INFO("OnReleased");
 				OnReleased(ctx);
 
 				if (now - lastRelease < sensact::magic::DOUBLE_PRESS)
 				{
-					LOGI(PUSHB_TAG, "OnDoubleclick");
+					RTOS_LOG_INFO("OnDoubleclick");
 					OnDoubleclick(ctx);
 				}
 
@@ -98,7 +98,7 @@ namespace sensact::apps
 			{
 				if (!this->holdShortSent && now - lastPress >= sensact::magic::SHORT_PRESS)
 				{
-					LOGI(PUSHB_TAG, "OnPressedShortAndHold");
+					RTOS_LOG_INFO("OnPressedShortAndHold");
 					OnPressedShortAndHold(ctx);
 					this->holdShortSent = true;
 				}

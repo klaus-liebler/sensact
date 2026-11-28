@@ -1,6 +1,7 @@
 #pragma once
 // Board-Initialisierung fuer den Board-Typ SensactUpControl (model/catalog.xml): Tuersteuerung mit
 // Fingerabdruckleser. Der Leser wird mit der ersten Fingerprint-App der Stationskonfiguration verbunden.
+#include <rtos/log/log.hpp>
 #include "../board_init_interface.hh"
 #include "../hal_sensactUpControl.hh"
 #include <r503pro_manager.hh>
@@ -36,7 +37,7 @@ public:
         auto* fingerprintApp = static_cast<sensact::apps::cFingerprint*>(sensact::apps::cApplications::FindFirst(sensact::eAppType::FINGR));
         if (fingerprintApp == nullptr)
         {
-            ESP_LOGW("BoardInit", "No fingerprint app in the station configuration -- fingerprint reader not started");
+            RTOS_LOG_WARN("No fingerprint app in the station configuration -- fingerprint reader not started");
             ctx.Plugins->push_back(webmanager::JournalPlugin::GetSingleton());
             return h;
         }

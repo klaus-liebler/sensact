@@ -1,4 +1,5 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <hal.hh>
 #include "busmaster.hh"
 #include "interfaces.hh"
@@ -79,7 +80,7 @@ inline void CreateBusmastersFromStationConfig(sensact::hal::iHAL* h, uint8_t i2c
     {
         if (b.index != out.size())
         {
-            ESP_LOGE("BoardInit", "Bus index %u out of order (expected %u) -- bus ignored", b.index, (unsigned)out.size());
+            RTOS_LOG_ERROR("Bus index %u out of order (expected %u) -- bus ignored", b.index, (unsigned)out.size());
             continue;
         }
         if (!b.isI2c)
@@ -92,7 +93,7 @@ inline void CreateBusmastersFromStationConfig(sensact::hal::iHAL* h, uint8_t i2c
         std::vector<PCA9685::M*> pca9685_vec;
         for (uint8_t addr : b.pca9685)
             pca9685_vec.push_back(new PCA9685::M((PCA9685::Device)addr, PCA9685::InvOutputs::NotInvOutputs, PCA9685::OutputDriver::TotemPole, PCA9685::OutputNotEn::OutputNotEn_0, PCA9685::Frequency::Frequency_400Hz));
-        ESP_LOGI("BoardInit", "I2C bus %u: %u PCA9555, %u PCA9685 from station configuration", b.index, (unsigned)pca9555_vec.size(), (unsigned)pca9685_vec.size());
+        RTOS_LOG_INFO("I2C bus %u: %u PCA9555, %u PCA9685 from station configuration", b.index, (unsigned)pca9555_vec.size(), (unsigned)pca9685_vec.size());
         out.push_back(new I2CBusmaster("SensactBus", i2cPort, interruptLines, pca9555_vec, pca9685_vec));
     }
 }

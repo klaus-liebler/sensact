@@ -17,6 +17,12 @@ get_filename_component(SENSACT_REPO_DIR "${APPMODEL_DIR}/../.." ABSOLUTE)
 # Gleiche Annahme wie EXTRA_COMPONENT_DIRS in firmware/sensact_firmware/CMakeLists.txt.
 set(ESPIDF_COMPONENTS_DIR "${SENSACT_REPO_DIR}/../espidf-components" CACHE PATH
     "Checkout von klaus-liebler/espidf-components")
+# Geschwister-Repo klaus-liebler/rtoos: die Apps loggen ueber rtos/log/log.hpp (nur Header), wie
+# auf dem STM32F103; support/host_log.cc ist der Sink.
+set(RTOOS_DIR "${SENSACT_REPO_DIR}/../rtoos" CACHE PATH "Checkout von klaus-liebler/rtoos")
+if(NOT EXISTS "${RTOOS_DIR}/include/rtos/log/log.hpp")
+    message(FATAL_ERROR "${RTOOS_DIR}/include/rtos/log/log.hpp fehlt: rtoos neben sensact auschecken")
+endif()
 set(SENSACT_BUILDER_DIR "${SENSACT_REPO_DIR}/firmware/sensact_firmware/builder" CACHE PATH
     "C#-Builder von sensact_firmware (erzeugt die Modell-.inc-Dateien)")
 # Leer lassen = Modell-Dateien beim Konfigurieren per Builder frisch erzeugen (empfohlen).
@@ -92,11 +98,11 @@ add_library(sensact_apps STATIC
     "${APPMODEL_DIR}/apps/rgbindicator.cc"
     "${APPMODEL_DIR}/apps/singlepwm.cc"
     "${APPMODEL_DIR}/apps/sound.cc"
-    "${ESPIDF_COMPONENTS_DIR}/common/common.cc"
-    support/host_log.cc)
+    "${ESPIDF_COMPONENTS_DIR}/common/common.cc")
 target_include_directories(sensact_apps PUBLIC
-    # Stubs ZUERST, damit sie gleichnamige ESP-IDF-Header (esp_log.h, common-esp32.hh) verdecken
+    # Stubs ZUERST, damit sie den gleichnamigen ESP-IDF-Header (common-esp32.hh) verdecken
     "${CMAKE_CURRENT_LIST_DIR}/stubs"
+    "${RTOOS_DIR}/include"
     "${APPMODEL_DIR}"
     "${APPMODEL_DIR}/apps"
     "${_model_out}"
@@ -118,7 +124,8 @@ endif()
 
 enable_testing()
 file(GLOB _test_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/tests/*.cc")
-add_executable(sensact_apps_tests support/FakeSensactContext.cc ${_test_sources})
+# host_log.cc im Programm, nicht in der Bibliothek: niemand referenziert es, der Linker liesse es weg
+add_executable(sensact_apps_tests support/FakeSensactContext.cc support/host_log.cc ${_test_sources})
 target_include_directories(sensact_apps_tests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/support")
 target_link_libraries(sensact_apps_tests PRIVATE sensact_apps GTest::gtest_main GTest::gmock)
 

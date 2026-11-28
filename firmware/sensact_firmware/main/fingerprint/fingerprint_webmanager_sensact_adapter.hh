@@ -1,9 +1,9 @@
 #pragma once
+#include <rtos/log/log.hpp>
 #include <r503pro_manager.hh>
 #include <apps/fingerprint.hh>
 #include <hal.hh>
 #include "wsprotocol_cpp/ws_protocol.hh"
-#define TAG "FGRADPTR"
 namespace fingerprint
 {
     class FingerprintWebmanagerSensactAdapter : public fingerprint::iFingerprintActionHandler, public webmanager::iWebmanagerPlugin
@@ -180,7 +180,7 @@ namespace fingerprint
                     uint16_t actionIndex = 0;
                     if (nvs_get_u16(nvsFingerIndex2ActionIndex, fingerIndexAsString, &actionIndex) != ESP_OK)
                     {
-                        ESP_LOGW(TAG, "Problem while fetching actionIndex for fingerIndex %s (%s). Assuming action 0", fingerIndexAsString, info.key);
+                        RTOS_LOG_WARN("Problem while fetching actionIndex for fingerIndex %s (%s). Assuming action 0", fingerIndexAsString, info.key);
                         actionIndex = 0;
                     }
 
@@ -190,7 +190,7 @@ namespace fingerprint
                     auto err = nvs_get_str(nvsFingerIndex2SchedulerName, fingerIndexAsString, scheduleName, &scheduleNameLen);
                     if (err != ESP_OK)
                     {
-                        ESP_LOGW(TAG, "Problem while fetching scheduleName for fingerIndex %s (%s). Error=%s. Assuming empty string.", fingerIndexAsString, info.key, esp_err_to_name(err));
+                        RTOS_LOG_WARN("Problem while fetching scheduleName for fingerIndex %s (%s). Error=%s. Assuming empty string.", fingerIndexAsString, info.key, esp_err_to_name(err));
                         scheduleName[0] = 0;
                     }
                     WsProtocol::fingerprint::Finger::Payload item{};
@@ -223,7 +223,7 @@ namespace fingerprint
             {
                 WsProtocol::fingerprint::RequestFingerActionManually::Payload r{};
                 if (!WsProtocol::fingerprint::RequestFingerActionManually::Decode(frame, frameLen, r)) return webmanager::eMessageReceiverResult::FOR_ME_BUT_FAILED;
-                ESP_LOGI(TAG, "Manually do FingerprintAction");
+                RTOS_LOG_INFO("Manually do FingerprintAction");
                 this->HandleFingerprintAction(r.fingerIndex, r.actionIndex);
                 WsProtocol::fingerprint::ResponseFingerActionManually::Payload resp{};
                 return sendResponse(reply, WsProtocol::fingerprint::ResponseFingerActionManually::Encode, resp);
@@ -237,7 +237,7 @@ namespace fingerprint
 
         void HandleFingerprintAction(uint16_t fingerIndex, int action) override
         {
-            ESP_LOGI(TAG, "Fingerprint action %d", action);
+            RTOS_LOG_INFO("Fingerprint action %d", action);
             this->myFingerprintSensactApp->NotifyFingerDetected(action);
         }
 
@@ -256,12 +256,12 @@ namespace fingerprint
             if (errorCode == (uint8_t)grow_fingerprint::RET::OK)
             {
 
-                ESP_LOGI(TAG, "Fingerprint detected successfully: fingerIndex=%d", finger);
+                RTOS_LOG_INFO("Fingerprint detected successfully: fingerIndex=%d", finger);
                 // buzzer->PlaySong(BUZZER::RINGTONE_SONG::POSITIVE);
             }
             else if (errorCode == (uint8_t)grow_fingerprint::RET::FINGER_NOT_FOUND)
             {
-                ESP_LOGW(TAG, "Unknown finger!");
+                RTOS_LOG_WARN("Unknown finger!");
                 // buzzer->PlaySong(BUZZER::RINGTONE_SONG::NEGATIV);
             }
         }
@@ -282,4 +282,3 @@ namespace fingerprint
         }
     };
 }
-#undef TAG

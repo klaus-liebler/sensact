@@ -1,7 +1,6 @@
+#include <rtos/log/log.hpp>
 #include "lightbarrier.hh"
 #include "cApplications.hh"
-#define TAG "LIBAR"
-#include <sensact_logger.hh>
 
 namespace sensact::apps
 {
@@ -27,7 +26,7 @@ namespace sensact::apps
 		bool activeNow = (inputValue != 0) == activeSignalLevel;
 		if (!activeOld && activeNow)
 		{
-			LOGI(TAG, "%s detected", N());
+			RTOS_LOG_INFO("%s detected", N());
 			// BrightnessSensor-Gating (nur bei Dunkelheit ausloesen) ist mangels einer Moeglichkeit,
 			// den aktuellen Wert einer anderen App abzufragen, noch nicht implementiert -- in allen
 			// bisherigen Verdrahtungen ist brightnessSensor NO_APPLICATION, also unkritisch.

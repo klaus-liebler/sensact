@@ -1,5 +1,5 @@
 #pragma once
-#include <esp_log.h>
+#include <rtos/log/log.hpp>
 #include <sys/time.h>
 #include <array>
 #include "webmanager_interfaces.hh"
@@ -85,7 +85,7 @@ namespace webmanager
             if (!WsProtocol::journal::RequestJournal::Decode(frame, frameLen, reqPayload))
                 return webmanager::eMessageReceiverResult::FOR_ME_BUT_FAILED;
 
-            ESP_LOGI(TAG, "Prepare to send ResponseJournal");
+            RTOS_LOG_INFO("Prepare to send ResponseJournal");
 
             // Grosszuegig bemessen: bis zu STORAGE_LENGTH Eintraege, je [classId:u16][timestamp:8]
             // [messageCode:4][messageString<=64+null][messageData:4][messageCount:4].
@@ -135,7 +135,7 @@ namespace webmanager
             {
                 if (messageLog[i].messageCode == 0)
                 {
-                    ESP_LOGD(TAG, "Found an empty logging slot on pos %d for messageCode %lu", i, (uint32_t)messageCode);
+                    RTOS_LOG_DEBUG("Found an empty logging slot on pos %d for messageCode %lu", i, (uint32_t)messageCode);
                     messageLog[i].messageCode = (uint32_t)messageCode;
                     messageLog[i].lastMessageData = messageData;
                     messageLog[i].lastMessageTimestamp = tv_now.tv_sec;
@@ -145,7 +145,7 @@ namespace webmanager
                 }
                 else if (messageLog[i].messageCode == (uint32_t)messageCode)
                 {
-                    ESP_LOGD(TAG, "Found an updateable logging slot on pos %d for messageCode %lu", i, (uint32_t)messageCode);
+                    RTOS_LOG_DEBUG("Found an updateable logging slot on pos %d for messageCode %lu", i, (uint32_t)messageCode);
                     messageLog[i].lastMessageData = messageData;
                     messageLog[i].lastMessageTimestamp = tv_now.tv_sec;
                     messageLog[i].messageCount++;
@@ -160,7 +160,7 @@ namespace webmanager
             }
             if (!entryFound)
             {
-                ESP_LOGD(TAG, "Found the oldest logging slot on pos %d for messageCode %lu", oldestIndex, (uint32_t)messageCode);
+                RTOS_LOG_DEBUG("Found the oldest logging slot on pos %d for messageCode %lu", oldestIndex, (uint32_t)messageCode);
                 messageLog[oldestIndex].messageCode = (uint32_t)messageCode;
                 messageLog[oldestIndex].lastMessageData = messageData;
                 messageLog[oldestIndex].lastMessageTimestamp = tv_now.tv_sec;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rtos/log/log.hpp>
 #include "nodemaster.hh"
 #include "can_message_builder_parser.hh"
 #include "interfaces.hh"
@@ -48,7 +49,7 @@ namespace sensact
                 CANMessenger::ParseApplicationStatusMessageId(rcvMessage.Id, &appId, &commandOrEventId);
                 if(appId >= (uint32_t)eApplicationID::CNT)
                 {
-                    LOGE(TAG, "Received ApplicationStatus; unknown applicationID %i", appId);
+                    RTOS_LOG_ERROR("Received ApplicationStatus; unknown applicationID %i", appId);
                     return ErrorCode::INVALID_APPLICATION_ID;
                 }
 

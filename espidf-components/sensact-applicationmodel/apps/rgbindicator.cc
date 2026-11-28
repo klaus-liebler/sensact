@@ -1,10 +1,9 @@
+#include <rtos/log/log.hpp>
 #include "rgbindicator.hh"
 
-#include <sensact_logger.hh>
 
 #include "cApplications.hh"
 
-#define TAG "SIGNL"
 
 namespace sensact::apps
 {
@@ -32,8 +31,11 @@ namespace sensact::apps
         return ch(16) | ch(8) | ch(0);
     }
 
-    bool cRgbIndicator::PatternColor(uint16_t signal, tms_t t, uint32_t &rgb)
+    bool cRgbIndicator::PatternColor(uint16_t signal, tms_t since, uint32_t &rgb)
     {
+        // Alle Muster sind nach wenigen Sekunden vorbei: in 32 bit rechnen (auf dem STM32F103 ist
+        // eine 64-bit-Division ein Bibliotheksaufruf). Negativ (Uhr zurueckgestellt) zaehlt als 0.
+        const uint32_t t = since <= 0 ? 0 : since >= UINT32_MAX ? UINT32_MAX : (uint32_t)since;
         switch (signal)
         {
         case SIG_DOORBELL:
@@ -47,8 +49,8 @@ namespace sensact::apps
         case SIG_NOTIFY:
         {
             if (t >= 6000) return false;
-            const tms_t p = t % 2000; // 1 s auf, 1 s ab
-            const uint32_t level = (uint32_t)(p < 1000 ? p : 2000 - p) * 0xFFFF / 1000;
+            const uint32_t p = t % 2000; // 1 s auf, 1 s ab
+            const uint32_t level = (p < 1000 ? p : 2000 - p) * 0xFFFF / 1000;
             rgb = Scale(BLUE, (uint16_t)level);
             return true;
         }
@@ -81,7 +83,7 @@ namespace sensact::apps
         const tms_t now = ctx->Now();
         if (on && autoOffAt != 0 && now >= autoOffAt)
         {
-            LOGI(TAG, "%s: auto off", N());
+            RTOS_LOG_INFO("%s: auto off", N());
             on = false;
             autoOffAt = 0;
             changed = true;
@@ -181,7 +183,7 @@ namespace sensact::apps
         uint32_t ignored;
         if (s != SIG_NONE && !PatternColor(s, 0, ignored))
         {
-            LOGW(TAG, "%s: unknown signal %u", N(), s);
+            RTOS_LOG_WARN("%s: unknown signal %u", N(), s);
             return;
         }
         signal = s;
