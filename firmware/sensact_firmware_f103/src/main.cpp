@@ -65,7 +65,11 @@ alignas(4) constexpr unsigned char station_config[] = {
 // ---- Threads ------------------------------------------------------------------------------------
 Kernel::Thread app_tcb, io_tcb;
 alignas(8) std::array<std::byte, 3072> app_stack;
-alignas(8) std::array<std::byte, 1024> io_stack;
+// 2 KB: ein RTOS_LOG_* (newlib-nano printf) braucht allein mehrere hundert Byte, dazu Puffer der
+// PCA9685-Bank (64-Byte-Block, Lesepuffer) und des I2C-Treibers (65-Byte-Rahmen). Mit 1 KB lief der
+// Stack bei einer Warnung der Bank in can_rx darunter ueber (2026-11-28, s. known-issues T19); der
+// Cortex-M3 hat kein PSPLIM, rtoos prueft den Stack nur beim Kontextwechsel.
+alignas(8) std::array<std::byte, 2048> io_stack;
 
 constexpr std::uint32_t app_tick_ms = 20;
 constexpr std::uint32_t io_tick_ms = 10;

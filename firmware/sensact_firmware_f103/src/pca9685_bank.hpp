@@ -165,14 +165,18 @@ private:
     /// Ein Lesefehler zaehlt als Abweichung; der Treiber hat den Bus dann schon wiederhergestellt.
     bool registers_match(Chip& c) noexcept {
         std::array<std::uint16_t, 16> value;
+        std::uint16_t dirty;
         {
             Lock lock;
             value = c.value;
+            dirty = c.dirty;
         }
         std::array<std::byte, 64> actual{};
         if (!transfer_ok(Bus::read_register(c.address, reg_led0, actual, 2'000 + 66 * 360))) return false;
         std::array<std::byte, 4> expected{};
         for (unsigned ch = 0; ch < 16; ++ch) {
+            // ein geaenderter Kanal (die App dimmt gerade) ist noch nicht geschrieben - kein Fehler
+            if ((dirty & (1u << ch)) != 0) continue;
             encode(ch, value[ch], expected.data());
             for (unsigned i = 0; i < 4; ++i) {
                 if (actual[4 * ch + i] != expected[i]) {
