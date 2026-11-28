@@ -132,8 +132,10 @@ Pin-Datenbank von rtoos lehnt dort jeden Pin ab, der das Signal nicht hat.
   (Orientierungslicht) und Muster (Türklingel, Alarm, …), von jeder Station über CAN schaltbar.
 - **Alle – IDENTIFY** (Kommando an die Knoten-App): blau blinkend, um eine Station zu finden.
 
-Status-LED: kurz an jede Sekunde = normal; 5 Hz = keine gültige Konfiguration; lang an = CAN gestört
-(error passive/bus off) oder 12-MHz-Oszillator ausgefallen.
+Status-LED (PB12): im Normalbetrieb **aus**. Bei einem Problem ein Blinkcode, N kurze Blinks alle 4 s,
+bei mehreren der schwerste: 1 = ein PCA9685 antwortet nicht, 2 = CAN gestört (error passive/bus off),
+3 = CAN nicht gestartet (12-MHz-Oszillator ausgefallen), 4 = keine gültige Konfiguration. Dieselben
+Fälle zeigt D4 am Knopf als zweimal kurz rot.
 
 ## Aufbau
 

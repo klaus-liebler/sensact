@@ -180,18 +180,29 @@ sensact::cApplicationHost host{board_io};
 bool configured = false;
 
 // ---- Status-LED ---------------------------------------------------------------------------------
-/// Normal: kurz an jede Sekunde. Ohne Konfiguration: 5 Hz. CAN gestoert (error passive/bus off): lang an.
-void update_led(std::uint32_t now) noexcept {
+/// Status-LED (PB12): im Normalbetrieb AUS. Bei einem Problem ein Blinkcode - N kurze Blinks, alle 4 s
+/// wiederholt; bei mehreren der schwerste:
+///   1 = ein PCA9685 antwortet nicht         2 = CAN gestoert (error passive/bus off)
+///   3 = CAN nicht gestartet (12-MHz-Oszillator ausgefallen oder CAN-Init fehlgeschlagen)
+///   4 = keine gueltige Stationskonfiguration
+/// (Frueher blinkte sie im Sekundentakt auch im Normalbetrieb - laestig, wo sie sichtbar bestueckt ist.)
+unsigned status_code(std::uint32_t now) noexcept {
+    if (!configured) return 4;
+    if (!can_up) return 3;
     const auto s = Can::status();
-    bool on;
-    if (!configured) {
-        on = (now / 100) % 2 == 0;
-    } else if (!can_up || s.bus_off || s.error_passive) {
-        on = (now % 1000) < 900;
-    } else {
-        on = (now % 1000) < 50;
+    if (s.bus_off || s.error_passive) return 2;
+    if (now > 3'000) {  // Anlauf: die PCA9685 werden erst eingerichtet
+        for (std::size_t i = 0; i < pca.count(); ++i) {
+            if (!pca.ready(i)) return 1;
+        }
     }
-    board::set_led(on);
+    return 0;
+}
+
+void update_led(std::uint32_t now) noexcept {
+    const unsigned code = status_code(now);
+    const std::uint32_t t = now % 4000;  // 4 x (200 ms an, 300 ms aus) = 2 s, dann Pause
+    board::set_led(code != 0 && t < code * 500 && (t % 500) < 200);
 }
 
 void log_diagnostics() noexcept {
@@ -291,13 +302,8 @@ void app_thread(void*) {
         pump_can_tx();
         update_led(t);
         // Fehleranzeige am Knopf: ein PCA9685 antwortet nicht oder CAN ist gestoert (nach 3 s Anlauf)
-        bool fault = false;
-        if (configured && t > 3'000) {
-            const auto cs = Can::status();
-            fault = !can_up || cs.bus_off || cs.error_passive;
-            for (std::size_t i = 0; i < pca.count(); ++i) fault = fault || !pca.ready(i);
-        }
-        leds.SetFault(fault);
+        // (dieselben Bedingungen wie die Status-LED, status_code())
+        leds.SetFault(configured && t > 3'000 && status_code(t) != 0);
         leds.Update(t);
         if (static_cast<std::int32_t>(t - next_diag) >= 0) {
             next_diag += t - started_at < diag_fast_until_ms ? diag_fast_ms : diag_slow_ms;
