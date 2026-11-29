@@ -57,7 +57,7 @@
     <toggleButton id="PUSHB_L1_CORR_B25" number="65" input="IN1.15" targets="POWIT_LX_FRON_W1" />
     <toggleButton id="PUSHB_L1_CORR_B26" number="66" input="IN1.14" targets="POWIT_LX_LEFT_W1" />
     <singlePwm id="PWM___L1_CORR_S" number="69" description="Spots" outputs="OUT0.2 OUT0.1 OUT0.0" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L0_TECH_48V" />
-    <singlePwm id="PWM___L1_CORR_W1" number="71" description="Wandlicht" outputs="OUT0.4" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L0_TECH_48V" />
+    <singlePwm id="PWM___L1_CORR_W1" number="71" description="Wandlicht" outputs="OUT0.14" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L0_TECH_48V" />
     <toggleButton id="PUSHB_L1_KTCH_B11" number="76" input="IN1.13" targets="POWIT_L1_KTCH_C1" />
     <toggleButton id="PUSHB_L1_KTCH_B12" number="77" input="IN1.12" targets="POWIT_LX_BACK_W1" />
     <dimButton id="PUSHB_L1_KTCH_B31" number="86" input="IN1.11" target="PWM___L1_KTCH_S2" />
@@ -81,7 +81,7 @@
     <onOff id="POWIT_L1_LVNG_C1" number="125" description="Esszimmerlampe" output="OUT2.12" />
     <onOff id="POWIT_L1_LVNG_P4" number="132" description="Phase 4" output="OUT3.12" />
     <onOff id="POWIT_L1_LVNG_P1" number="130" description="Phase 1" output="OUT3.13" />
-    <singlePwm id="PWM___L1_LVNG_W4" number="138" description="??LVNG_W4??," outputs="OUT0.14" minimalBrightness="0.781" standbyController="STDBY_L0_TECH_48V" />
+    <singlePwm id="PWM___L1_LVNG_W4" number="138" description="Wohnzimmerschrank (vorgesehen, nicht angeschlossen)" outputs="OUT0.4" minimalBrightness="0.781" standbyController="STDBY_L0_TECH_48V" />
     <blindButtons id="PUSHB_L1_UTIL_B11" number="146" inputUp="IN3.10" inputDown="IN3.9" target="BLIND_L1_UTIL_J1" />
     <dimButton id="PUSHB_L1_UTIL_B13" number="148" input="IN3.8" target="PWM___L1_KTCH_S1" />
     <toggleButton id="PUSHB_L1_UTIL_B21" number="149" input="IN3.7" targets="POWIT_L1_UTIL_C1" />
@@ -151,7 +151,7 @@
     <dimButton id="PUSHB_L3_WORK_B12" number="306" input="BB.40" target="PWM___L3_WORK_S" />
     <blindButtons id="PUSHB_L3_WORK_B13" number="307" inputUp="BB.39" inputDown="BB.44" target="BLIND_L3_WORK_J1" />
     <dimButton id="PUSHB_L3_WORK_B15" number="309" input="BB.43" target="PWM___LS_STRS_W6" />
-    <blind id="BLIND_L3_WORK_J1" number="311" description="Rollo" relay1="RB.22" relay2="RB.31" relayMode="R1_UP__R2_DOWN" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L3_WORK_J1" number="311" description="Rollo" relay1="RB.22" relay2="RB.31" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" />
     <singlePwm id="PWM___L3_WORK_S" number="315" description="Spots" outputs="RB.6 RB.7 RB.8" minimalBrightness="0.781" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="STDBY_L3_WORK_C1" number="355" description="Deckenleuchte Netzteil" output="RB.43" autoOff="PT20S" />
     <singlePwm id="PWM___L3_WORK_C1" number="310" description="Deckenleuchte" outputs="RB.0" minimalBrightness="0.781" standbyController="STDBY_L3_WORK_C1" />
@@ -187,7 +187,7 @@
     <dimButton id="PUSHB_L1_LVNG_B44" number="121" input="INTERNAL.3" target="PWM___L1_LVNG_C2" />
     <singlePwm id="PWM___L1_LVNG_S" number="134" description="Spots" outputs="BB.0 BB.1 BB.2 BB.3 BB.4 BB.5 BB.6 BB.7 BB.8 BB.9 BB.10 BB.11" minimalBrightness="0.781" standbyController="STDBY_L2_CORR_24V" />
     <singlePwm id="PWM___L1_LVNG_W1" number="136" description="Wandleuchten" outputs="BB.12" minimalBrightness="23.047" autoOff="PT6H" standbyController="STDBY_L0_TECH_48V" />
-    <singlePwm id="PWM___L1_LVNG_C2" number="126" description="Lampe Deko?" outputs="BB.13" minimalBrightness="0.781" standbyController="STDBY_L2_CORR_24V" />
+    <singlePwm id="PWM___L1_LVNG_C2" number="126" description="Kaminregal (vorgesehen, nicht angeschlossen)" outputs="BB.13" minimalBrightness="0.781" standbyController="STDBY_L2_CORR_24V" />
     <singlePwm id="PWM___LS_STRS_W2" number="333" description="Treppe L0-L1" outputs="BB.16" minimalBrightness="0.781" autoOff="PT6H" standbyController="STDBY_L2_CORR_24V" />
     <singlePwm id="PWM___LS_STRS_W4" number="335" description="Treppe L1-L2" outputs="BB.17" minimalBrightness="0.781" autoOff="PT2M" standbyController="STDBY_L2_CORR_24V" />
     <singlePwm id="PWM___LS_STRS_W6" number="337" description="Treppe L2-L3" outputs="BB.18" minimalBrightness="0.781" autoOff="PT2M" standbyController="STDBY_L2_CORR_24V" />
