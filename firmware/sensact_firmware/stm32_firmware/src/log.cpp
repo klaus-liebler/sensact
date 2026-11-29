@@ -25,7 +25,7 @@
 
 #include <rtos/log/log.hpp>
 
-#include "board/sensactup02.hpp"
+#include "board/board.hpp"
 #include "firmware.hpp"
 
 namespace {

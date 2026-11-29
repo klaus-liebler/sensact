@@ -11,9 +11,10 @@
 // Die Versorgung der Kette (U1) laeuft nur, solange etwas leuchtet (eine dunkle WS2812 zieht ~1 mA),
 // und geht 2 s nach dem letzten Licht aus. Gesendet wird nur, was sich geaendert hat.
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
-namespace sensact::f103 {
+namespace sensact::stm32 {
 
 template <std::size_t N, class Output>
 class RgbLeds {
@@ -116,4 +117,28 @@ private:
     std::uint32_t supply_since_ = 0, dark_since_ = 0;
 };
 
-}  // namespace sensact::f103
+}  // namespace sensact::stm32
+
+namespace sensact::stm32 {
+
+/// Fuer Boards ohne RGB-LEDs (sensactHS08): dieselbe Schnittstelle, gemerkt wird nur Identify - die
+/// Firmware laesst dann die Status-LED schnell blinken.
+class NoRgbLeds {
+public:
+    static constexpr std::uint32_t green = 0, blue = 0;
+    void SetApp(std::size_t, std::uint32_t) noexcept {}
+    void ClearApps() noexcept {}
+    void FeedbackLevel(std::uint16_t, std::uint32_t) noexcept {}
+    void FeedbackFlash(std::uint32_t, std::uint32_t) noexcept {}
+    void SetFault(bool) noexcept {}
+    void Identify(std::uint32_t duration_ms, std::uint32_t now) noexcept { identify_until_ = now + duration_ms; }
+    [[nodiscard]] bool Identifying(std::uint32_t now) const noexcept {
+        return static_cast<std::int32_t>(identify_until_ - now) > 0;
+    }
+    void Update(std::uint32_t) noexcept {}
+
+private:
+    std::uint32_t identify_until_ = 0;
+};
+
+}  // namespace sensact::stm32

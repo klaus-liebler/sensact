@@ -1,6 +1,7 @@
 #pragma once
-// ESP32-Station als Gateway: flasht die Firmware einer sensactUp-Station (STM32F103) ueber den
-// CAN-Bus. Das Paket (build/<preset>/sensact_f103.bin der F103-Firmware: Basis-Firmware und
+// ESP32-Station als Gateway: flasht die Firmware einer CAN-Bus-Station (sensactUp/STM32F103,
+// sensactHS08/STM32F407) ueber den CAN-Bus. Das Paket (build/<preset>/sensact_f103.bin bzw.
+// sensact_f407.bin aus stm32_firmware: Basis-Firmware und
 // Stationskonfiguration in einem) laedt die Web-UI ueber POST /files/spiffs/<name> ins LittleFS;
 // RequestFlash (ws-Namespace canflash, best_binary_buffers_schema/canflash.cs) nennt die Datei.
 //
@@ -108,13 +109,15 @@ namespace sensact
                 why.add("Datei ").add(path).add(" fehlt");
                 return nullptr;
             }
-            if (st.st_size <= 0 || (uint32_t)st.st_size > boot::app_max_size)
+            // die Grenze des Boards prueft danach Sender::check (Kopf); hier nur die groesste
+            constexpr uint32_t max_size = boot::layout_sensacths08.app_max_size();
+            if (st.st_size <= 0 || (uint32_t)st.st_size > max_size)
             {
-                why.add("Datei hat ").num((uint32_t)st.st_size).add(" Byte, hoechstens ").num(boot::app_max_size);
+                why.add("Datei hat ").num((uint32_t)st.st_size).add(" Byte, hoechstens ").num(max_size);
                 return nullptr;
             }
             size = (uint32_t)st.st_size;
-            // ein Paket ist bis 112 KB gross: wenn vorhanden ins PSRAM
+            // ein Paket ist bis 112 KB (F103) bzw. 496 KB (F407) gross: wenn vorhanden ins PSRAM
             auto *image = (uint8_t *)heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
             if (!image)
                 image = (uint8_t *)heap_caps_malloc(size, MALLOC_CAP_8BIT);

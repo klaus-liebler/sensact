@@ -129,23 +129,35 @@ public:
             why.add("Datei zu kurz fuer einen Image-Kopf");
             return false;
         }
-        std::memcpy(&header, image + app_header_offset, sizeof header);
+        const std::uint32_t at = find_header(image, size);
+        if (at == 0) {
+            why.add("kein sensact-Stationspaket (Image-Kopf fehlt)");
+            return false;
+        }
+        std::memcpy(&header, image + at, sizeof header);
         header.name[sizeof header.name - 1] = '\0';
-        if (header.magic != app_magic || header.version != header_version) {
-            why.add("kein sensact-F103-Paket (Image-Kopf fehlt)");
+        if (header.version != header_version) {
+            why.add("Image-Kopf Version ").num(header.version).add(", erwartet ").num(header_version);
             return false;
         }
-        if (header.board != board_sensactup02) {
-            why.add("Paket fuer Board ").num(header.board).add(", erwartet sensactUp rev 0.2 (").num(board_sensactup02).add(")");
+        const Layout* layout = layout_of(header.board);
+        if (layout == nullptr) {
+            why.add("Paket fuer Board ").num(header.board).add(", bekannt sind sensactUp rev 0.2 (")
+                .num(board_sensactup02).add(") und sensactHS08 (").num(board_sensacths08).add(")");
             return false;
         }
-        if (header.image_size != size || size > app_max_size) {
+        if (layout->header_offset != at) {
+            why.add("Image-Kopf bei +").num(at).add(", Board ").num(header.board).add(" hat ihn bei +")
+                .num(layout->header_offset);
+            return false;
+        }
+        if (header.image_size != size || size > layout->app_max_size()) {
             why.add("Laenge im Kopf ").num(header.image_size).add(", Datei ").num(size).add(" (hoechstens ")
-                .num(app_max_size).add(") - Paket nicht versiegelt?");
+                .num(layout->app_max_size()).add(") - Paket nicht versiegelt?");
             return false;
         }
         AppHeader h{};
-        switch (check_image(image, h)) {  // liest genau header.image_size == size Byte
+        switch (check_image(image, h, *layout)) {  // liest genau header.image_size == size Byte
             case ImageStatus::Ok: return true;
             case ImageStatus::BadCrc: why.add("CRC des Pakets falsch - Paket beschaedigt oder nicht versiegelt"); return false;
             case ImageStatus::BadVectors: why.add("Vektortabelle des Pakets ungueltig (Stack/Reset-Vektor)"); return false;

@@ -142,12 +142,31 @@ TEST(Sender, ChecksThePackageLikeTheTool) {
 
     std::vector<std::uint8_t> erased(5000, 0xFF);
     EXPECT_FALSE(Sender::check(erased.data(), 5000, h, why));
-    EXPECT_STREQ(why.c_str(), "kein sensact-F103-Paket (Image-Kopf fehlt)");
+    EXPECT_STREQ(why.c_str(), "kein sensact-Stationspaket (Image-Kopf fehlt)");
 
     Bus* none = nullptr;
     Sender s(Bus::send, none);
     EXPECT_FALSE(s.start(corrupt.data(), 5000, -1, false, 0));
     EXPECT_EQ(s.state(), SendState::Failed);
+}
+
+TEST(Sender, ChecksAnF407Package) {
+    AppHeader h{};
+    SenderText why;
+    auto img = make_image(200'000, 3, 7, layout_sensacths08);  // groesser als der ganze F103-Bereich
+    EXPECT_TRUE(Sender::check(img.data(), 200'000, h, why)) << why.c_str();
+    EXPECT_EQ(h.board, board_sensacths08);
+    EXPECT_EQ(h.node, 3);
+
+    // Kopf an der Stelle des anderen Boards: abgelehnt
+    auto moved = make_image(5000, 3, 7, layout_sensacths08);
+    std::memcpy(&moved[0x100], &moved[0x200], sizeof(AppHeader));
+    std::memset(&moved[0x200], 0, sizeof(AppHeader));
+    EXPECT_FALSE(Sender::check(moved.data(), 5000, h, why));
+    EXPECT_STREQ(why.c_str(), "Image-Kopf bei +256, Board 2 hat ihn bei +512");
+
+    auto too_big = make_image(layout_sensacths08.app_max_size() + 4, 3, 7, layout_sensacths08);
+    EXPECT_FALSE(Sender::check(too_big.data(), static_cast<std::uint32_t>(too_big.size()), h, why));
 }
 
 TEST(Sender, FlashesAStationThatRunsItsFirmware) {

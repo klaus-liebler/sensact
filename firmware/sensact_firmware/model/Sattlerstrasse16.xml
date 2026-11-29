@@ -99,6 +99,13 @@
     <blind id="BLIND_L1_WORK_J2" number="170" description="Rollo Straße" relay1="OUT1.8" relay2="OUT2.2" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
   </station>
   <station id="SNSCT_L3_TECH_HS_1" number="3" board="SensactHs08">
+    <extension name="IN0" type="PCA9555" bus="BB" address="0x20" />
+    <extension name="IN1" type="PCA9555" bus="BB" address="0x21" />
+    <extension name="IN2" type="PCA9555" bus="BB" address="0x22" />
+    <extension name="IN3" type="PCA9555" bus="BB" address="0x23" />
+    <extension name="OUT0" type="PCA9685" bus="RB" address="0x40" />
+    <extension name="OUT1" type="PCA9685" bus="RB" address="0x41" />
+    <extension name="OUT2" type="PCA9685" bus="RB" address="0x42" />
     <blindButtons id="PUSHB_L2_BATH_B13" number="201" inputUp="BB.1" inputDown="BB.0" target="BLIND_L2_BATH_J1" />
     <blind id="BLIND_L2_BATH_J1" number="203" description="Rollo" relay1="RB.16" relay2="RB.25" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
     <toggleButton id="PUSHB_L2_BEDR_B11" number="212" input="BB.3" targets="POWIT_L2_BEDR_P3" />

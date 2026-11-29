@@ -50,6 +50,8 @@
       <!-- STM32F103 auf rtoos (firmware/sensact_firmware/stm32_firmware): die Apps der ESP32-Basis, die
            Stationskonfiguration (BestBinaryBuffers) einkompiliert -->
       <xs:enumeration value="stm32f103" />
+      <!-- STM32F407 auf rtoos (dasselbe Projekt stm32_firmware, Board sensacths08) -->
+      <xs:enumeration value="stm32f407" />
     </xs:restriction>
   </xs:simpleType>
 

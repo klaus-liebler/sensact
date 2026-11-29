@@ -15,6 +15,7 @@
 
 using namespace sensact::boot;
 using sensact::boot::test::FakeFlash;
+using sensact::boot::test::FakeFlashF4;
 using sensact::boot::test::make_image;
 
 namespace {
@@ -47,8 +48,9 @@ Status status_of(const Frame& f) { return static_cast<Status>(f.data[0]); }
 
 /// Der Sender wie tools/sensact_f103_flash.py: Fenster zu window_frames Frames, auf die Antwort warten,
 /// bei fehlender Antwort ab der letzten Bestaetigung wiederholen. drop_to/drop_from: true = Frame verloren.
-struct Link {
-    Session<FakeFlash>& s;
+template <class F>
+struct LinkOf {
+    Session<F>& s;
     std::function<bool(const Frame&)> drop_to = [](const Frame&) { return false; };
     std::function<bool(const Frame&)> drop_from = [](const Frame&) { return false; };
     int sent = 0;
@@ -64,7 +66,7 @@ struct Link {
 
     /// Ganzes Image; Ergebnis: Status von END (oder des ersten Fehlers).
     Status flash(std::uint8_t node, const std::vector<std::uint8_t>& img, std::uint8_t image_node) {
-        const std::uint32_t crc = image_crc(img.data(), static_cast<std::uint32_t>(img.size()));
+        const std::uint32_t crc = image_crc(img.data(), static_cast<std::uint32_t>(img.size()), F::layout.crc_offset());
         auto r = exchange(begin_frame(node, static_cast<std::uint32_t>(img.size()), image_node, crc));
         if (r.empty()) return Status::BadState;
         if (status_of(r.front()) != Status::Ok) return status_of(r.front());
@@ -91,6 +93,7 @@ struct Link {
         return status_of(r.front());
     }
 };
+using Link = LinkOf<FakeFlash>;
 
 }  // namespace
 
@@ -114,6 +117,42 @@ TEST(Image, CorruptionIsDetected) {
     img[4000] ^= 1;
     AppHeader h{};
     EXPECT_EQ(check_image(img.data(), h), ImageStatus::BadCrc);
+}
+
+TEST(Image, F407ImagePassesOnlyAsF407) {
+    auto img = make_image(70'000, 3, 2, layout_sensacths08);
+    AppHeader h{};
+    EXPECT_EQ(check_image(img.data(), h, layout_sensacths08), ImageStatus::Ok);
+    EXPECT_EQ(find_header(img.data(), 70'000), 0x200u);
+    EXPECT_EQ(check_image(img.data(), h), ImageStatus::NoHeader);  // als F103 gelesen: kein Kopf bei +0x100
+    auto f1 = make_image(5000, 5);
+    EXPECT_EQ(find_header(f1.data(), 5000), 0x100u);
+    EXPECT_NE(check_image(f1.data(), h, layout_sensacths08), ImageStatus::Ok);
+}
+
+TEST(Session, F407FlashesByWordsIntoSectors) {
+    FakeFlashF4 flash;
+    Session<FakeFlashF4> s(flash, node_unconfigured, false, 0, false);
+    LinkOf<FakeFlashF4> link{s};
+    auto img = make_image(70'001, 3, 4, layout_sensacths08);  // ungerade Laenge: letztes Wort aufgefuellt
+    EXPECT_EQ(link.flash(node_unconfigured, img, 3), Status::Ok);
+    EXPECT_EQ(flash.erases, 4);  // 3 x 16 KB + 64 KB = 112 KB >= 70'001 Byte
+    EXPECT_TRUE(s.app_valid());
+    EXPECT_EQ(s.node(), 3);
+    EXPECT_EQ(0, std::memcmp(flash.mem.data(), img.data(), img.size()));
+    EXPECT_EQ(flash.mem[img.size()], 0xFF);
+    Frame r;
+    ASSERT_TRUE(s.handle(cmd(3, Cmd::Query), r));
+    EXPECT_EQ(r.data[3], board_sensacths08);
+}
+
+TEST(Session, F407RejectsAnF103Image) {
+    FakeFlashF4 flash;
+    Session<FakeFlashF4> s(flash, 3, false, 0, false);
+    LinkOf<FakeFlashF4> link{s};
+    auto f1 = make_image(5000, 3);
+    EXPECT_EQ(link.flash(3, f1, 3), Status::BadImage);  // kein F407-Kopf bei +0x200
+    EXPECT_FALSE(s.app_valid());
 }
 
 TEST(Image, ErasedFlashHasNoHeader) {

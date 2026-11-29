@@ -17,9 +17,12 @@ using namespace sensact::boot;
 
 namespace {
 struct SimFlash {
+    static constexpr const Layout& layout = layout_sensactup02;
+    static constexpr std::uint32_t program_unit = 2;
     std::vector<std::uint8_t> mem = std::vector<std::uint8_t>(app_max_size, 0x00);
-    bool erase_page(std::uint32_t a) {
-        std::memset(&mem[a - app_base], 0xFF, page_size);
+    bool erase(std::uint32_t size, std::uint32_t& units) {
+        units = (size + page_size - 1) / page_size;
+        std::memset(mem.data(), 0xFF, units * page_size);
         return true;
     }
     bool program(std::uint32_t a, const std::uint8_t* p, std::uint32_t n) {

@@ -2,23 +2,36 @@
   "version": 6,
   "configurePresets": [
     {
-      "name": "bootloader",
-      "displayName": "CAN-Bootloader sensactUp rev 0.2 (STM32F103CB)",
+      "name": "base",
+      "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/../build/bootloader",
       "toolchainFile": "${sourceDir}/../../../../../rtoos/cmake/arm-none-eabi.cmake",
       "cacheVariables": {
         "RTOS_GCC_ROOT": "C:/opt/msys64/ucrt64",
-        "RTOS_CHIP": "stm32f103",
         "RTOS_CONTRACT_SEMANTIC": "quick_enforce",
         "CMAKE_BUILD_TYPE": "MinSizeRel"
       },
       "environment": {
         "PATH": "C:/opt/msys64/ucrt64/bin;$penv{PATH}"
       }
+    },
+    {
+      "name": "bootloader",
+      "displayName": "CAN-Bootloader sensactUp rev 0.2 (STM32F103CB)",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/../build/bootloader",
+      "cacheVariables": { "RTOS_CHIP": "stm32f103", "SENSACT_BOARD": "sensactup02" }
+    },
+    {
+      "name": "bootloader-f407",
+      "displayName": "CAN-Bootloader sensactHS08 (STM32F407VE)",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/../build/bootloader-f407",
+      "cacheVariables": { "RTOS_CHIP": "stm32f407", "SENSACT_BOARD": "sensacths08" }
     }
   ],
   "buildPresets": [
-    { "name": "bootloader", "configurePreset": "bootloader" }
+    { "name": "bootloader", "configurePreset": "bootloader" },
+    { "name": "bootloader-f407", "configurePreset": "bootloader-f407" }
   ]
 }

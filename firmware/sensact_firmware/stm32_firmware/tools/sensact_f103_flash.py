@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Firmware der sensactUp-Stationen (STM32F103) ueber den CAN-Bus flashen.
+"""Firmware der CAN-Bus-Stationen (sensactUp/STM32F103, sensactHS08/STM32F407) ueber den CAN-Bus flashen.
 
-Das Paket ist das .bin aus dem Build (build/<preset>/sensact_f103.bin): Basis-Firmware und
+Das Paket ist das .bin aus dem Build (build/<preset>/sensact_f103.bin bzw. sensact_f407.bin): Basis-Firmware und
 einkompilierte Stationskonfiguration (Hausmodell) in einem, mit Image-Kopf (Station, Laenge, CRC32).
 Protokoll und Speicheraufteilung: ../boot/boot_protocol.hpp.
 
@@ -45,6 +45,12 @@ CRC_OFFSET = HEADER_OFFSET + 16
 APP_MAGIC = 0x3150_4153
 HEADER_VERSION = 1
 BOARD_SENSACTUP02 = 1
+BOARD_SENSACTHS08 = 2
+# Board -> (Name, Kopf-Offset hinter der Vektortabelle, Groesse des Firmware-Bereichs ab APP_BASE)
+BOARDS = {
+    BOARD_SENSACTUP02: ("sensactUp rev 0.2 (STM32F103)", 0x100, 112 * 1024),
+    BOARD_SENSACTHS08: ("sensactHS08 (STM32F407)", 0x200, 496 * 1024),
+}
 NODE_UNCONFIGURED = 0xFF
 CAN_COMMAND, CAN_REPLY, CAN_TYPE_MASK = 0x0200_0000, 0x0300_0000, 0x1F00_0000
 WINDOW_FRAMES, DATA_PER_FRAME = 16, 7
@@ -67,28 +73,43 @@ class Header:
     crc: int
     build_time: int
     name: str
+    offset: int = HEADER_OFFSET  # Lage im Image (header_offset_of(board) in boot_protocol.hpp)
 
     @staticmethod
     def parse(image: bytes) -> "Header":
-        if len(image) < HEADER_OFFSET + HEADER_SIZE:
+        """Kopf an +0x100 (F103) oder +0x200 (F407); an +0x100 eines F407-Images stehen Vektoren."""
+        offset = HEADER_OFFSET
+        for candidate in sorted({o for _n, o, _s in BOARDS.values()}):
+            if len(image) >= candidate + 4 and struct.unpack_from("<I", image, candidate)[0] == APP_MAGIC:
+                offset = candidate
+                break
+        if len(image) < offset + HEADER_SIZE:
             raise SystemExit("Datei zu kurz fuer einen Image-Kopf")
-        magic, version, board, node, _res, size, crc, build_time, name = struct.unpack_from(HEADER_FORMAT, image, HEADER_OFFSET)
-        return Header(magic, version, board, node, size, crc, build_time, name.split(b"\0", 1)[0].decode("ascii", "replace"))
+        magic, version, board, node, _res, size, crc, build_time, name = struct.unpack_from(HEADER_FORMAT, image, offset)
+        return Header(magic, version, board, node, size, crc, build_time, name.split(b"\0", 1)[0].decode("ascii", "replace"),
+                      offset)
+
+    @property
+    def crc_offset(self) -> int:
+        return self.offset + 16
 
 
-def image_crc(image: bytes) -> int:
-    return zlib.crc32(image[:CRC_OFFSET] + b"\0\0\0\0" + image[CRC_OFFSET + 4:]) & 0xFFFF_FFFF
+def image_crc(image: bytes, crc_offset: int = CRC_OFFSET) -> int:
+    return zlib.crc32(image[:crc_offset] + b"\0\0\0\0" + image[crc_offset + 4:]) & 0xFFFF_FFFF
 
 
 def check(image: bytes) -> Header:
     h = Header.parse(image)
     if h.magic != APP_MAGIC or h.version != HEADER_VERSION:
-        raise SystemExit("kein sensact-F103-Paket (Image-Kopf fehlt)")
-    if h.board != BOARD_SENSACTUP02:
-        raise SystemExit(f"Paket fuer Board {h.board}, erwartet sensactUp rev 0.2 ({BOARD_SENSACTUP02})")
-    if h.size != len(image) or h.size > APP_MAX_SIZE:
-        raise SystemExit(f"Laenge im Kopf {h.size}, Datei {len(image)} (hoechstens {APP_MAX_SIZE}) - Paket nicht versiegelt?")
-    if image_crc(image) != h.crc:
+        raise SystemExit("kein sensact-Stationspaket (Image-Kopf fehlt)")
+    if h.board not in BOARDS:
+        raise SystemExit(f"Paket fuer Board {h.board}, bekannt sind {', '.join(f'{b} ({n})' for b, (n, _o, _s) in BOARDS.items())}")
+    _name, offset, max_size = BOARDS[h.board]
+    if h.offset != offset:
+        raise SystemExit(f"Image-Kopf bei +0x{h.offset:X}, Board {h.board} hat ihn bei +0x{offset:X}")
+    if h.size != len(image) or h.size > max_size:
+        raise SystemExit(f"Laenge im Kopf {h.size}, Datei {len(image)} (hoechstens {max_size}) - Paket nicht versiegelt?")
+    if image_crc(image, h.crc_offset) != h.crc:
         raise SystemExit("CRC des Pakets falsch - Paket beschaedigt oder nicht versiegelt")
     return h
 
@@ -98,16 +119,17 @@ def check(image: bytes) -> Header:
 def cmd_seal(args: argparse.Namespace) -> int:
     path: Path = args.bin
     image = bytearray(path.read_bytes())
-    if len(image) > APP_MAX_SIZE:
-        raise SystemExit(f"{path}: {len(image)} Byte, der Firmware-Bereich hat {APP_MAX_SIZE}")
     h = Header.parse(bytes(image))
     if h.magic != APP_MAGIC:
-        raise SystemExit(f"{path}: kein Image-Kopf bei +0x{HEADER_OFFSET:X} (Firmware ohne .app_header gelinkt?)")
+        raise SystemExit(f"{path}: kein Image-Kopf bei +0x100/+0x200 (Firmware ohne .app_header gelinkt?)")
+    max_size = BOARDS.get(h.board, ("", 0, APP_MAX_SIZE))[2]
+    if len(image) > max_size:
+        raise SystemExit(f"{path}: {len(image)} Byte, der Firmware-Bereich hat {max_size}")
     build_time = int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))
-    struct.pack_into("<I", image, HEADER_OFFSET + 12, len(image))
-    struct.pack_into("<I", image, HEADER_OFFSET + 20, build_time)
-    struct.pack_into("<I", image, CRC_OFFSET, 0)
-    struct.pack_into("<I", image, CRC_OFFSET, image_crc(bytes(image)))
+    struct.pack_into("<I", image, h.offset + 12, len(image))
+    struct.pack_into("<I", image, h.offset + 20, build_time)
+    struct.pack_into("<I", image, h.crc_offset, 0)
+    struct.pack_into("<I", image, h.crc_offset, image_crc(bytes(image), h.crc_offset))
     path.write_bytes(image)
     h = check(bytes(image))
     if args.elf:
@@ -116,7 +138,7 @@ def cmd_seal(args: argparse.Namespace) -> int:
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             section = Path(tmp) / "app_header.bin"
-            section.write_bytes(bytes(image[HEADER_OFFSET:HEADER_OFFSET + HEADER_SIZE]))
+            section.write_bytes(bytes(image[h.offset:h.offset + HEADER_SIZE]))
             subprocess.run([args.objcopy, f"--update-section=.app_header={section}", str(args.elf)], check=True)
     print(f"{path.name}: {h.name} (Station {h.node}), {h.size} Byte, CRC32 {h.crc:08X}")
     return 0

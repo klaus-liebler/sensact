@@ -194,11 +194,13 @@ internal static class Program
 		return Klli.Sensact.Model.Xml.Catalog.Load(catalogPath);
 	}
 
-	// CAN-Bus-Stationen auf rtoos (firmware/sensact_firmware/stm32_firmware; Katalog-Firmware "stm32f103"):
+	// CAN-Bus-Stationen auf rtoos (firmware/sensact_firmware/stm32_firmware; Katalog-Firmware "stm32f103"
+	// oder "stm32f407"):
 	// dieselben Apps wie die ESP32-Basis, die Stationskonfiguration aber einkompiliert (kein Upload,
 	// nur CAN). Erzeugt die modellunabhaengigen .inc-Dateien und den BestBinaryBuffers-Decoder (wie
 	// fuer die ESP32-Firmware, nach generated/) und die Stationskonfiguration nach
-	// stm32_firmware/generated/<NODE_ID>/station_config.bin. Danach:
+	// stm32_firmware/generated/<NODE_ID>/station_config.bin (dazu station_number.txt und board.txt, die
+	// das CMake-Projekt prueft). Danach:
 	//   cmake --preset lvng && cmake --build --preset lvng     (in firmware/sensact_firmware/stm32_firmware)
 	// Beispiel: GenerateCanStationFiles --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
 	[BuildStep]
@@ -210,9 +212,9 @@ internal static class Program
 		var (mc, ids) = LoadModel(modelName);
 		var station = mc.Model.Nodes.OfType<Klli.Sensact.Model.Xml.XmlStation>().FirstOrDefault(s => s.NodeName == nodeId)
 			?? throw new InvalidOperationException($"Station {nodeId} gibt es im Hausmodell {modelName} nicht.");
-		if (!catalog.Boards.TryGetValue(station.BoardType, out var board) || board.Firmware != "stm32f103")
+		if (!catalog.Boards.TryGetValue(station.BoardType, out var board) || board.Firmware is not ("stm32f103" or "stm32f407"))
 		{
-			throw new InvalidOperationException($"Station {nodeId} (Board {station.BoardType}) ist keine STM32F103-Station.");
+			throw new InvalidOperationException($"Station {nodeId} (Board {station.BoardType}) ist keine CAN-Bus-Station auf rtoos (STM32F103/F407).");
 		}
 		BuildStepRunner.Invoke(ctx, GenerateModelFiles);
 		BuildStepRunner.Invoke(ctx, GenerateBestBinaryBufferFiles);
@@ -227,6 +229,8 @@ internal static class Program
 		// Nummer der Station (= der Knoten-App): kommt in den Image-Kopf, der Bootloader meldet sich
 		// darunter am CAN-Bus (stm32_firmware/boot/boot_protocol.hpp)
 		File.WriteAllText(Path.Combine(outDir, "station_number.txt"), station.NodeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		// Board der Station (Katalog): das Preset muss fuer dasselbe Board bauen (CMakeLists.txt)
+		File.WriteAllText(Path.Combine(outDir, "board.txt"), station.BoardType);
 		Console.WriteLine($"Stationskonfiguration {nodeId} (Station {station.NodeId}, {config.Length} Byte) -> {outDir}");
 	}
 

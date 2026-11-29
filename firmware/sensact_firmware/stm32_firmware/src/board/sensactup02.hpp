@@ -5,6 +5,7 @@
 // Ein-/Ausgaenge im Hausmodell (Katalog-Board SensactUp02): Bus 0 "INTERNAL" mit lokalem Index
 // 16 x Port + Pin (A = 0, B = 1, C = 2) - dieselben Nummern wie in der Altfirmware ("INTERNAL.16" =
 // PB0 = IO1); Bus 1 "BB" ist der I2C-Bus (Stecker P11) mit den PCA9685 der Station.
+// Die gemeinsame Board-Schnittstelle (init, Ein-/Ausgaenge, I2C-Baenke): board.hpp.
 #pragma once
 
 #include <array>
@@ -20,6 +21,11 @@
 #include "rtos/port/stm32f1/iwdg.hpp"
 #include "rtos/port/stm32f1/timer.hpp"
 #include "rtos/port/stm32f1/usart.hpp"
+#include "boot_protocol.hpp"
+#include "rgb_leds.hpp"
+
+#define SENSACT_CAN_RX0_HANDLER USB_LP_CAN1_RX0_IRQHandler
+#define SENSACT_CONSOLE_HANDLER USART1_IRQHandler
 
 namespace board {
 
@@ -31,6 +37,9 @@ inline constexpr f1::rcc::ClockTree clocks{.pll_source = f1::rcc::PllSource::Hse
                                            .hse_bypass = true, .pll_mul = 6};
 static_assert(clocks.sysclk_hz() == 72'000'000 && clocks.pclk1_hz() == 36'000'000);
 inline constexpr std::uint32_t sysclk_hz = clocks.sysclk_hz();
+inline constexpr std::uint32_t fallback_hz = f1::hsi_hz;
+inline constexpr std::uint16_t boot_board = sensact::boot::board_sensactup02;
+inline constexpr const char* description = "sensactUp rev 0.2, STM32F103";
 
 // ---- Ein- und Ausgaenge ---------------------------------------------------------------------
 
@@ -150,19 +159,6 @@ using LedDma = f1::DmaChannel<{.request = f1::DmaRequest::Tim1Up, .direction = f
 inline constexpr rtos::devices::Ws2812Timing ws2812_timing = rtos::devices::ws2812_timing(clocks.timer2_hz());
 static_assert(ws2812_timing.period_ticks == LedTimer::period_ticks);
 
-extern Console console;
-
-/// Takt, Pins, Treiber. False: der 12-MHz-Oszillator laeuft nicht (der Knoten bleibt dann auf dem HSI
-/// und ohne CAN - das Board ist defekt).
-[[nodiscard]] bool init() noexcept;
-
-void set_led(bool on) noexcept;
-
-/// Eingang des Busses 0 (lokaler Index); false, wenn es ihn nicht gibt.
-bool read_input(std::uint16_t index, bool& active) noexcept;
-/// Ausgang des Busses 0: 0 aus, 0xFFFF voll an, dazwischen PWM (bei Digital-Ausgaengen: an ab 1).
-bool write_output(std::uint16_t index, std::uint16_t value) noexcept;
-
 /// WS2812-Versorgung (U1) an/aus.
 void set_led_supply(bool on) noexcept;
 /// Farben (0xRRGGBB, Index 0 = D4) an die Kette senden; false, wenn die letzte Uebertragung noch laeuft.
@@ -170,7 +166,11 @@ bool show_rgb(const std::array<std::uint32_t, rgb_led_count>& frame) noexcept;
 /// Zuletzt gesendete Farben (fuer den Emulator-Test lesbar).
 extern std::array<std::uint32_t, rgb_led_count> rgb_frame;
 
-/// Drehgeber 0/1: Rastungen (Quadratur x4 mit Hysterese, rotary_detent.hpp; modulo 2^16) und Taster.
-void read_rotary(unsigned encoder, std::uint16_t& detents, bool& pressed) noexcept;
+/// Die WS2812-Kette fuer die Rueckmeldungen und Fehleranzeige (rgb_leds.hpp).
+struct LedOutput {
+    static void set_supply(bool on) noexcept { set_led_supply(on); }
+    static bool show(const std::array<std::uint32_t, rgb_led_count>& f) noexcept { return show_rgb(f); }
+};
+using Indicator = sensact::stm32::RgbLeds<rgb_led_count, LedOutput>;
 
 }  // namespace board

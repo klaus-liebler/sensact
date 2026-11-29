@@ -1,54 +1,132 @@
-// CAN-Bootloader der sensactUp-Stationen (STM32F103CB), 0x0800'0000..0x0800'3FFF. Protokoll,
+// CAN-Bootloader der CAN-Bus-Stationen, 0x0800'0000..0x0800'3FFF: sensactUp (STM32F103CB) oder
+// sensactHS08 (STM32F407VE, Sektor 0) - der Chip kommt aus dem Build (CMakeLists.txt). Protokoll,
 // Speicheraufteilung und Ablauf: ../boot/boot_protocol.hpp.
 //
 // Nach jedem Reset:
-//   1. BKP_DR1 lesen und loeschen: hat die Firmware "Neustart in den Bootloader" verlangt
-//      (Kommando START_IAP an die Knoten-App), wartet der Bootloader 10 s, sonst 1 s.
+//   1. Den Wunsch der Firmware lesen und loeschen (F103 BKP_DR1, F407 Backup-SRAM): hat sie
+//      "Neustart in den Bootloader" verlangt (Kommando START_IAP an die Knoten-App), wartet der
+//      Bootloader 10 s, sonst 1 s.
 //   2. Firmware ab 0x0800'4000 pruefen (Kopf, Vektoren, CRC32). Ohne gueltige Firmware bleibt er,
 //      bis eine uebertragen ist (Status-LED 10 Hz).
-//   3. Takt (12 MHz HSE-Bypass x 6), CAN 125 kbit/s, HELLO senden, auf Kommandos warten. Jedes
-//      Kommando an die Station verlaengert das Fenster auf 10 s.
+//   3. Takt wie die Firmware (F103 12 MHz HSE-Bypass x 6; F407 8-MHz-Quarz, PLL 168 MHz), CAN
+//      125 kbit/s, HELLO senden, auf Kommandos warten. Jedes Kommando an die Station verlaengert das
+//      Fenster auf 10 s.
 //   4. Firmware starten: Peripherie und Takt zurueck in den Reset-Zustand, VTOR, MSP, Sprung. Die
 //      Reset-Flags in RCC_CSR bleiben stehen: die Firmware sieht, warum der Chip gestartet ist.
 //
-// Kein Kernel, keine Interrupts: alles wird abgefragt. Konsole USART1 (P4, 115200 Baud) nur zum
-// Senden. Der Watchdog wird bedient, falls er laeuft (Hardware-Watchdog per Option-Byte); sonst
-// ist das Schreiben in IWDG_KR wirkungslos.
+// Kein Kernel, keine Interrupts: alles wird abgefragt. Konsole USART1 (115200 Baud) nur zum Senden.
+// Der Watchdog wird bedient, falls er laeuft (Hardware-Watchdog per Option-Byte); sonst ist das
+// Schreiben in IWDG_KR wirkungslos.
 #include <array>
 #include <cstdint>
 #include <string_view>
 
-#include "board/sensactup02.hpp"
-#include "boot_hw_f1.hpp"
 #include "boot_protocol.hpp"
-#include "flash_f1.hpp"
 #include "rtos/port/cortex_m/cycle_counter.hpp"
 #include "rtos/port/cortex_m/registers.hpp"
 
+#if defined(SENSACT_CHIP_STM32F407)
+#include "board/sensacths08.hpp"
+#include "boot_hw_f4.hpp"
+#include "flash_f4.hpp"
+#else
+#include "board/sensactup02.hpp"
+#include "boot_hw_f1.hpp"
+#include "flash_f1.hpp"
+#endif
+
 namespace {
 
-namespace f1 = rtos::port::stm32f1;
 namespace boot = sensact::boot;
-using f1::gpio::GpioPort, f1::gpio::Signal;
 using rtos::port::cortex_m::CycleCounter;
 using rtos::port::stm32::CanFrame;
+using Can = board::Can;
+using Watchdog = board::Watchdog;
+
+#if defined(SENSACT_CHIP_STM32F407)
+namespace chip = rtos::port::stm32f4;
+using chip::gpio::GpioPort, chip::gpio::Signal;
+
+/// Nur, was der Bootloader braucht: CAN, Status-LED, Konsole (TX). Alles andere bleibt im
+/// Reset-Zustand (Eingang) bis die Firmware es einrichtet.
+inline constexpr std::array pins{
+    chip::gpio::output(board::led, true),
+    chip::gpio::alternate({GpioPort::D, 1}, Signal::CAN1_TX),
+    chip::gpio::alternate({GpioPort::D, 0}, Signal::CAN1_RX, chip::gpio::Speed::Low, chip::gpio::Pull::Up),
+    chip::gpio::alternate({GpioPort::A, 9}, Signal::USART1_TX),
+};
+using Console = chip::Usart<chip::UsartId::Usart1>;
+bootloader::F4Flash<Watchdog> flash;
+constexpr const char* hse_name = "8 MHz crystal";
+
+/// Takt wie die Firmware, aber ohne den ART-Cache: nur die Wartezyklen (flash_f4.hpp).
+bool clocks_on() noexcept {
+    const bool hse = chip::rcc::configure_clocks<board::clocks>();
+    chip::flash::ACR::write(board::clocks.wait_states());
+    return hse;
+}
+
+/// Peripherie, Takt und Flash-Schnittstelle wie nach dem Reset.
+void reset_chip() noexcept {
+    namespace g = chip::rcc::gate;
+    for (const auto gate : {g::can1, g::usart1, chip::rcc::detail::ahb1(0), chip::rcc::detail::ahb1(3)}) {  // GPIOA, GPIOD
+        chip::rcc::reset(gate);
+        chip::rcc::disable(gate);
+    }
+    boot::hw::backup_access_off();
+    chip::rcc::use_hsi();
+    chip::rcc::CR::clear(chip::rcc::cr_pllon);
+    while ((chip::rcc::CR::read() & chip::rcc::cr_pllrdy) != 0) {
+    }
+    chip::rcc::CR::clear(chip::rcc::cr_hseon);
+    chip::rcc::CR::clear(chip::rcc::cr_hsebyp);
+    chip::rcc::CFGR::write(0);
+    // Wartezyklen erst nach dem Senken des Takts zuruecknehmen; Caches leeren (sie sind aus, RM0090 3.5.2)
+    constexpr std::uint32_t acr_icrst = 1u << 11, acr_dcrst = 1u << 12;
+    chip::flash::ACR::write(acr_icrst | acr_dcrst);
+    chip::flash::ACR::write(0);
+}
+#else
+namespace chip = rtos::port::stm32f1;
+using chip::gpio::GpioPort, chip::gpio::Signal;
 
 /// Nur, was der Bootloader braucht: CAN, Status-LED, Konsole (TX). Alles andere bleibt im
 /// Reset-Zustand (Eingang, schwebend) bis die Firmware es einrichtet. Die WS2812-Versorgung (PA15,
 /// SHDN) hat einen Pull-down auf der Platine und bleibt aus.
 inline constexpr std::array pins{
-    f1::gpio::output(board::led, true),
-    f1::gpio::alternate({GpioPort::A, 12}, Signal::CAN_TX),
-    f1::gpio::peripheral_input({GpioPort::A, 11}, Signal::CAN_RX, f1::gpio::Pull::Up),
-    f1::gpio::alternate({GpioPort::A, 9}, Signal::USART1_TX),
+    chip::gpio::output(board::led, true),
+    chip::gpio::alternate({GpioPort::A, 12}, Signal::CAN_TX),
+    chip::gpio::peripheral_input({GpioPort::A, 11}, Signal::CAN_RX, chip::gpio::Pull::Up),
+    chip::gpio::alternate({GpioPort::A, 9}, Signal::USART1_TX),
 };
-
-using Console = f1::Usart<f1::UsartId::Usart1>;
-using Can = board::Can;
-using Watchdog = board::Watchdog;
+using Console = chip::Usart<chip::UsartId::Usart1>;
 bootloader::F1Flash<Watchdog> flash;
+constexpr const char* hse_name = "12 MHz oscillator";
 
-// ---- Zeit: DWT-Zykluszaehler, fortlaufend aufsummiert (er laeuft nach 59 s ueber) -------------
+bool clocks_on() noexcept { return chip::rcc::configure_clocks<board::clocks>(); }
+
+/// Peripherie und Takt wie nach dem Reset.
+void reset_chip() noexcept {
+    namespace g = chip::rcc::gate;
+    for (const auto gate : {g::can1, g::usart1, g::iopa, g::iopb, g::iopc, g::iopd, g::afio}) {
+        chip::rcc::reset(gate);
+        chip::rcc::disable(gate);
+    }
+    boot::hw::backup_access_off();
+    // SYSCLK zurueck auf den HSI, PLL und HSE aus, Vorteiler und Wartezyklen wie nach dem Reset
+    chip::rcc::use_hsi();
+    chip::rcc::CR::clear(chip::rcc::cr_pllon);
+    while ((chip::rcc::CR::read() & chip::rcc::cr_pllrdy) != 0) {
+    }
+    chip::rcc::CR::clear(chip::rcc::cr_hseon);
+    chip::rcc::CR::clear(chip::rcc::cr_hsebyp);
+    chip::rcc::CFGR::write(0);
+    chip::flash::set_latency(0);
+}
+#endif
+static_assert(decltype(flash)::layout.board == board::boot_board);
+
+// ---- Zeit: DWT-Zykluszaehler, fortlaufend aufsummiert (er laeuft nach 25..59 s ueber) ----------
 std::uint32_t last_cycles = 0, spare_cycles = 0, elapsed_ms = 0;
 std::uint32_t cycles_per_ms = board::sysclk_hz / 1000;
 
@@ -96,21 +174,7 @@ void wait_tx_idle() noexcept {
 [[noreturn]] void start_firmware() noexcept {
     log("starting firmware\n");
     if (console_on) Console::flush();
-    namespace g = f1::rcc::gate;
-    for (const auto gate : {g::can1, g::usart1, g::iopa, g::iopb, g::iopc, g::iopd, g::afio}) {
-        f1::rcc::reset(gate);
-        f1::rcc::disable(gate);
-    }
-    boot::hw::backup_access_off();
-    // SYSCLK zurueck auf den HSI, PLL und HSE aus, Vorteiler und Wartezyklen wie nach dem Reset
-    f1::rcc::use_hsi();
-    f1::rcc::CR::clear(f1::rcc::cr_pllon);
-    while ((f1::rcc::CR::read() & f1::rcc::cr_pllrdy) != 0) {
-    }
-    f1::rcc::CR::clear(f1::rcc::cr_hseon);
-    f1::rcc::CR::clear(f1::rcc::cr_hsebyp);
-    f1::rcc::CFGR::write(0);
-    f1::flash::set_latency(0);
+    reset_chip();
 
     const auto* vectors = reinterpret_cast<const std::uint32_t*>(boot::app_base);
     rtos::port::cortex_m::scb::VTOR::write(boot::app_base);
@@ -135,17 +199,17 @@ int main() {
     const std::uint16_t request = boot::hw::take_boot_request();
     const bool stay = request == boot::bkp_stay_in_bootloader;
     CycleCounter::enable();
-    const bool hse = f1::rcc::configure_clocks<board::clocks>();
-    if (!hse) cycles_per_ms = f1::hsi_hz / 1000;
+    const bool hse = clocks_on();
+    if (!hse) cycles_per_ms = board::fallback_hz / 1000;
     last_cycles = CycleCounter::now();
-    f1::gpio::configure<pins>();
-    if (hse) {  // ohne HSE (Platine defekt) keine Konsole: ihr Teiler ist fuer 72 MHz gerechnet
+    chip::gpio::configure<pins>();
+    if (hse) {  // ohne HSE (Platine defekt) keine Konsole: ihr Teiler ist fuer den PLL-Takt gerechnet
         Console::configure<{.kernel_hz = board::clocks.pclk2_hz(), .baud = 115'200}>();
         console_on = true;
     }
 
     boot::AppHeader header{};
-    const auto image = boot::check_image(flash.image(), header);
+    const auto image = boot::check_image(flash.image(), header, decltype(flash)::layout);
     const bool app_valid = image == boot::ImageStatus::Ok;
     const std::uint8_t node =
         app_valid && header.node < boot::node_unconfigured ? static_cast<std::uint8_t>(header.node) : boot::node_unconfigured;
@@ -154,6 +218,8 @@ int main() {
     log(boot::BOOTLOADER_VERSION);
     log(" (protocol ");
     log(boot::PROTOCOL_VERSION);
+    log(", ");
+    log(board::description);
     log(")\n");
     if (app_valid) {
         log("firmware ");
@@ -170,11 +236,12 @@ int main() {
     }
 
     if (!hse || !Can::init()) {
-        log(hse ? "CAN does not start\n" : "12 MHz oscillator does not start\n");
+        log(hse ? "CAN does not start\n" : hse_name);
+        if (!hse) log(" does not start\n");
         if (app_valid) start_firmware();
         for (;;) {  // ohne CAN und ohne Firmware: nichts zu tun, LED schnell blinkend
             Watchdog::kick();
-            f1::gpio::write(board::led, (now_ms() / 50) % 2 != 0);
+            chip::gpio::write(board::led, (now_ms() / 50) % 2 != 0);
         }
     }
 
@@ -208,6 +275,6 @@ int main() {
             start_firmware();
         }
         // Status-LED (aktiv low): 2,5 Hz im Fenster, 10 Hz ohne gueltige Firmware
-        f1::gpio::write(board::led, (t / (session.app_valid() ? 200 : 50)) % 2 != 0);
+        chip::gpio::write(board::led, (t / (session.app_valid() ? 200 : 50)) % 2 != 0);
     }
 }

@@ -1,13 +1,21 @@
-# stm32_firmware – Sensact-Station auf dem STM32F103 (rtoos)
+# stm32_firmware – CAN-Bus-Stationen auf STM32F103 und STM32F407 (rtoos)
 
-Neue Firmware für die Unterputz-Knoten **sensactUp Rev 0.2** (STM32F103CBT6, 128 KB Flash, 20 KB RAM,
-nur CAN): `SNSCT_L1_LVNG_UP` (Wohnzimmer) und `SNSCT_L1_KTCH_UP` (Küche). Sie ersetzt die
-Altfirmware von 2019 (`../firmwareCubeIDE/modules`, `SENSACTUP02`).
+Neue Firmware für die CAN-Bus-Stationen (nur CAN, kein Ethernet). Sie ersetzt die Altfirmware
+(`../firmwareCubeIDE/modules`). Ein Projekt für beide Boards; das Preset wählt Board und Chip:
+
+| Board | Chip | Stationen | Preset |
+|---|---|---|---|
+| **sensactUp Rev 0.2** (Unterputz) | STM32F103CBT6, 128 KB Flash, 20 KB RAM | `SNSCT_L1_LVNG_UP`, `SNSCT_L1_KTCH_UP`, `SNSCT_L3_WORK_HS` | `lvng`, `ktch`, `l3work` |
+| **sensactHS08** (Hutschiene, „Lochblech“) | STM32F407VET6, 512 KB Flash, 128 KB RAM | `SNSCT_L3_TECH_HS_1` (Spitzboden) | `l3tech` |
 
 - **Betriebssystem und Treiber:** [rtoos](https://github.com/klaus-liebler/rtoos) (C++26, GCC 16) mit
-  dem Chip-Port `port/stm32f103` (Taktbaum, GPIO/AFIO, USART, I2C, bxCAN, Timer, IWDG). Die
-  Konfiguration jedes Treibers ist ein Template-Argument und wird zur Compile-Zeit gegen RM0008 und
-  das Datenblatt geprüft. Die Silicon-Errata aus ES096 sind eingearbeitet.
+  den Chip-Ports `port/stm32f103` und `port/stm32f407` (Taktbaum, GPIO, USART, I2C, bxCAN, Timer,
+  IWDG; I2C, USART, bxCAN und IWDG der ersten Generation teilen sich beide in `port/stm32`). Die
+  Konfiguration jedes Treibers ist ein Template-Argument und wird zur Compile-Zeit gegen das
+  Referenzhandbuch (RM0008, RM0090) und das Datenblatt geprüft. Die Silicon-Errata (ES096, ES0182)
+  sind eingearbeitet.
+- **Board-Schnittstelle:** [src/board/board.hpp](src/board/board.hpp) – Ein-/Ausgänge nach InOutId,
+  die I2C-Erweiterungen (PCA9685, PCA9555), Status-LED; je Board `src/board/<board>.hpp/.cpp`.
 - **Apps:** dieselben wie auf den ESP32-Stationen (`espidf-components/sensact-applicationmodel`), also
   eine Implementierung mit einer Testsuite. Weggelassen werden nur Sound, Milight, Fingerprint und
   Jalousie-Timer (`SENSACT_WITHOUT_...`).
@@ -27,8 +35,10 @@ cd stm32_firmware
 cmake --preset lvng && cmake --build --preset lvng          # -> build/lvng/sensact_f103.elf / .bin
 ```
 
-Für die Küche: `--nodeId SNSCT_L1_KTCH_UP` und Preset `ktch`. Der Builder schreibt neben
-`station_config.bin` die Stationsnummer (`station_number.txt`) für den Image-Kopf. Nach jeder Änderung am Hausmodell
+Für die Küche: `--nodeId SNSCT_L1_KTCH_UP` und Preset `ktch`; L3 TECH: `--nodeId SNSCT_L3_TECH_HS_1`,
+Preset `l3tech` (-> `build/l3tech/sensact_f407.elf / .bin`). Der Builder schreibt neben
+`station_config.bin` die Stationsnummer (`station_number.txt`) für den Image-Kopf und das Board der
+Station (`board.txt`): CMake bricht ab, wenn das Preset für ein anderes Board baut. Nach jeder Änderung am Hausmodell
 den Builder-Schritt erneut ausführen; CMake baut dann neu.
 
 Stand 2026-11-24 (LVNG): Flash 53,7 KB von 128 KB, davon 8 KB Stationskonfiguration. RAM 14,9 KB
@@ -36,7 +46,8 @@ von 20 KB: Stacks 3 + 1 KB, Init-Heap 8 KB, davon 5,3 KB belegt.
 
 ## Flashen
 
-Firmware und Stationskonfiguration (Hausmodell) sind **ein Paket**: `build/<preset>/sensact_f103.bin`.
+Firmware und Stationskonfiguration (Hausmodell) sind **ein Paket**: `build/<preset>/sensact_f103.bin`
+(F407: `sensact_f407.bin`).
 Es liegt ab 0x0800'4000 hinter dem **CAN-Bootloader** (erste 16 KB) und kommt über den CAN-Bus auf die
 Station. Ein Update nur des Hausmodells gibt es nicht. Protokoll und Speicheraufteilung:
 [boot/boot_protocol.hpp](boot/boot_protocol.hpp).
@@ -47,8 +58,8 @@ python -I tools/sensact_f103_flash.py info build/lvng/sensact_f103.bin
 python -I tools/sensact_f103_flash.py flash build/lvng/sensact_f103.bin --interface gs_usb   # USB-CAN-Adapter
 ```
 
-`flash` schickt `START_IAP` an die Knoten-App (Station 5 = LVNG, 6 = KTCH): die Firmware setzt ein Flag
-im Backup-Register BKP_DR1 und startet neu, der Bootloader wartet dann 10 s statt 1 s. Das Werkzeug hält
+`flash` schickt `START_IAP` an die Knoten-App (Station 5 = LVNG, 6 = KTCH, 3 = L3 TECH): die Firmware
+setzt ein Flag (F103 im Backup-Register BKP_DR1, F407 im Backup-SRAM) und startet neu, der Bootloader wartet dann 10 s statt 1 s. Das Werkzeug hält
 ihn mit QUERY fest, löscht nur die nötigen Seiten, überträgt 7 Byte je Frame mit Quittung nach je 16
 Frames (54 KB in etwa 15 s), prüft CRC und Image-Kopf und startet die Firmware. Hat die Station das Paket
 schon (gleiche CRC), startet es sie nur (`--force` überträgt trotzdem). Ein Paket für eine andere
@@ -72,7 +83,8 @@ Der Ablauf ist derselbe wie beim Werkzeug, als hardwarefreier Sende-Automat
 20-ms-Takt, ws-Namespace `canflash`). Im manuellen Modus der Seite „Ein-/Ausgänge“ laufen die Hosts
 nicht – dann auch keine Übertragung.
 
-**Bootloader** ([bootloader/](bootloader/main.cpp), rtoos-Treiber ohne Kernel, ~5,5 KB):
+**Bootloader** ([bootloader/](bootloader/main.cpp), rtoos-Treiber ohne Kernel, F103 ~5,5 KB, F407 ~6,2 KB;
+Presets `bootloader` und `bootloader-f407`):
 
 - nach jedem Reset: Firmware prüfen (Kopf, Vektoren, CRC32), HELLO senden, **1 s** auf ein Kommando
   warten (**10 s** nach `START_IAP`), jedes Kommando an die Station verlängert auf 10 s; dann Peripherie
@@ -91,7 +103,19 @@ cd bootloader && cmake --preset bootloader && cmake --build --preset bootloader 
 STM32_Programmer_CLI -c port=SWD mode=UR -e all -w build/bootloader/sensact_f103_boot.bin 0x08000000 -w build/lvng/sensact_f103.bin 0x08004000 -v -rst
 ```
 
-SWD bleibt eingeschaltet. Die Altfirmware schaltete es ab (`SWJ_DISABLE`), deshalb ist beim ersten Mal
+**F407** (sensactHS08): Bootloader in Sektor 0 (16 KB), Firmware ab 0x0800'4000 in den Sektoren 1..7,
+Image-Kopf bei +0x200 (hinter 98 Vektoren). Das Werkzeug, die Weboberfläche und das Gateway finden
+den Kopf an +0x100 oder +0x200 und prüfen ihn gegen das Board. Der Bootloader löscht nur die nötigen
+Sektoren (62 KB: Sektoren 1..4, höchstens 2,6 s laut DS8626) und schreibt wortweise; die
+Warteschleife beim Löschen läuft aus dem RAM und bedient dabei den Watchdog. Der ART-Cache bleibt im
+Bootloader aus. Erstmals per SWD (20-poliger ARM-Debug-Stecker, DAPLink und OpenOCD):
+
+```
+cd bootloader && cmake --preset bootloader-f407 && cmake --build --preset bootloader-f407 && cd ..
+# build/bootloader-f407/sensact_f407_boot.bin an 0x08000000, build/l3tech/sensact_f407.bin an 0x08004000
+```
+
+SWD bleibt eingeschaltet. Die Altfirmware des F103 schaltete es ab (`SWJ_DISABLE`), deshalb ist beim ersten Mal
 der Reset-Modus nötig. Seriell über den ROM-Bootloader am Stecker P4 (TX PA9, RX PA10, BOOT0, NRST,
 3,3 V) geht weiterhin: BOOT0 high, Reset, dieselben zwei Dateien an dieselben Adressen.
 
@@ -101,6 +125,23 @@ Empfangsautomaten, mit verlorenen Frames und Quittungen; ohne Hardware, normaler
 
 Konsole: USART1 an P4, 115200 Baud. Sie zeigt Start, Stationsname, angelegte Apps, Kommandos
 (lokal/CAN) und jede Minute die Fehlerzähler von CAN, I2C und PCA9685.
+
+## Platine sensactHS08 (L3 TECH)
+
+Belegung aus der Altfirmware, wie sie am 2017-07-30 auf die Station kam (sensact-Commit 4340689,
+`SENSACTHS08`): [src/board/sensacths08.hpp](src/board/sensacths08.hpp). Die CubeIDE-Kopie ordnet die
+Station `SENSACTHS07` zu (CAN2 an PB12/PB13) – falsch, das sind die RMII-Pins des Ethernet.
+
+- Grundplatine „STM32F4VE Black Board“ (STM32F407VET6). 8-MHz-Quarz, 168 MHz. CAN1 an PD0/PD1, Konsole
+  USART1 an PA9/PA10. Status-LED D2 an PA6 (aktiv low); D3 an PA7, Taster K0/K1 an PE4/PE3, K_UP an PA0.
+- Bus 1 **BB** (Button-Bus): I2C3 an PA8/PC9, PCA9555 0x20..0x23 (Hausmodell `IN0..IN3`), alle 20 ms
+  gelesen ([pca9555_bank.hpp](src/pca9555_bank.hpp)); Taster gegen GND, low = aktiv.
+- Bus 2 **RB** (Relay-Bus): I2C1 an PB8/PB9, PCA9685 0x40..0x42 (`OUT0..OUT2`): 0x40 die Dimmer RB.0..8,
+  0x41/0x42 die Relais der Rollläden und die Schaltausgänge.
+- Das Modul an 0x40 hat MOSFETs hinter den Ausgängen (Altlast): die Firmware gibt seine Werte invertiert
+  aus (`dimmer_module_with_mosfets` in sensacths08.hpp). Nach dem Tausch gegen ein Modul ohne MOSFETs
+  (Ansteuerung wie sensactUp/LDD) dort auf `false` setzen.
+- Beide Busse 50 kHz, interne Pull-ups wie die Altfirmware. Kein Ethernet, kein MP3-Modul, kein Drehgeber.
 
 ## Platine sensactUp Rev 0.2
 
@@ -142,7 +183,8 @@ Fälle zeigt D4 am Knopf als zweimal kurz rot.
 - **App-Thread** (Priorität 2): CAN-Kommandos sofort (Interrupt weckt ihn), alle 20 ms der App-Takt
   ([app_host.cpp](src/app_host.cpp), wie `cApplicationHost` der ESP32-Basis), CAN-Sendepuffer, LED,
   Watchdog.
-- **IO-Thread** (Priorität 4): die PCA9685 ([pca9685_bank.hpp](src/pca9685_bank.hpp)).
+- **IO-Thread** (Priorität 4): die PCA9685 ([pca9685_bank.hpp](src/pca9685_bank.hpp)) und PCA9555
+  ([pca9555_bank.hpp](src/pca9555_bank.hpp)) aller I2C-Busse des Boards.
 - **I2C mit langen Kabeln:** Die Apps setzen nur Sollwerte; der IO-Thread überträgt geänderte Kanäle,
   liest jede Sekunde MODE1/MODE2 (ein durch Störung zurückgesetzter Chip wird neu eingerichtet) und
   schreibt alle 10 s alles neu. Jeder fehlgeschlagene Transfer stellt den Bus wieder her: bis zu
@@ -157,7 +199,7 @@ Fälle zeigt D4 am Knopf als zweimal kurz rot.
   Kommandos an fremde Apps gehen auf den Bus, Kommandos an lokale Apps direkt an die App. In
   diesem Schema gibt es keine Status- und Event-Nachrichten.
 - **Nicht unterstützt:** Ton, Uhrzeit (zeitgesteuerte Apps laufen auf ESP32-Stationen),
-  gespeicherte App-Parameter, PCA9555-Eingänge am Bus.
+  gespeicherte App-Parameter, PCA9555-Eingänge am sensactUp.
 
 ## Diagnose: Drehgeber-Flanken
 
@@ -226,6 +268,24 @@ W1 ein, und PCA0 Kanal 12 steht danach auf voll an (MODE1 0x20, MODE2 0x04, PRE_
 fremde Apps (Rollladen J1, Steckdose C1) und Heartbeats gehen auf den CAN-Bus. Renode kennt keine
 Pull-ups: Eingänge vor dem Start auf high setzen (`--setup`), sonst gelten alle Taster als gedrückt.
 
+sensactHS08 ([emulation/sensacths08.repl](emulation/sensacths08.repl): rtoos-Plattform des F407, die
+vier PCA9555 nach eigenem Modell [PCA9555.cs](emulation/PCA9555.cs), die drei PCA9685, das
+Flash-Interface nach dem rtoos-Modell `STM32F4_FLASH.cs`, Backup-SRAM). Taster drücken mit
+`sysbus.i2c3.in<n> Press <pin>` / `Release <pin>`:
+
+```
+python -I emulation/run.py build/l3tech/sensact_f407.elf --platform sensacths08 --seconds 9 \
+   --at "3:sysbus.i2c3.in0 Press 3" --at "3.3:sysbus.i2c3.in0 Release 3" --at "5:sysbus.i2c1.out2 Dump"
+python -I emulation/flash_over_can.py build/l3tech/sensact_f407.elf --platform sensacths08 \
+   --bootloader build/bootloader-f407/sensact_f407_boot.elf --package build/l3tech/sensact_f407.bin \
+   --sender build/host_test/sender_pipe.exe --force
+```
+
+Damit erprobt (2026-11-29): 63 Apps, alle sieben Chips bereit, BB.3 schaltet POWIT_L2_BEDR_P3 (0x42
+Kanal 14 voll an), 0x40 invertiert; die echte Übertragung über CAN (START_IAP, 10-s-Fenster aus dem
+Backup-SRAM, 4 Sektoren gelöscht, 8896 Frames, CRC, Start der neuen Firmware). Renodes eingebautes
+F4-Flash-Modell startet bei `CR |= STRT` kein Löschen – darum das eigene in rtoos.
+
 ## Offen
 
 - **Am Gerät erproben:** Verhalten bei abgezogenem und gestörtem I2C-Kabel (Konsole: `recover`,
@@ -237,4 +297,6 @@ Pull-ups: Eingänge vor dem Start auf high setzen (`--setup`), sonst gelten alle
   prüfen (Y, X, 1, 2, 3 sind in Ordnung).
 - **Bootloader am Gerät erproben** (known-issues T18), auch über die Weboberfläche einer ESP32-Station
   als Gateway (Host-Tests und Emulator bestanden, am Bus noch nicht).
-- PCA9555-Eingänge, Status-/Event-Nachrichten mit dem neuen CAN-ID-Schema.
+- **sensactHS08 am Gerät:** Polarität der Dimmer an 0x40, Zuordnung der
+  Taster BB.n zu den PCA9555 (die INT-Leitungen PE13..PE15 werden nicht gebraucht).
+- PCA9555-Eingänge am sensactUp, Status-/Event-Nachrichten mit dem neuen CAN-ID-Schema.

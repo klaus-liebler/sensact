@@ -1,6 +1,7 @@
 // "CAN-Bus-Stationen flashen" (intern canflash): diese ESP32-Station ueberträgt als Gateway ueber den CAN-Bus die Firmware
-// einer sensactUp-Station (STM32F103). Das Paket (build/<preset>/sensact_f103.bin der F103-Firmware)
-// wird im Browser geprueft (Image-Kopf bei +0x100, CRC32 wie boot/boot_protocol.hpp), ueber
+// einer CAN-Bus-Station (sensactUp/STM32F103, sensactHS08/STM32F407). Das Paket (build/<preset>/sensact_f103.bin
+// bzw. sensact_f407.bin aus stm32_firmware) wird im Browser geprueft (Image-Kopf bei +0x100 bzw. +0x200, CRC32 wie
+// stm32_firmware/boot/boot_protocol.hpp), ueber
 // POST /files/spiffs/canflash.bin ins LittleFS geladen, dann startet RequestFlash die Uebertragung
 // (main/node_canflasher.hh). Fortschritt kommt als NotifyStatus.
 import { ScreenController } from "@klaus-liebler/web-components";
@@ -12,14 +13,15 @@ import { IAppManagement } from "@klaus-liebler/web-components/typescript/utils/i
 const PACKAGE_PATH = "/spiffs/canflash.bin";
 const UPLOAD_URL = "/files" + PACKAGE_PATH;
 
-// wie boot/boot_protocol.hpp
-const HEADER_OFFSET = 0x100;
+// wie stm32_firmware/boot/boot_protocol.hpp (Layout je Board)
 const HEADER_SIZE = 56;
-const CRC_OFFSET = HEADER_OFFSET + 16;
 const APP_MAGIC = 0x3150_4153;
 const HEADER_VERSION = 1;
-const BOARD_SENSACTUP02 = 1;
-const APP_MAX_SIZE = 112 * 1024;
+const BOARDS: Record<number, { name: string; headerOffset: number; maxSize: number }> = {
+    1: { name: "sensactUp rev 0.2 (STM32F103)", headerOffset: 0x100, maxSize: 112 * 1024 },
+    2: { name: "sensactHS08 (STM32F407)", headerOffset: 0x200, maxSize: 496 * 1024 },
+};
+const HEADER_OFFSETS = [0x100, 0x200];
 const NODE_UNCONFIGURED = 255;
 
 interface PackageInfo {
@@ -41,22 +43,27 @@ const CRC_TABLE = (() => {
     return t;
 })();
 
-// CRC des Images wie im Kopf: das Feld image_crc zaehlt als 0
-function imageCrc(image: Uint8Array): number {
+// CRC des Images wie im Kopf: das Feld image_crc (Kopf + 16) zaehlt als 0
+function imageCrc(image: Uint8Array, headerOffset: number): number {
+    const crcOffset = headerOffset + 16;
     let crc = 0xffffffff;
     for (let i = 0; i < image.length; i++) {
-        const b = i >= CRC_OFFSET && i < CRC_OFFSET + 4 ? 0 : image[i];
+        const b = i >= crcOffset && i < crcOffset + 4 ? 0 : image[i];
         crc = CRC_TABLE[(crc ^ b) & 0xff] ^ (crc >>> 8);
     }
     return (crc ^ 0xffffffff) >>> 0;
 }
 
 export function ParsePackage(image: Uint8Array): PackageInfo {
-    if (image.length < HEADER_OFFSET + HEADER_SIZE) {
+    if (image.length < HEADER_OFFSETS[0] + HEADER_SIZE) {
         return { name: "", station: 0, size: image.length, crc: 0, buildTime: new Date(0), problem: "Datei zu kurz für einen Image-Kopf" };
     }
-    const v = new DataView(image.buffer, image.byteOffset + HEADER_OFFSET, HEADER_SIZE);
-    const nameBytes = image.subarray(HEADER_OFFSET + 24, HEADER_OFFSET + 56);
+    // Kopf an +0x100 (F103) oder +0x200 (F407); an +0x100 eines F407-Images stehen Vektoren, nie die Magic
+    const magicAt = (o: number) =>
+        image.length >= o + HEADER_SIZE && new DataView(image.buffer, image.byteOffset + o, 4).getUint32(0, true) == APP_MAGIC;
+    const headerOffset = HEADER_OFFSETS.find(magicAt) ?? HEADER_OFFSETS[0];
+    const v = new DataView(image.buffer, image.byteOffset + headerOffset, HEADER_SIZE);
+    const nameBytes = image.subarray(headerOffset + 24, headerOffset + 56);
     const end = nameBytes.indexOf(0);
     const info: PackageInfo = {
         name: new TextDecoder("ascii").decode(end >= 0 ? nameBytes.subarray(0, end) : nameBytes),
@@ -66,13 +73,16 @@ export function ParsePackage(image: Uint8Array): PackageInfo {
         buildTime: new Date(v.getUint32(20, true) * 1000),
         problem: null,
     };
+    const board = BOARDS[v.getUint16(6, true)];
     if (v.getUint32(0, true) != APP_MAGIC || v.getUint16(4, true) != HEADER_VERSION) {
         info.problem = "kein Paket für eine CAN-Bus-Station (Image-Kopf fehlt)";
-    } else if (v.getUint16(6, true) != BOARD_SENSACTUP02) {
-        info.problem = `Paket für Board ${v.getUint16(6, true)}, erwartet sensactUp rev 0.2`;
-    } else if (info.size != image.length || image.length > APP_MAX_SIZE) {
-        info.problem = `Länge im Kopf ${info.size}, Datei ${image.length} (höchstens ${APP_MAX_SIZE}) – Paket nicht versiegelt?`;
-    } else if (imageCrc(image) != info.crc) {
+    } else if (!board) {
+        info.problem = `Paket für Board ${v.getUint16(6, true)}, bekannt sind sensactUp rev 0.2 (1) und sensactHS08 (2)`;
+    } else if (board.headerOffset != headerOffset) {
+        info.problem = `Image-Kopf bei +0x${headerOffset.toString(16)}, ${board.name} hat ihn bei +0x${board.headerOffset.toString(16)}`;
+    } else if (info.size != image.length || image.length > board.maxSize) {
+        info.problem = `Länge im Kopf ${info.size}, Datei ${image.length} (höchstens ${board.maxSize}) – Paket nicht versiegelt?`;
+    } else if (imageCrc(image, headerOffset) != info.crc) {
         info.problem = "CRC des Pakets falsch – Paket beschädigt oder nicht versiegelt";
     }
     return info;

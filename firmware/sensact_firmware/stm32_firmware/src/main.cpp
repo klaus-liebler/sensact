@@ -1,11 +1,12 @@
-// Sensact-Station auf dem STM32F103 (sensactUp Rev 0.2) mit rtoos.
+// Sensact-Station auf rtoos: sensactUp Rev 0.2 (STM32F103) oder sensactHS08 (STM32F407) - das Board
+// waehlt der Build (board/board.hpp).
 //
 // Threads:
 //   app (Prioritaet 2): empfangene CAN-Kommandos sofort, alle 20 ms der App-Takt (cApplicationHost),
 //                       CAN-Sendepuffer, Status-LED, Watchdog.
-//   io  (Prioritaet 4): die PCA9685 am langen I2C-Kabel (Pca9685Bank::service alle 10 ms) - ein
-//                       gestoerter Bus verzoegert nie den App-Takt.
-// Interrupts: CAN-Empfang (FIFO 0 -> Ring, weckt den App-Thread), Konsole USART1.
+//   io  (Prioritaet 4): die Erweiterungs-Chips an den langen I2C-Kabeln (board::io_service alle
+//                       10 ms: PCA9685, PCA9555) - ein gestoerter Bus verzoegert nie den App-Takt.
+// Interrupts: CAN-Empfang (FIFO 0 -> Ring, weckt den App-Thread), Konsole.
 // Watchdog (IWDG, 2..4 s): nur der App-Thread bedient ihn, und nur, solange auch der IO-Thread lebt.
 // Flash ab 0x0800'4000 hinter dem CAN-Bootloader (boot/boot_protocol.hpp); RESET/START_IAP an die
 // Knoten-App starten die Station neu (START_IAP: der Bootloader wartet dann 10 s auf ein Update).
@@ -20,15 +21,17 @@
 #include <sensact_commons.hh>
 
 #include "app_host.hpp"
-#include "board/sensactup02.hpp"
+#include "board/board.hpp"
+#if defined(SENSACT_CHIP_STM32F407)
+#include "boot_hw_f4.hpp"
+#else
 #include "boot_hw_f1.hpp"
+#endif
 #include "boot_protocol.hpp"
 #include "cApplications.hh"
 #include "firmware.hpp"
 #include "heap.hpp"
 #include "log.hpp"
-#include "pca9685_bank.hpp"
-#include "rgb_leds.hpp"
 #include "rtos/sync/spsc_ring.hpp"
 #include "station_config.hh"
 #ifdef SENSACT_ENCODER_TRACE
@@ -37,15 +40,16 @@
 
 
 firmware::Kernel kernel;
-RTOS_CM3_BIND_KERNEL(kernel)
+SENSACT_BIND_KERNEL(kernel)
 
-// ---- Image-Kopf fuer den Bootloader (bei 0x0800'4100; Laenge und CRC traegt der Build nach) -----
+// ---- Image-Kopf fuer den Bootloader (bei 0x0800'4000 + header_offset_of(board); Laenge und CRC
+// traegt der Build nach) ---------------------------------------------------------------------------
 static_assert(SENSACT_NODE_NUMBER > 0 && SENSACT_NODE_NUMBER < sensact::boot::node_unconfigured);
 static_assert(sizeof(SENSACT_NODE_NAME) <= sizeof(sensact::boot::AppHeader::name));
 [[gnu::section(".app_header"), gnu::used]] constinit const sensact::boot::AppHeader app_header{
     .magic = sensact::boot::app_magic,
     .version = sensact::boot::header_version,
-    .board = sensact::boot::board_sensactup02,
+    .board = board::boot_board,
     .node = SENSACT_NODE_NUMBER,
     .reserved = 0,
     .image_size = 0,
@@ -92,17 +96,12 @@ void pump_can_tx() noexcept {
     }
 }
 
-// ---- PCA9685 ------------------------------------------------------------------------------------
-sensact::f103::Pca9685Bank<board::I2c, Kernel::Lock> pca;
+// ---- I2C-Erweiterungen (IO-Thread) -----------------------------------------------------------------
 std::atomic<std::uint32_t> io_heartbeat{0};
-std::atomic<bool> pca_configured{false};  // der App-Thread hat die Chips der Station angemeldet
+std::atomic<bool> io_configured{false};  // der App-Thread hat die Chips der Station angemeldet
 
-// ---- WS2812 (nur App-Thread) ----------------------------------------------------------------------
-struct LedOutput {
-    static void set_supply(bool on) noexcept { board::set_led_supply(on); }
-    static bool show(const std::array<std::uint32_t, board::rgb_led_count>& f) noexcept { return board::show_rgb(f); }
-};
-sensact::f103::RgbLeds<board::rgb_led_count, LedOutput> leds;
+// ---- Rueckmeldung: WS2812 (sensactUp) bzw. nur Identify (sensactHS08), nur App-Thread -------------
+board::Indicator& leds = board::indicator;
 
 // ---- Ein-/Ausgaenge der Apps ------------------------------------------------------------------------
 class BoardIo final : public sensact::iHostIo {
@@ -111,14 +110,7 @@ public:
 
     void SetOutput(InOutId id, std::uint16_t value) override {
         if (id == sensact::magic::OUTPUT_NULL) return;
-        const unsigned bus = id >> 14, local = id & 0x3FFFu;
-        bool ok = false;
-        if (bus == 0) {
-            ok = board::write_output(static_cast<std::uint16_t>(local), value);
-        } else if (bus == 1) {
-            ok = pca.set(local >> 4, local & 0xFu, value);
-        }
-        if (!ok) RTOS_LOG_ERROR("output 0x%04X does not exist on this station", id);
+        if (!board::write_output(id, value)) RTOS_LOG_ERROR("output 0x%04X does not exist on this station", id);
     }
 
     void GetInput(InOutId id, std::uint16_t& value) override {
@@ -129,7 +121,7 @@ public:
             return;
         }
         bool active = false;
-        if ((id >> 14) == 0 && board::read_input(id & 0x3FFFu, active)) {
+        if (board::read_input(id, active)) {
             value = active ? sensact::magic::ACTIVE : sensact::magic::INACTIVE;
             return;
         }
@@ -172,8 +164,8 @@ public:
     void CommandFeedback(Feedback kind, std::uint16_t level) override {
         switch (kind) {
             case Feedback::LocalDimmer: leds.FeedbackLevel(level, kernel.now()); break;
-            case Feedback::Local: leds.FeedbackFlash(decltype(leds)::green, kernel.now()); break;
-            case Feedback::Remote: leds.FeedbackFlash(decltype(leds)::blue, kernel.now()); break;
+            case Feedback::Local: leds.FeedbackFlash(board::Indicator::green, kernel.now()); break;
+            case Feedback::Remote: leds.FeedbackFlash(board::Indicator::blue, kernel.now()); break;
         }
     }
 };
@@ -183,26 +175,27 @@ sensact::cApplicationHost host{board_io};
 bool configured = false;
 
 // ---- Status-LED ---------------------------------------------------------------------------------
-/// Status-LED (PB12): im Normalbetrieb AUS. Bei einem Problem ein Blinkcode - N kurze Blinks, alle 4 s
-/// wiederholt; bei mehreren der schwerste:
-///   1 = ein PCA9685 antwortet nicht         2 = CAN gestoert (error passive/bus off)
-///   3 = CAN nicht gestartet (12-MHz-Oszillator ausgefallen oder CAN-Init fehlgeschlagen)
+/// Status-LED (sensactUp PB12, sensactHS08 PA6): im Normalbetrieb AUS. Bei einem Problem ein
+/// Blinkcode - N kurze Blinks, alle 4 s wiederholt; bei mehreren der schwerste:
+///   1 = ein I2C-Chip (PCA9685/PCA9555) antwortet nicht   2 = CAN gestoert (error passive/bus off)
+///   3 = CAN nicht gestartet (HSE ausgefallen oder CAN-Init fehlgeschlagen)
 ///   4 = keine gueltige Stationskonfiguration
+/// Waehrend IDENTIFY blinkt sie schnell (5 Hz).
 /// (Frueher blinkte sie im Sekundentakt auch im Normalbetrieb - laestig, wo sie sichtbar bestueckt ist.)
 unsigned status_code(std::uint32_t now) noexcept {
     if (!configured) return 4;
     if (!can_up) return 3;
     const auto s = Can::status();
     if (s.bus_off || s.error_passive) return 2;
-    if (now > 3'000) {  // Anlauf: die PCA9685 werden erst eingerichtet
-        for (std::size_t i = 0; i < pca.count(); ++i) {
-            if (!pca.ready(i)) return 1;
-        }
-    }
+    if (now > 3'000 && board::io_fault()) return 1;  // Anlauf: die Chips werden erst eingerichtet
     return 0;
 }
 
 void update_led(std::uint32_t now) noexcept {
+    if (leds.Identifying(now)) {
+        board::set_led((now % 200) < 100);
+        return;
+    }
     const unsigned code = status_code(now);
     const std::uint32_t t = now % 4000;  // 4 x (200 ms an, 300 ms aus) = 2 s, dann Pause
     board::set_led(code != 0 && t < code * 500 && (t % 500) < 200);
@@ -210,14 +203,9 @@ void update_led(std::uint32_t now) noexcept {
 
 void log_diagnostics() noexcept {
     const auto s = Can::status();
-    const auto& i2c = board::I2c::stats();
-    const auto& p = pca.stats();
     RTOS_LOG_INFO("CAN tec=%u rec=%u busoff=%u rx_dropped=%lu tx_dropped=%lu", s.tx_errors, s.rx_errors,
          s.bus_off ? 1u : 0u, (unsigned long)can_rx_dropped.load(), (unsigned long)can_tx_dropped);
-    RTOS_LOG_INFO("I2C nack=%lu err=%lu recover=%lu/%lu PCA transfers=%lu failures=%lu reinits=%lu ready=%u%u",
-         (unsigned long)i2c.nacks, (unsigned long)i2c.errors, (unsigned long)i2c.recoveries,
-         (unsigned long)i2c.failed_recoveries, (unsigned long)p.transfers, (unsigned long)p.failures,
-         (unsigned long)p.reinits, pca.ready(0) ? 1u : 0u, pca.ready(1) ? 1u : 0u);
+    board::log_io_diagnostics();
 }
 
 void configure_station() noexcept {
@@ -233,13 +221,22 @@ void configure_station() noexcept {
              static_cast<unsigned>(st.nodeAppId), static_cast<unsigned>(app_header.node));
     }
     for (const auto& bus : st.buses) {
-        if (bus.index == 1 && bus.isI2c) {
-            for (const std::uint8_t a : bus.pca9685) {
-                pca.add(a);
-                RTOS_LOG_INFO("PCA9685 at 0x%02X", a);
+        if (!bus.isI2c) continue;
+        const auto index = static_cast<unsigned>(bus.index);
+        auto report = [index](const char* type, std::uint8_t a, board::AddChip r) {
+            switch (r) {
+                case board::AddChip::Ok: RTOS_LOG_INFO("bus %u: %s at 0x%02X", index, type, a); break;
+                case board::AddChip::NoSuchBus:
+                    RTOS_LOG_ERROR("bus %u: no such I2C bus on this board (%s 0x%02X)", index, type, a);
+                    break;
+                case board::AddChip::Unsupported:
+                    RTOS_LOG_ERROR("bus %u: %s not supported on this board (0x%02X)", index, type, a);
+                    break;
+                case board::AddChip::Full: RTOS_LOG_ERROR("bus %u: too many %s (0x%02X)", index, type, a); break;
             }
-            if (!bus.pca9555.empty()) RTOS_LOG_ERROR("PCA9555 inputs are not supported on this station");
-        }
+        };
+        for (const std::uint8_t a : bus.pca9555) report("PCA9555", a, board::add_pca9555(index, a));
+        for (const std::uint8_t a : bus.pca9685) report("PCA9685", a, board::add_pca9685(index, a));
     }
     host.Setup();
     configured = true;
@@ -248,13 +245,13 @@ void configure_station() noexcept {
 // ---- Threads ------------------------------------------------------------------------------------
 
 void io_thread(void*) {
-    while (!pca_configured.load(std::memory_order_acquire)) {
+    while (!io_configured.load(std::memory_order_acquire)) {
         io_heartbeat.fetch_add(1, std::memory_order_relaxed);
         kernel.sleep(io_tick_ms);
     }
-    pca.start();
+    board::io_start();
     for (;;) {
-        pca.service(kernel.now());
+        board::io_service(kernel.now());
         io_heartbeat.fetch_add(1, std::memory_order_relaxed);
         kernel.sleep(io_tick_ms);
     }
@@ -268,7 +265,7 @@ void app_thread(void*) {
     RTOS_LOG_INFO("heap %u of %u bytes, peak %u - sealed", (unsigned)heap::in_use(), (unsigned)heap::capacity(),
          (unsigned)heap::peak());
     log_wait_for_console(false);
-    pca_configured.store(true, std::memory_order_release);
+    io_configured.store(true, std::memory_order_release);
 
     // Diagnose: in den ersten 2 Minuten alle 5 s (Inbetriebnahme), dann jede Minute
     constexpr std::uint32_t diag_fast_ms = 5'000, diag_slow_ms = 60'000, diag_fast_until_ms = 120'000;
@@ -292,7 +289,7 @@ void app_thread(void*) {
             if (static_cast<std::int32_t>(t - next_tick) > 5 * static_cast<std::int32_t>(app_tick_ms)) {
                 next_tick = t + app_tick_ms;  // weit zurueck (Debugger): nicht nachholen
             }
-            // Watchdog nur, solange der IO-Thread lebt (er haelt die PCA9685 aktuell)
+            // Watchdog nur, solange der IO-Thread lebt (er haelt Ein- und Ausgaenge aktuell)
             const std::uint32_t beat = io_heartbeat.load(std::memory_order_relaxed);
             if (beat != last_io_beat) {
                 last_io_beat = beat;
@@ -304,7 +301,7 @@ void app_thread(void*) {
         }
         pump_can_tx();
         update_led(t);
-        // Fehleranzeige am Knopf: ein PCA9685 antwortet nicht oder CAN ist gestoert (nach 3 s Anlauf)
+        // Fehleranzeige am Knopf: ein I2C-Chip antwortet nicht oder CAN ist gestoert (nach 3 s Anlauf)
         // (dieselben Bedingungen wie die Status-LED, status_code())
         leds.SetFault(configured && t > 3'000 && status_code(t) != 0);
         leds.Update(t);
@@ -327,7 +324,7 @@ void app_thread(void*) {
 
 // ---- Interrupts ---------------------------------------------------------------------------------
 
-extern "C" void USB_LP_CAN1_RX0_IRQHandler() noexcept {
+extern "C" void SENSACT_CAN_RX0_HANDLER() noexcept {
     CanFrame f;
     while (Can::receive(f)) {
         if (!can_rx.push(f)) can_rx_dropped.fetch_add(1, std::memory_order_relaxed);
@@ -335,7 +332,7 @@ extern "C" void USB_LP_CAN1_RX0_IRQHandler() noexcept {
     kernel.notify_from_isr(app_tcb, 0, 1);
 }
 
-extern "C" void USART1_IRQHandler() noexcept { board::console.on_irq(); }
+extern "C" void SENSACT_CONSOLE_HANDLER() noexcept { board::console.on_irq(); }
 
 #ifdef SENSACT_ENCODER_TRACE
 extern "C" void EXTI0_IRQHandler() noexcept { sensact::stm32::encoder_trace::on_edge(0, kernel.now()); }
@@ -343,15 +340,15 @@ extern "C" void EXTI1_IRQHandler() noexcept { sensact::stm32::encoder_trace::on_
 #endif
 
 int main() {
-    const std::uint32_t reset_flags = board::f1::rcc::take_reset_flags();
+    bool by_watchdog = false;
+    const std::uint32_t reset_flags = board::take_reset_flags(by_watchdog);
     const bool hse = board::init();
     log_init();
     board::Watchdog::start();
-    RTOS_LOG_INFO("sensact F103 (sensactUp rev 0.2, rtoos) %s, station %u - reset flags 0x%02lX%s", app_header.name,
-         static_cast<unsigned>(app_header.node), (unsigned long)(reset_flags >> 24),
-         (reset_flags & board::f1::rcc::csr_iwdgrstf) != 0 ? " WATCHDOG" : "");
+    RTOS_LOG_INFO("sensact (%s, rtoos) %s, station %u - reset flags 0x%02lX%s", board::description, app_header.name,
+         static_cast<unsigned>(app_header.node), (unsigned long)(reset_flags >> 24), by_watchdog ? " WATCHDOG" : "");
     if (!hse) {
-        RTOS_LOG_ERROR("12 MHz oscillator (HSE) did not start: running on HSI, no CAN");
+        RTOS_LOG_ERROR("oscillator (HSE) did not start: running on HSI, no CAN");
     }
     can_up = hse && Can::init();
     if (can_up) {
@@ -367,7 +364,7 @@ int main() {
     rtos::port::cortex_m::nvic::ipr(board::Console::irq) = firmware::Port::priority(7);
     rtos::port::cortex_m::nvic::enable(board::Console::irq);
 
-    firmware::Port::configure(hse ? board::sysclk_hz : board::f1::hsi_hz, 1000);
+    firmware::Port::configure(hse ? board::sysclk_hz : board::fallback_hz, 1000);
     kernel.create_thread(app_tcb, {.name = "app", .entry = &app_thread, .stack = app_stack, .priority = 2});
     kernel.create_thread(io_tcb, {.name = "io", .entry = &io_thread, .stack = io_stack, .priority = 4});
     kernel.start();

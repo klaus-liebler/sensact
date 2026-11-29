@@ -1,5 +1,6 @@
 #pragma once
-// Die PCA9685 einer Station am I2C-Bus "BB" (Stecker P11) - mit langen, gestoerten Kabeln.
+// Die PCA9685 einer Station an einem I2C-Bus (sensactUp: "BB", Stecker P11; sensactHS08: "RB") - mit
+// langen, gestoerten Kabeln.
 //
 // Die Apps setzen nur Sollwerte (set(), aus dem App-Thread); ein eigener Thread (service(), alle
 // 10 ms) bringt sie auf den Bus. Ein haengender Bus haelt so nie den App-Takt auf, und jeder Fehler
@@ -23,6 +24,11 @@
 // (dauernd low), 0xFFFF = voll an. Die Altfirmware hatte INVRT = 1, Open-Drain und invertierte dafuer
 // den Wert in der App (cPWM mit LowMeansLampOn = false: 65535 - Helligkeit); die neuen Apps
 // invertieren nicht.
+//
+// Ausnahme: ein Modul mit MOSFET-Stufe hinter den Ausgaengen (sensactHS08, Chip 0x40 der Dimmer: der
+// MOSFET zieht den DIM-Eingang bei high auf GND) - add(address, true) invertiert jeden Sollwert des
+// Chips (0xFFFF - Wert), so wie es die Altfirmware in der App tat. Nach dem Einschalten bis zum
+// ersten Schreiben sind dessen Lampen dann an (Ausgaenge low, MOSFET sperrt) - wie bisher.
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -32,7 +38,7 @@
 #include "rtos/port/stm32/i2c.hpp"
 #include <rtos/log/log.hpp>
 
-namespace sensact::f103 {
+namespace sensact::stm32 {
 
 using rtos::port::stm32::I2cResult;
 
@@ -54,9 +60,10 @@ public:
     static constexpr std::uint8_t reg_mode1 = 0x00, reg_mode2 = 0x01, reg_led0 = 0x06, reg_prescale = 0xFE;
 
     /// Chip mit 7-bit-Adresse anmelden (Reihenfolge = Chip-Index im Hausmodell, "PCA0", "PCA1", ...).
-    bool add(std::uint8_t address) noexcept {
+    /// `invert`: jeder Sollwert wird als 0xFFFF - Wert ausgegeben (MOSFET-Stufe hinter dem Chip).
+    bool add(std::uint8_t address, bool invert = false) noexcept {
         if (count_ == max_chips) return false;
-        chips_[count_++] = Chip{.address = address};
+        chips_[count_++] = Chip{.address = address, .invert = invert};
         return true;
     }
     [[nodiscard]] std::size_t count() const noexcept { return count_; }
@@ -113,6 +120,7 @@ private:
 
     struct Chip {
         std::uint8_t address = 0;
+        bool invert = false;
         bool ready = false;
         bool attempted = false;
         std::uint32_t last_attempt_ms = 0;
@@ -177,7 +185,7 @@ private:
         for (unsigned ch = 0; ch < 16; ++ch) {
             // ein geaenderter Kanal (die App dimmt gerade) ist noch nicht geschrieben - kein Fehler
             if ((dirty & (1u << ch)) != 0) continue;
-            encode(ch, value[ch], expected.data());
+            encode(ch, physical(c, value[ch]), expected.data());
             for (unsigned i = 0; i < 4; ++i) {
                 if (actual[4 * ch + i] != expected[i]) {
                     RTOS_LOG_WARN("PCA9685 0x%02x: Kanal %u weicht ab - wird neu geschrieben", c.address, ch);
@@ -186,6 +194,11 @@ private:
             }
         }
         return true;
+    }
+
+    /// Wert am Ausgang des Chips (invertiert bei einer MOSFET-Stufe dahinter).
+    static std::uint16_t physical(const Chip& c, std::uint16_t value) noexcept {
+        return c.invert ? static_cast<std::uint16_t>(0xFFFF - value) : value;
     }
 
     /// LEDn_ON/OFF eines Sollwerts. Die Einschaltpunkte sind versetzt: Kanal n geht bei n x 256 an
@@ -230,7 +243,7 @@ private:
             unsigned n = 0;
             std::array<std::byte, 64> block{};
             while ((dirty & 1u) != 0) {
-                encode(ch + n, value[ch + n], &block[4 * n]);
+                encode(ch + n, physical(c, value[ch + n]), &block[4 * n]);
                 dirty >>= 1;
                 ++n;
             }
@@ -257,4 +270,4 @@ private:
     Pca9685Stats stats_{};
 };
 
-}  // namespace sensact::f103
+}  // namespace sensact::stm32

@@ -1,19 +1,22 @@
-// Firmware-Update der sensactUp-Stationen (STM32F103) ueber den CAN-Bus: Speicheraufteilung,
-// Image-Kopf, CAN-Protokoll und der Empfangsautomat des Bootloaders.
+// Firmware-Update der CAN-Bus-Stationen (sensactUp/STM32F103, sensactHS08/STM32F407) ueber den
+// CAN-Bus: Speicheraufteilung, Image-Kopf, CAN-Protokoll und der Empfangsautomat des Bootloaders.
 //
 // Ohne Abhaengigkeit von rtoos oder der Hardware: dieselbe Datei baut der Bootloader
 // (bootloader/main.cpp), die Firmware (src/main.cpp: Image-Kopf, Neustart in den Bootloader) und
 // der Host-Test (host_test/). Das Sende-Werkzeug (tools/sensact_f103_flash.py) und das ESP32-Gateway
 // sprechen dasselbe Protokoll; Aenderungen hier dort nachziehen und PROTOCOL_VERSION erhoehen.
 //
-// Flash (STM32F103CB, 128 KB in 1-KB-Seiten):
-//   0x0800'0000  Bootloader, 16 KB (wird nur per SWD geschrieben)
+// Flash (Layout je Board, s. layout_sensactup02 / layout_sensacths08):
+//   0x0800'0000  Bootloader, 16 KB (wird nur per SWD geschrieben): F103 16 Seiten zu 1 KB, F407 Sektor 0
 //   0x0800'4000  Firmware = ein Paket aus Basis-Firmware und einkompilierter Stationskonfiguration
-//                (Hausmodell), bis zum Ende des Flashs. Bei +0x100 der Image-Kopf (AppHeader).
+//                (Hausmodell), bis zum Ende des Flashs (F103 112 KB in 1-KB-Seiten; F407 496 KB in
+//                den Sektoren 1..7: 3 x 16, 64, 3 x 128 KB). Der Image-Kopf (AppHeader) direkt hinter
+//                der Vektortabelle: F103 bei +0x100, F407 bei +0x200.
 //
 // Ablauf nach jedem Reset: der Bootloader prueft die Firmware (Kopf, Laenge, CRC32) und wartet
 // 1 s auf ein Kommando ueber CAN - 10 s, wenn die Firmware vorher per START_IAP an die Knoten-App
-// "Neustart in den Bootloader" verlangt hat (Backup-Register BKP_DR1, s. bkp_stay_in_bootloader),
+// "Neustart in den Bootloader" verlangt hat (F103 Backup-Register BKP_DR1, F407 Backup-SRAM; s.
+// bkp_stay_in_bootloader, boot_hw_f1.hpp / boot_hw_f4.hpp),
 // unbegrenzt, wenn keine gueltige Firmware da ist. Jedes Kommando an die Station verlaengert das
 // Fenster auf 10 s. Danach startet die Firmware.
 //
@@ -32,7 +35,8 @@
 //   QUERY  ()              -> QUERY Info. Haelt den Bootloader 10 s fest (jedes Kommando tut das).
 //   BEGIN  (Laenge u24, Station u8, CRC32 u32)
 //                          Laenge/CRC des ganzen Images (CRC wie im Kopf, s. image_crc). Loescht die
-//                          noetigen Seiten (bis ~4 s) -> BEGIN (Status, Seiten u8)
+//                          noetigen Seiten bzw. Sektoren (F103 bis ~4 s; F407 bis 2,6 s fuer 112 KB,
+//                          bis 8,6 s fuer alle 496 KB, DS8626 Tabelle 40) -> BEGIN (Status, Anzahl u8)
 //   DATA   (Folge u8, 7 Byte)
 //                          Folge = laufende Framenummer & 0xFF; der letzte Frame darf kuerzer sein.
 //                          Nach je window_frames Frames (und nach dem letzten) schreibt der
@@ -76,6 +80,9 @@ inline constexpr std::uint32_t window_long_ms = 10'000;
 inline constexpr std::uint32_t app_magic = 0x3150'4153;  // "SAP1"
 inline constexpr std::uint16_t header_version = 1;
 inline constexpr std::uint16_t board_sensactup02 = 1;  // sensactUp Rev 0.2 (STM32F103CBT6)
+inline constexpr std::uint16_t board_sensacths08 = 2;  // sensactHS08 (STM32F407VET6, Hutschiene)
+
+
 
 /// Bei app_base + app_header_offset, von der Firmware einkompiliert. image_size und image_crc traegt
 /// nach dem Bauen tools/f103_image.py ein (im Quelltext 0).
@@ -92,6 +99,53 @@ struct AppHeader {
 };
 static_assert(sizeof(AppHeader) == 56);
 inline constexpr std::uint32_t image_crc_offset = app_header_offset + offsetof(AppHeader, image_crc);
+
+/// Speicher je Board. Der Bootloader liegt immer in den ersten bootloader_size Byte, die Firmware ab
+/// app_base. Der Image-Kopf steht direkt hinter der Vektortabelle: F103 bei +0x100 (59 Vektoren,
+/// 236 Byte), F407 bei +0x200 (98 Vektoren, 392 Byte; VTOR verlangt dort 512-Byte-Ausrichtung).
+struct Layout {
+    std::uint16_t board;
+    std::uint32_t flash_size;     ///< der ganze Flash
+    std::uint32_t header_offset;  ///< Image-Kopf ab app_base
+    std::uint32_t ram_base, ram_size;
+
+    [[nodiscard]] constexpr std::uint32_t app_max_size() const noexcept { return flash_size - bootloader_size; }
+    [[nodiscard]] constexpr std::uint32_t crc_offset() const noexcept {
+        return header_offset + offsetof(AppHeader, image_crc);
+    }
+};
+inline constexpr Layout layout_sensactup02{.board = board_sensactup02, .flash_size = 128 * 1024, .header_offset = 0x100,
+                                           .ram_base = 0x2000'0000, .ram_size = 20 * 1024};
+inline constexpr Layout layout_sensacths08{.board = board_sensacths08, .flash_size = 512 * 1024, .header_offset = 0x200,
+                                           .ram_base = 0x2000'0000, .ram_size = 128 * 1024};
+// die Konstanten oben sind die des F103 (seine Bootloader sind schon auf den Stationen)
+static_assert(layout_sensactup02.header_offset == app_header_offset && layout_sensactup02.app_max_size() == app_max_size &&
+              layout_sensactup02.flash_size == flash_size && layout_sensactup02.ram_size == ram_size &&
+              layout_sensactup02.crc_offset() == image_crc_offset);
+
+/// Layout eines Boards; nullptr fuer ein unbekanntes.
+[[nodiscard]] constexpr const Layout* layout_of(std::uint16_t board) noexcept {
+    switch (board) {
+        case board_sensactup02: return &layout_sensactup02;
+        case board_sensacths08: return &layout_sensacths08;
+        default: return nullptr;
+    }
+}
+
+/// Wo steht der Image-Kopf in einem Paket? Gesucht wird app_magic an jeder Kopf-Lage der Boards
+/// (+0x100, +0x200) - an +0x100 eines F407-Images stehen Vektoren (0x0800'xxxx | 1), nie app_magic.
+/// 0: kein Kopf.
+[[nodiscard]] inline std::uint32_t find_header(const std::uint8_t* image, std::uint32_t size) noexcept {
+    for (const Layout* l : {&layout_sensactup02, &layout_sensacths08}) {
+        const std::uint32_t at = l->header_offset;
+        if (size >= at + sizeof(AppHeader) && image[at] == (app_magic & 0xFFu) &&
+            image[at + 1] == ((app_magic >> 8) & 0xFFu) && image[at + 2] == ((app_magic >> 16) & 0xFFu) &&
+            image[at + 3] == (app_magic >> 24)) {
+            return at;
+        }
+    }
+    return 0;
+}
 
 // ---- CRC-32 (IEEE 802.3, reflektiert, wie zlib.crc32) ------------------------------------------
 class Crc32 {
@@ -118,11 +172,12 @@ private:
     std::uint32_t crc_ = 0xFFFF'FFFFu;
 };
 
-/// CRC des Images wie im Kopf: das Feld image_crc zaehlt als 0.
-[[nodiscard]] inline std::uint32_t image_crc(const std::uint8_t* image, std::uint32_t size) noexcept {
+/// CRC des Images wie im Kopf: das Feld image_crc (bei crc_offset, s. Layout::crc_offset) zaehlt als 0.
+[[nodiscard]] inline std::uint32_t image_crc(const std::uint8_t* image, std::uint32_t size,
+                                             std::uint32_t crc_offset = image_crc_offset) noexcept {
     Crc32 c;
     for (std::uint32_t i = 0; i < size; ++i) {
-        const bool in_crc_field = i >= image_crc_offset && i < image_crc_offset + 4;
+        const bool in_crc_field = i >= crc_offset && i < crc_offset + 4;
         c.update(in_crc_field ? std::uint8_t{0} : image[i]);
     }
     return c.value();
@@ -135,20 +190,22 @@ enum class ImageStatus : std::uint8_t { Ok, NoHeader, BadSize, BadVectors, BadCr
 }
 
 /// Prueft ein Image ab `image` (im Flash bei app_base; im Host-Test ein Puffer, der als bei app_base
-/// liegend gilt). `header` bekommt den Kopf auch bei einem Fehler, soweit er lesbar ist.
-[[nodiscard]] inline ImageStatus check_image(const std::uint8_t* image, AppHeader& header) noexcept {
-    std::memcpy(&header, image + app_header_offset, sizeof header);
+/// liegend gilt) fuer das Board von `layout`. `header` bekommt den Kopf auch bei einem Fehler, soweit
+/// er lesbar ist.
+[[nodiscard]] inline ImageStatus check_image(const std::uint8_t* image, AppHeader& header,
+                                             const Layout& layout = layout_sensactup02) noexcept {
+    std::memcpy(&header, image + layout.header_offset, sizeof header);
     if (header.magic != app_magic || header.version != header_version) return ImageStatus::NoHeader;
-    if (header.image_size < app_header_offset + sizeof(AppHeader) || header.image_size > app_max_size) {
+    if (header.image_size < layout.header_offset + sizeof(AppHeader) || header.image_size > layout.app_max_size()) {
         return ImageStatus::BadSize;
     }
     const std::uint32_t sp = le32(image), entry = le32(image + 4);
-    if (sp < ram_base || sp > ram_base + ram_size || (sp & 3u) != 0 || (entry & 1u) == 0 ||
-        entry < app_base + app_header_offset || entry >= app_base + header.image_size) {
+    if (sp < layout.ram_base || sp > layout.ram_base + layout.ram_size || (sp & 3u) != 0 || (entry & 1u) == 0 ||
+        entry < app_base + layout.header_offset || entry >= app_base + header.image_size) {
         return ImageStatus::BadVectors;
     }
-    if (header.board != board_sensactup02) return ImageStatus::WrongBoard;
-    if (image_crc(image, header.image_size) != header.image_crc) return ImageStatus::BadCrc;
+    if (header.board != layout.board) return ImageStatus::WrongBoard;
+    if (image_crc(image, header.image_size, layout.crc_offset()) != header.image_crc) return ImageStatus::BadCrc;
     return ImageStatus::Ok;
 }
 
@@ -194,8 +251,11 @@ struct Frame {
 static_assert((command_id(5, Cmd::Query) & 0x3FFu) == 256 && (reply_id(5, Cmd::Data) & 0x3FFu) == 768);
 
 /// Der Empfangsautomat des Bootloaders. Flash muss bieten:
-///   bool erase_page(std::uint32_t address);                               (eine 1-KB-Seite)
-///   bool program(std::uint32_t address, const std::uint8_t* p, std::uint32_t n);  (n gerade)
+///   static constexpr const Layout& layout;                                (das Board)
+///   static constexpr std::uint32_t program_unit;                          (F103 2, F407 4 Byte)
+///   bool erase(std::uint32_t size, std::uint32_t& units);                 (ab app_base mindestens size
+///                                                                          Byte loeschen; units: Seiten/Sektoren)
+///   bool program(std::uint32_t address, const std::uint8_t* p, std::uint32_t n);  (n Vielfaches von program_unit)
 ///   const std::uint8_t* image();                                          (Lesezeiger auf app_base)
 template <class Flash>
 class Session {
@@ -242,7 +302,7 @@ private:
         f.data[1] = BOOTLOADER_VERSION;
         f.data[2] = static_cast<std::uint8_t>((app_valid_ ? info_app_valid : 0u) | (stay_ ? info_stay_requested : 0u) |
                                               (receiving_ ? info_receiving : 0u));
-        f.data[3] = static_cast<std::uint8_t>(board_sensactup02);
+        f.data[3] = static_cast<std::uint8_t>(layout.board);
         for (int i = 0; i < 4; ++i) f.data[4 + i] = static_cast<std::uint8_t>(app_crc_ >> (8 * i));
         return f;
     }
@@ -258,24 +318,24 @@ private:
         const std::uint32_t size = in.data[0] | (std::uint32_t{in.data[1]} << 8) | (std::uint32_t{in.data[2]} << 16);
         const std::uint8_t node = in.data[3];
         if (node != node_ && node_ != node_unconfigured) return status(Cmd::Begin, Status::WrongNode);
-        if (size < app_header_offset + sizeof(AppHeader) || size > app_max_size) return status(Cmd::Begin, Status::BadSize);
+        if (size < layout.header_offset + sizeof(AppHeader) || size > layout.app_max_size()) {
+            return status(Cmd::Begin, Status::BadSize);
+        }
         // ab hier ist die alte Firmware weg: bis zu einem erfolgreichen END bleibt der Bootloader aktiv
         app_valid_ = false;
         receiving_ = false;
         image_node_ = node;
         size_ = size;
         crc_ = le32(&in.data[4]);
-        const std::uint32_t pages = (size + page_size - 1) / page_size;
-        for (std::uint32_t p = 0; p < pages; ++p) {
-            if (!flash_.erase_page(app_base + p * page_size)) return status(Cmd::Begin, Status::FlashError);
-        }
+        std::uint32_t units = 0;
+        if (!flash_.erase(size, units)) return status(Cmd::Begin, Status::FlashError);
         received_ = 0;
         frames_ = 0;
         fill_ = 0;
         receiving_ = true;
         Frame f = status(Cmd::Begin, Status::Ok);
         f.length = 2;
-        f.data[1] = static_cast<std::uint8_t>(pages);
+        f.data[1] = static_cast<std::uint8_t>(units);
         return f;
     }
 
@@ -305,9 +365,9 @@ private:
         received_ += n;
         ++frames_;
         if (frames_ % window_frames != 0 && received_ != size_) return false;
-        // Fenster voll oder Image komplett: schreiben (auf Halbwoerter mit 0xFF aufgefuellt)
+        // Fenster voll oder Image komplett: schreiben (auf ganze Schreibeinheiten mit 0xFF aufgefuellt)
         std::uint32_t len = fill_;
-        if ((len & 1u) != 0) window_[len++] = 0xFF;
+        while (len % Flash::program_unit != 0) window_[len++] = 0xFF;
         const std::uint32_t at = app_base + received_ - fill_;
         fill_ = 0;
         if (!flash_.program(at, window_.data(), len)) {
@@ -331,7 +391,7 @@ private:
         if (!receiving_ || received_ != size_) return status(Cmd::End, Status::BadState);
         receiving_ = false;
         const std::uint8_t* image = flash_.image();
-        const std::uint32_t crc = image_crc(image, size_);
+        const std::uint32_t crc = image_crc(image, size_, layout.crc_offset());
         Frame f = status(Cmd::End, Status::Ok);
         f.length = 5;
         for (int i = 0; i < 4; ++i) f.data[1 + i] = static_cast<std::uint8_t>(crc >> (8 * i));
@@ -340,7 +400,7 @@ private:
             return f;
         }
         AppHeader h{};
-        if (check_image(image, h) != ImageStatus::Ok || h.image_size != size_ || h.node != image_node_) {
+        if (check_image(image, h, layout) != ImageStatus::Ok || h.image_size != size_ || h.node != image_node_) {
             f.data[0] = static_cast<std::uint8_t>(Status::BadImage);
             return f;
         }
@@ -351,6 +411,9 @@ private:
         return f;
     }
 
+    static constexpr const Layout& layout = Flash::layout;
+    static_assert(window_bytes % Flash::program_unit == 0, "ein Fenster besteht aus ganzen Schreibeinheiten");
+
     Flash& flash_;
     std::uint8_t node_;
     bool app_valid_;
@@ -360,7 +423,7 @@ private:
     bool receiving_ = false;
     std::uint8_t image_node_ = 0;
     std::uint32_t size_ = 0, crc_ = 0, received_ = 0, frames_ = 0, fill_ = 0;
-    std::array<std::uint8_t, window_bytes + 1> window_{};
+    std::array<std::uint8_t, window_bytes + 8> window_{};
 };
 
 }  // namespace sensact::boot

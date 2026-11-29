@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Die Sensact-F103-Firmware in Renode laufen lassen und die Konsole (USART1) mitlesen.
+"""Die Sensact-Firmware (sensactUp/F103, sensactHS08/F407) in Renode laufen lassen und die Konsole
+(USART1) mitlesen.
 
   python -I emulation/run.py build/lvng/sensact_f103.elf --seconds 8
   python -I emulation/run.py build/lvng/sensact_f103.elf --expect "local applications" --expect "sealed"
   python -I emulation/run.py build/lvng/sensact_f103.elf --setup "sysbus.gpioPortA OnGPIO 2 true"          --at "3:sysbus.gpioPortA OnGPIO 2 false" --at "3.2:sysbus.gpioPortA OnGPIO 2 true"
+  python -I emulation/run.py build/l3tech/sensact_f407.elf --platform sensacths08 --at "3:sysbus.i2c3.in0 Press 3"
 
 --setup: Renode-Monitorbefehle vor dem Start (z. B. Eingaenge auf high: Renode kennt keine Pull-ups),
 --at T:BEFEHL: ein Monitorbefehl T Sekunden (Wanduhr) nach dem Start - Taster druecken/loslassen.
@@ -62,6 +64,8 @@ def main() -> int:
     ap.add_argument("--setup", action="append", default=[], help="Monitorbefehl vor dem Start")
     ap.add_argument("--at", action="append", default=[], help="SEKUNDEN:Monitorbefehl waehrend des Laufs")
     ap.add_argument("--bootloader", type=Path, help="ELF des CAN-Bootloaders: er startet vor der Firmware")
+    ap.add_argument("--platform", choices=["sensactup02", "sensacths08"], default="sensactup02",
+                    help="Board (sensacths08: build/l3tech/sensact_f407.elf, ohne --bootloader)")
     ap.add_argument("--renode", type=Path, default=Path("C:/opt/renode/renode.exe"))
     ap.add_argument("--renode-log", type=Path, help="Ausgabe von Renode (Log, Fehler) in diese Datei")
     args = ap.parse_args()
@@ -71,7 +75,7 @@ def main() -> int:
     commands = "; ".join([
         f"$bin=@{args.elf.resolve().as_posix()}",
         *([f"$boot=@{args.bootloader.resolve().as_posix()}"] if args.bootloader else []),
-        f"include @{(HERE / ('sensactup02_boot.resc' if args.bootloader else 'sensactup02.resc')).as_posix()}",
+        f"include @{(HERE / (args.platform + ('_boot.resc' if args.bootloader else '.resc'))).as_posix()}",
         f'emulation CreateServerSocketTerminal {port} "console" false',
         "connector Connect sysbus.usart1 console",
         *args.setup,

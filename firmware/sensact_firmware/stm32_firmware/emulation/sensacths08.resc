@@ -1,0 +1,25 @@
+:name: sensactHS08
+:description: Sensact-Station (SNSCT_L3_TECH_HS_1) auf dem STM32F407, Konsole USART1. $bin = ELF.
+
+$name?="sensacths08"
+$bin?=@build/l3tech/sensact_f407.elf
+
+using sysbus
+include $ORIGIN/../../../../../rtoos/emulation/renode/STM32F4_FLASH.cs
+include $ORIGIN/PCA9555.cs
+include $ORIGIN/PCA9685.cs
+include $ORIGIN/CanInjector.cs
+mach create $name
+machine LoadPlatformDescription $ORIGIN/sensacths08.repl
+machine LoadPlatformDescriptionFromString "canInjector: CAN.CanInjector @ sysbus <0x50000000, +0x10>"
+emulation CreateCANHub "canHub"
+connector Connect sysbus.can1 canHub
+connector Connect sysbus.canInjector canHub
+
+# die Firmware liegt hinter dem CAN-Bootloader ab 0x08004000; ohne ihn direkt starten
+macro reset
+"""
+    sysbus LoadELF $bin
+    cpu VectorTableOffset 0x08004000
+"""
+runMacro $reset

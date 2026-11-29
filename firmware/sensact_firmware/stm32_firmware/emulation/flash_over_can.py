@@ -45,6 +45,7 @@ def main() -> int:
     ap.add_argument("--sender", type=Path, required=True, help="host_test-Programm sender_pipe")
     ap.add_argument("--station", type=int)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--platform", choices=["sensactup02", "sensacths08"], default="sensactup02")
     ap.add_argument("--seconds", type=float, default=300.0)
     ap.add_argument("--renode", type=Path, default=Path("C:/opt/renode/renode.exe"))
     ap.add_argument("--renode-log", type=Path)
@@ -57,7 +58,7 @@ def main() -> int:
     commands = "; ".join([
         f"$bin=@{args.elf.resolve().as_posix()}",
         f"$boot=@{args.bootloader.resolve().as_posix()}",
-        f"include @{(HERE / 'sensactup02_boot.resc').as_posix()}",
+        f"include @{(HERE / (args.platform + '_boot.resc')).as_posix()}",
         f'emulation CreateServerSocketTerminal {port} "console" false',
         "connector Connect sysbus.usart1 console",
         "sysbus.gpioPortA OnGPIO 2 true",

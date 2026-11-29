@@ -17,6 +17,18 @@ namespace f1 = rtos::port::stm32f1;
 template <class Watchdog>
 class F1Flash {
 public:
+    static constexpr const sensact::boot::Layout& layout = sensact::boot::layout_sensactup02;
+    static constexpr std::uint32_t program_unit = 2;  // Halbwoerter
+
+    /// Ab app_base die Seiten fuer `size` Byte loeschen; units: wie viele.
+    bool erase(std::uint32_t size, std::uint32_t& units) noexcept {
+        units = (size + sensact::boot::page_size - 1) / sensact::boot::page_size;
+        for (std::uint32_t p = 0; p < units; ++p) {
+            if (!erase_page(sensact::boot::app_base + p * sensact::boot::page_size)) return false;
+        }
+        return true;
+    }
+
     /// Eine 1-KB-Seite der Firmware loeschen (20..40 ms) und pruefen.
     bool erase_page(std::uint32_t address) noexcept {
         if (address < sensact::boot::app_base || address >= sensact::boot::flash_base + sensact::boot::flash_size) {

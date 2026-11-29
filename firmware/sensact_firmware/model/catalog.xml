@@ -82,12 +82,13 @@
 
   <!-- ============================================================ STM32-Altknoten -->
 
-  <board type="SensactHs08" mcu="STM32F407VE" firmware="stm32-legacy" ramKiB="192">
-    <description>Hutschienen-Knoten der Altfirmware</description>
-    <bus index="0" name="INTERNAL" kind="legacy" />
-    <bus index="1" name="BB" kind="legacy" />
-    <bus index="2" name="RB" kind="legacy" />
-    <bus index="3" name="BUS2" kind="legacy" />
+  <board type="SensactHs08" mcu="STM32F407VE" firmware="stm32f407" ramKiB="192">
+    <description>Hutschienen-Knoten sensactHS08 (STM32F407VET6); Pins: firmware/sensact_firmware/stm32_firmware/src/board/sensacths08.hpp.
+      BB = I2C3 (PA8/PC9) mit den PCA9555 der Taster, RB = I2C1 (PB8/PB9) mit den PCA9685 der Dimmer und Relais.
+      Das Ethernet (LAN8720) nutzt die Firmware nicht.</description>
+    <bus index="0" name="INTERNAL" kind="gpio" />
+    <bus index="1" name="BB" kind="i2c" />
+    <bus index="2" name="RB" kind="i2c" />
     <feature kind="can" />
     <feature kind="ethernet" />
   </board>
