@@ -40,7 +40,7 @@ namespace sensact::apps
 		ctx->Reboot(false);
 	}
 
-	// START_IAP: Neustart in den Bootloader (Firmware-Update ueber CAN, s. sensact_firmware_f103/boot)
+	// START_IAP: Neustart in den Bootloader (Firmware-Update ueber CAN, s. stm32_firmware/boot)
 	void cSensactNode::OnSTART_IAPCommand(iSensactContext *ctx)
 	{
 		RTOS_LOG_INFO("%s: START_IAP - restarting into the bootloader", N());

@@ -194,15 +194,15 @@ internal static class Program
 		return Klli.Sensact.Model.Xml.Catalog.Load(catalogPath);
 	}
 
-	// STM32F103-Stationen (Katalog-Firmware "stm32f103", firmware/sensact_firmware_f103 auf rtoos):
+	// CAN-Bus-Stationen auf rtoos (firmware/sensact_firmware/stm32_firmware; Katalog-Firmware "stm32f103"):
 	// dieselben Apps wie die ESP32-Basis, die Stationskonfiguration aber einkompiliert (kein Upload,
 	// nur CAN). Erzeugt die modellunabhaengigen .inc-Dateien und den BestBinaryBuffers-Decoder (wie
 	// fuer die ESP32-Firmware, nach generated/) und die Stationskonfiguration nach
-	// ../sensact_firmware_f103/generated/<NODE_ID>/station_config.bin. Danach:
-	//   cmake --preset lvng && cmake --build --preset lvng     (in firmware/sensact_firmware_f103)
-	// Beispiel: GenerateStm32F103Files --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
+	// stm32_firmware/generated/<NODE_ID>/station_config.bin. Danach:
+	//   cmake --preset lvng && cmake --build --preset lvng     (in firmware/sensact_firmware/stm32_firmware)
+	// Beispiel: GenerateCanStationFiles --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
 	[BuildStep]
-	public static void GenerateStm32F103Files(IBuildContextEsp32 ctx)
+	public static void GenerateCanStationFiles(IBuildContextEsp32 ctx)
 	{
 		var modelName = Cli.GetRequiredArgValue(ctx.Args, "--model");
 		var nodeId = Cli.GetRequiredArgValue(ctx.Args, "--nodeId");
@@ -221,11 +221,11 @@ internal static class Program
 		var idMap = BestBinaryBuffers.IdMap.Load(Path.Combine(ctx.BestBinaryBuffersSchemaDir, "ids.txt"));
 		var config = StationConfigWriter.Encode(StationConfigWriter.ParseSchema(schemaDirs, idMap), mc.Model, ids, catalog, nodeId);
 		var firmwareRoot = Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!;
-		var outDir = Path.GetFullPath(Path.Combine(firmwareRoot, "..", "sensact_firmware_f103", "generated", nodeId));
+		var outDir = Path.GetFullPath(Path.Combine(firmwareRoot, "stm32_firmware", "generated", nodeId));
 		Directory.CreateDirectory(outDir);
 		File.WriteAllBytes(Path.Combine(outDir, "station_config.bin"), config);
 		// Nummer der Station (= der Knoten-App): kommt in den Image-Kopf, der Bootloader meldet sich
-		// darunter am CAN-Bus (sensact_firmware_f103/boot/boot_protocol.hpp)
+		// darunter am CAN-Bus (stm32_firmware/boot/boot_protocol.hpp)
 		File.WriteAllText(Path.Combine(outDir, "station_number.txt"), station.NodeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		Console.WriteLine($"Stationskonfiguration {nodeId} (Station {station.NodeId}, {config.Length} Byte) -> {outDir}");
 	}

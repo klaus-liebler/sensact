@@ -44,7 +44,7 @@ XSD, Anlegen, Umbenennen mit Verweisen, Löschen mit Reservierung, unveränderte
 
 - **rtoos** prüft seine Treiber (auch den F103-Port: GPIO, I2C mit Errata-Recovery, bxCAN, Timer, DMA,
   WS2812) mit Selbsttests in **Renode** und **QEMU**, dazu Host-Tests der Compile-Zeit-Konfiguration.
-- **F103-Firmware:** Renode mit einem Modell der sensactUp-Platine (`firmware/sensact_firmware_f103/emulation`):
+- **F103-Firmware:** Renode mit einem Modell der sensactUp-Platine (`firmware/sensact_firmware/stm32_firmware/emulation`):
   zwei PCA9685, ein CAN-Hub mit einem zweiten, scriptbaren Teilnehmer, WS2812 über Timer und DMA.
   Ein Lauf lädt die Stationskonfiguration, drückt Taster, schickt CAN-Kommandos und liest PWM-Register und
   LED-Farben aus – z. B. „IDENTIFY → alle LEDs blau“, „Türklingel-Kommando → Ecken blinken weiß“.

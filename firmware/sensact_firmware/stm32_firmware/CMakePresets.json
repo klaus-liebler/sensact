@@ -6,7 +6,7 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "toolchainFile": "${sourceDir}/../../../rtoos/cmake/arm-none-eabi.cmake",
+      "toolchainFile": "${sourceDir}/../../../../rtoos/cmake/arm-none-eabi.cmake",
       "cacheVariables": {
         "RTOS_GCC_ROOT": "C:/opt/msys64/ucrt64",
         "RTOS_CHIP": "stm32f103",
@@ -28,10 +28,17 @@
       "displayName": "SNSCT_L1_KTCH_UP (Kueche, sensactUp rev 0.2)",
       "inherits": "base",
       "cacheVariables": { "SENSACT_NODE": "SNSCT_L1_KTCH_UP" }
+    },
+    {
+      "name": "l3work",
+      "displayName": "SNSCT_L3_WORK_HS (Arbeitszimmer L3 / Bad L2, sensactUp rev 0.2)",
+      "inherits": "base",
+      "cacheVariables": { "SENSACT_NODE": "SNSCT_L3_WORK_HS" }
     }
   ],
   "buildPresets": [
     { "name": "lvng", "configurePreset": "lvng" },
-    { "name": "ktch", "configurePreset": "ktch" }
+    { "name": "ktch", "configurePreset": "ktch" },
+    { "name": "l3work", "configurePreset": "l3work" }
   ]
 }

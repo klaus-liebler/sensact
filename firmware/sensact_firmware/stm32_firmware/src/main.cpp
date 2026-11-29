@@ -57,7 +57,7 @@ using firmware::Kernel;
 using board::Can;
 using rtos::port::stm32::CanFrame;
 
-// ---- Stationskonfiguration (vom Builder: GenerateStm32F103Files), einkompiliert ------------------
+// ---- Stationskonfiguration (vom Builder: GenerateCanStationFiles), einkompiliert ------------------
 alignas(4) constexpr unsigned char station_config[] = {
 #embed "station_config.bin"
 };

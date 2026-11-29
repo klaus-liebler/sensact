@@ -1,6 +1,6 @@
 # Sensact-Station auf dem STM32F103 (sensactUp Rev 0.2: SNSCT_L1_LVNG_UP, SNSCT_L1_KTCH_UP) mit rtoos.
 #
-#   dotnet run --project ../sensact_firmware/builder -- GenerateStm32F103Files --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
+#   dotnet run --project ../builder -- GenerateCanStationFiles --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
 #   cmake --preset lvng && cmake --build --preset lvng        -> build/lvng/sensact_f103.elf/.bin
 #
 # Die Apps sind die der ESP32-Basis (espidf-components/sensact-applicationmodel); die Station
@@ -12,20 +12,20 @@
 cmake_minimum_required(VERSION 3.28)
 
 set(SENSACT_NODE "" CACHE STRING "Station (Hausmodell), z. B. SNSCT_L1_LVNG_UP - setzt das Preset")
-get_filename_component(_repos "${CMAKE_SOURCE_DIR}/../../.." ABSOLUTE)
+get_filename_component(_repos "${CMAKE_SOURCE_DIR}/../../../.." ABSOLUTE)
 set(RTOOS_DIR "${_repos}/rtoos" CACHE PATH "Checkout von klaus-liebler/rtoos")
 set(ESPIDF_COMPONENTS_DIR "${_repos}/espidf-components" CACHE PATH "Checkout von klaus-liebler/espidf-components")
-set(SENSACT_GENERATED_DIR "${CMAKE_SOURCE_DIR}/../sensact_firmware/generated" CACHE PATH
+set(SENSACT_GENERATED_DIR "${CMAKE_SOURCE_DIR}/../generated" CACHE PATH
     "Vom Builder erzeugte modellunabhaengige Dateien (common/*.inc, wsprotocol_cpp/ws_protocol.hh)")
 
-project(sensact_firmware_f103 LANGUAGES C CXX)
+project(sensact_stm32_firmware LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-get_filename_component(SENSACT_REPO_DIR "${CMAKE_SOURCE_DIR}/../.." ABSOLUTE)
+get_filename_component(SENSACT_REPO_DIR "${CMAKE_SOURCE_DIR}/../../.." ABSOLUTE)
 set(APPMODEL_DIR "${SENSACT_REPO_DIR}/espidf-components/sensact-applicationmodel")
 set(STATION_CONFIG "${CMAKE_SOURCE_DIR}/generated/${SENSACT_NODE}/station_config.bin")
 set(STATION_NUMBER_FILE "${CMAKE_SOURCE_DIR}/generated/${SENSACT_NODE}/station_number.txt")
@@ -38,7 +38,7 @@ foreach(_f "${RTOOS_DIR}/CMakeLists.txt" "${ESPIDF_COMPONENTS_DIR}/common/includ
            "${SENSACT_GENERATED_DIR}/wsprotocol_cpp/ws_protocol.hh" "${STATION_CONFIG}" "${STATION_NUMBER_FILE}")
     if(NOT EXISTS "${_f}")
         message(FATAL_ERROR "${_f} fehlt. rtoos/espidf-components neben sensact auschecken bzw. zuerst den Builder "
-                            "laufen lassen: GenerateStm32F103Files --model <Haus> --nodeId ${SENSACT_NODE}")
+                            "laufen lassen: GenerateCanStationFiles --model <Haus> --nodeId ${SENSACT_NODE}")
     endif()
 endforeach()
 

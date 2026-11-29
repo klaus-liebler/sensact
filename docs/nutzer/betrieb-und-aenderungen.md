@@ -85,15 +85,15 @@ Diese Stationen haben kein Netzwerk; ihre Konfiguration steckt in der Firmware.
 
 ```
 cd firmware/sensact_firmware
-dotnet run --project builder -- GenerateStm32F103Files --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
-cd ../sensact_firmware_f103
+dotnet run --project builder -- GenerateCanStationFiles --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
+cd stm32_firmware
 cmake --preset lvng
 cmake --build --preset lvng
 ```
 
 (Küche: `--nodeId SNSCT_L1_KTCH_UP`, Preset `ktch`.) Dann mit ST-Link über den SWD-Stecker flashen,
 beim ersten Mal im Reset-Modus (Taster SW2 halten) – Befehle in
-[sensact_firmware_f103/README.md](../../firmware/sensact_firmware_f103/README.md#flashen).
+[stm32_firmware/README.md](../../firmware/sensact_firmware/stm32_firmware/README.md#flashen).
 Nach dem Start blinkt die Status-LED kurz einmal je Sekunde; 5 Hz heißt „keine gültige Konfiguration“.
 
 ## Firmware einer ESP32-Station aktualisieren

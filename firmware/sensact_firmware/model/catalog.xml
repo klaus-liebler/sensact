@@ -5,7 +5,7 @@
   benannte Pins aus der jeweiligen main/hal/hal_sensact*.hh (Get/SetU16Output).
   STM32-Altboards: Busse wie die Konstanten INTERNAL/BUS0(BB)/BUS1(RB)/BUS2 der Altfirmware;
   die Bedeutung der lokalen Indizes legt die Altfirmware fest.
-  STM32F103 (firmware/sensact_firmware_f103): Pins aus der Leiterplatte, lokaler Index wie in der
+  STM32F103 (firmware/sensact_firmware/stm32_firmware): Pins aus der Leiterplatte, lokaler Index wie in der
   Altfirmware 16 x Port + Pin (A = 0, B = 1, C = 2) - die Nummern im Hausmodell bleiben gueltig.
 -->
 <catalog schemaVersion="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schema/sensact-catalog.xsd">
@@ -93,7 +93,7 @@
   </board>
 
   <board type="SensactUp02" mcu="STM32F103" firmware="stm32f103" ramKiB="20">
-    <description>Unterputz-Knoten sensactUp Rev 0.2 (2015, STM32F103CBT6); Pins: firmware/sensact_firmware_f103/src/board/sensactup02.hpp</description>
+    <description>Unterputz-Knoten sensactUp Rev 0.2 (2015, STM32F103CBT6); Pins: firmware/sensact_firmware/stm32_firmware/src/board/sensactup02.hpp</description>
     <bus index="0" name="INTERNAL" kind="gpio">
       <pin name="IO1" index="16" direction="input" description="PB0, Stecker O1 Pin 9 (aktiv low)" />
       <pin name="IO2" index="17" direction="input" description="PB1, O1.10" />

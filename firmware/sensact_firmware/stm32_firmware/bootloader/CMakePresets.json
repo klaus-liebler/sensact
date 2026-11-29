@@ -6,7 +6,7 @@
       "displayName": "CAN-Bootloader sensactUp rev 0.2 (STM32F103CB)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/../build/bootloader",
-      "toolchainFile": "${sourceDir}/../../../../rtoos/cmake/arm-none-eabi.cmake",
+      "toolchainFile": "${sourceDir}/../../../../../rtoos/cmake/arm-none-eabi.cmake",
       "cacheVariables": {
         "RTOS_GCC_ROOT": "C:/opt/msys64/ucrt64",
         "RTOS_CHIP": "stm32f103",

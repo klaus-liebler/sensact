@@ -14,7 +14,7 @@ unter `builder/Models/`, in der Git-Historie bis `3f54589`). Konzept:
 
 ## Bearbeiten
 
-Im Editor (`dotnet run --project editor`, s. [editor/README.md](../editor/README.md)) oder von Hand.
+Im Editor (`dotnet run --project editor` im Repo-Wurzelverzeichnis, s. [editor/README.md](../../../editor/README.md)) oder von Hand.
 VS Code mit der Erweiterung "XML" (Red Hat) liest die
 XSDs über `xsi:noNamespaceSchemaLocation`, zeigt Fehler sofort an und schlägt Elemente und
 Attribute vor.

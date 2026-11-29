@@ -18,7 +18,7 @@ wer das System noch nicht kennt.
 - `web/` – Weboberfläche (Vite), `testserver/` – Station-Simulation für die Oberfläche
 
 Die Apps selbst liegen in `../../espidf-components/sensact-applicationmodel`, die Firmware der
-STM32F103-Stationen in [`../sensact_firmware_f103`](../sensact_firmware_f103/README.md).
+STM32F103-Stationen in [`stm32_firmware`](stm32_firmware/README.md).
 
 Erstes Flashen per USB: `dotnet run --project builder -- Pipeline --model <Name>`; danach nach
 Modelländerungen nur `BuildPackage --model <Name>` und das Paket über die Weboberfläche hochladen. Vorher
@@ -35,7 +35,7 @@ die einmaligen Vorbereitungen in [docs/build-process.md](docs/build-process.md) 
 - [Host-Unit-Tests der Apps](../../espidf-components/sensact-applicationmodel/host_test/README.md)
   – GoogleTest auf dem PC, kein Board nötig
 - [model/README.md](model/README.md) – XML-Hausmodell: bearbeiten, Regeln, neuer App-Typ
-- [editor/README.md](editor/README.md) – Editor für das Hausmodell
+- [../../editor/README.md](../../editor/README.md) – Editor für das Hausmodell (im Repo-Wurzelverzeichnis, nicht Teil der Firmware)
 - [docs/concept-modular-firmware.md](docs/concept-modular-firmware.md) – Entscheidungsprotokoll zur
   datengetriebenen Basis (Varianten, Begründungen, Etappen, F103-Konfiguration über CAN)
 - [docs/known-issues.md](docs/known-issues.md) – offene Punkte, Entscheidungsfragen und Erledigtes

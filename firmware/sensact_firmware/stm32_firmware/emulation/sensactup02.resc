@@ -5,8 +5,8 @@ $name?="sensactup02"
 $bin?=@build/lvng/sensact_f103.elf
 
 using sysbus
-include $ORIGIN/../../../../rtoos/emulation/renode/STM32H5_TIM.cs
-include $ORIGIN/../../../../rtoos/emulation/renode/STM32F1_DMA.cs
+include $ORIGIN/../../../../../rtoos/emulation/renode/STM32H5_TIM.cs
+include $ORIGIN/../../../../../rtoos/emulation/renode/STM32F1_DMA.cs
 include $ORIGIN/PCA9685.cs
 include $ORIGIN/CanInjector.cs
 mach create $name

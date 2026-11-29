@@ -94,7 +94,7 @@ Zusammengesetzte Phasen für die üblichen Aufgaben:
 | Hausmodell geändert | `BuildPackage --model <Haus>` (aktives Board) oder `BuildPackageFor --nodeId <Station> --model <Haus>`, im Editor „Stationspaket bauen“ | `deploy/<NODE_ID>/<NODE_ID>.pkg` |
 | Basis-Firmware geändert | `BuildForOta --model <Haus>` | Firmware **und** Paket in `deploy/<NODE_ID>/` |
 | Build ohne Gerät | `PipelineOffline --nodeId <Station> --model <Haus>` | wie Pipeline, ohne Flashen, mit Test-Zertifikat |
-| F103-Station | `GenerateStm32F103Files --model <Haus> --nodeId <Station>`, danach CMake | `sensact_f103.bin` (Paket aus Firmware und Konfiguration, über CAN flashen) |
+| F103-Station | `GenerateCanStationFiles --model <Haus> --nodeId <Station>`, danach CMake | `sensact_f103.bin` (Paket aus Firmware und Konfiguration, über CAN flashen) |
 
 Jeder Build läuft zuerst durch die Host-Tests der Apps; ein roter Test bricht ab.
 
@@ -129,7 +129,7 @@ wartet auf das passende Paket – sie wird nicht mit unpassender Konfiguration b
 
 Bei den F103-Stationen gibt es **ein** Paket: das Firmware-Image mit einkompilierter
 Stationskonfiguration (`sensact_f103.bin`). Ein getrenntes Übertragen nur des Hausmodells gibt es nicht –
-jede Modelländerung heißt: `GenerateStm32F103Files`, neu bauen, das Paket über den CAN-Bus flashen.
+jede Modelländerung heißt: `GenerateCanStationFiles`, neu bauen, das Paket über den CAN-Bus flashen.
 
 - **Bootloader** in den ersten 16 KB des Flashs, einmalig per SWD geschrieben. Die Firmware liegt ab
   0x0800'4000, mit einem Image-Kopf (Station, Länge, CRC32), den der Build versiegelt.
@@ -176,5 +176,5 @@ Bedienung, zwei Wege mit demselben Ablauf:
 - **PC mit USB-CAN-Adapter:**
   `python -I tools/sensact_f103_flash.py flash build/lvng/sensact_f103.bin --interface gs_usb`.
 
-Protokoll und Einzelheiten: [sensact_firmware_f103/README.md](../../firmware/sensact_firmware_f103/README.md#flashen)
-und [boot_protocol.hpp](../../firmware/sensact_firmware_f103/boot/boot_protocol.hpp).
+Protokoll und Einzelheiten: [stm32_firmware/README.md](../../firmware/sensact_firmware/stm32_firmware/README.md#flashen)
+und [boot_protocol.hpp](../../firmware/sensact_firmware/stm32_firmware/boot/boot_protocol.hpp).

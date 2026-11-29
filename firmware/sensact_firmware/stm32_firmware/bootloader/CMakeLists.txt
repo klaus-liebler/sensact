@@ -7,7 +7,7 @@
 # Chip-Bibliothek, und Bootloader und Firmware brauchen verschiedene.
 cmake_minimum_required(VERSION 3.28)
 
-get_filename_component(_repos "${CMAKE_SOURCE_DIR}/../../../.." ABSOLUTE)
+get_filename_component(_repos "${CMAKE_SOURCE_DIR}/../../../../.." ABSOLUTE)
 set(RTOOS_DIR "${_repos}/rtoos" CACHE PATH "Checkout von klaus-liebler/rtoos")
 if(NOT EXISTS "${RTOOS_DIR}/CMakeLists.txt")
     message(FATAL_ERROR "${RTOOS_DIR}/CMakeLists.txt fehlt: rtoos neben sensact auschecken")

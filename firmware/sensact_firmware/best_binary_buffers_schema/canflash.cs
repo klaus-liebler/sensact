@@ -1,6 +1,6 @@
 // ws-protocol-Schema fuer den 'canflash'-Namespace: eine ESP32-Station flasht als Gateway ueber den
 // CAN-Bus die Firmware einer sensactUp-Station (STM32F103), s. main/node_canflasher.hh und
-// ../sensact_firmware_f103/boot/boot_sender.hpp. Das Paket (build/<preset>/sensact_f103.bin) laedt die
+// stm32_firmware/boot/boot_sender.hpp. Das Paket (build/<preset>/sensact_f103.bin) laedt die
 // Web-UI vorher ueber POST /files/... ins LittleFS; RequestFlash nennt die Datei.
 using BestBinaryBuffers;
 

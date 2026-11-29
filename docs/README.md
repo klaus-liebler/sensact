@@ -30,8 +30,8 @@ Konfigurationen und Weboberflächen der Stationen.
 ## Weitere Quellen
 
 - [Referenz aller Apps: Kommandos und Statusbelegung](../espidf-components/sensact-applicationmodel/README.md) – verbindlich
-- [Hausmodell bearbeiten](../firmware/sensact_firmware/model/README.md), [Editor](../firmware/sensact_firmware/editor/README.md)
-- [F103-Firmware (sensactUp)](../firmware/sensact_firmware_f103/README.md)
+- [Hausmodell bearbeiten](../firmware/sensact_firmware/model/README.md), [Editor](../editor/README.md)
+- [F103-Firmware (sensactUp)](../firmware/sensact_firmware/stm32_firmware/README.md)
 - [Offene Punkte und Entscheidungen](../firmware/sensact_firmware/docs/known-issues.md) – lebende Liste
 - [Entwurfsentscheidungen zur datengetriebenen Firmware](../firmware/sensact_firmware/docs/concept-modular-firmware.md) – Entscheidungsprotokoll mit Varianten und Begründungen
 

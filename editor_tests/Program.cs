@@ -9,6 +9,8 @@ static string? FindModelDir(string start)
 	for (var d = new DirectoryInfo(start); d != null; d = d.Parent)
 	{
 		if (File.Exists(Path.Combine(d.FullName, "model", "catalog.xml"))) return Path.Combine(d.FullName, "model");
+		var inFirmware = Path.Combine(d.FullName, "firmware", "sensact_firmware", "model");  // vom Repo-Wurzelverzeichnis aus
+		if (File.Exists(Path.Combine(inFirmware, "catalog.xml"))) return inFirmware;
 	}
 	return null;
 }

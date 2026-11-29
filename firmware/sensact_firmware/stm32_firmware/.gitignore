@@ -1,0 +1,5 @@
+build/
+generated/
+# Sicherungen ausgelesener Altfirmware (per SWD), nicht versionieren
+altfirmware/
+__pycache__/

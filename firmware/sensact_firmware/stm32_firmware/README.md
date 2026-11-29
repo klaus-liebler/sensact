@@ -1,4 +1,4 @@
-# sensact_firmware_f103 – Sensact-Station auf dem STM32F103 (rtoos)
+# stm32_firmware – Sensact-Station auf dem STM32F103 (rtoos)
 
 Neue Firmware für die Unterputz-Knoten **sensactUp Rev 0.2** (STM32F103CBT6, 128 KB Flash, 20 KB RAM,
 nur CAN): `SNSCT_L1_LVNG_UP` (Wohnzimmer) und `SNSCT_L1_KTCH_UP` (Küche). Sie ersetzt die
@@ -22,8 +22,8 @@ Voraussetzungen: GCC 16 (MSYS2 ucrt64), CMake, Ninja, .NET (Builder); `rtoos` un
 
 ```
 cd firmware/sensact_firmware
-dotnet run --project builder -- GenerateStm32F103Files --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
-cd ../sensact_firmware_f103
+dotnet run --project builder -- GenerateCanStationFiles --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
+cd stm32_firmware
 cmake --preset lvng && cmake --build --preset lvng          # -> build/lvng/sensact_f103.elf / .bin
 ```
 

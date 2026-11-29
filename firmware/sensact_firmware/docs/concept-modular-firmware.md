@@ -335,7 +335,7 @@ von Hand gepflegt wird.
   Firmwares. Später (mit der Modularisierung) direkt hochladen, mit Versionsvergleich gegen
   das Gerät.
 
-**Stand 2026-11-17:** erste Version in [`editor/`](../editor/README.md) (Apps ansehen, bearbeiten,
+**Stand 2026-11-17:** erste Version in [`editor/`](../../../editor/README.md) (Apps ansehen, bearbeiten,
 hinzufügen, löschen; Formulare aus dem XSD; Prüfung wie im Builder; byte-genaues Speichern).
 
 ### Technik: ASP.NET Core mit Blazor (entschieden)
@@ -442,9 +442,9 @@ Entschieden (2026-11-17): **L1**; L3 bleibt langfristige Option, wenn die doppel
 auseinanderläuft.
 
 **Stand 2026-11-24:** für die F103-Stationen (`SensactUp02`: LVNG, KTCH) umgesetzt als **L3 mit
-einkompilierter Konfiguration**: neue Firmware [`firmware/sensact_firmware_f103`](../../sensact_firmware_f103/README.md)
+einkompilierter Konfiguration**: neue Firmware [`firmware/sensact_firmware/stm32_firmware`](../stm32_firmware/README.md)
 auf rtoos mit den Apps der ESP32-Basis; die Stationskonfiguration (BestBinaryBuffers, wie im
-Stationspaket) erzeugt der Builder (`GenerateStm32F103Files`) und wird einkompiliert - ein Upload
+Stationspaket) erzeugt der Builder (`GenerateCanStationFiles`) und wird einkompiliert - ein Upload
 fehlt mangels Netz. Katalog-Firmware-Familie `stm32f103`. Der F407 (`SensactHs08`) bleibt bei L1. In allen Varianten gilt: Altknoten und neue Knoten sprechen über CAN
 dieselben App-IDs und Kommandos; der Editor prüft, dass eine Station nur App-Typen und
 Kommandos verwendet, die ihre Firmware-Familie kennt.
@@ -458,7 +458,7 @@ Stationskonfiguration, das ein Bootloader über CAN entgegennimmt. Gründe: ein 
 Slot-Verwaltung und kein Sicherheitsmodus in der Firmware, und ein Update der Firmware über CAN war
 ohnehin der nächste Schritt (Punkt 7 des alten Konzepts).
 
-Umgesetzt in `firmware/sensact_firmware_f103` (Einzelheiten dort im README und in
+Umgesetzt in `firmware/sensact_firmware/stm32_firmware` (Einzelheiten dort im README und in
 `boot/boot_protocol.hpp`):
 
 1. **Bootloader** (`bootloader/`, rtoos-Treiber ohne Kernel, ~5,5 KB) in den ersten 16 KB, einmalig per
@@ -476,7 +476,7 @@ Umgesetzt in `firmware/sensact_firmware_f103` (Einzelheiten dort im README und i
 4. **Sender:** `tools/sensact_f103_flash.py` (python-can, USB-CAN-Adapter) und jede ESP32-Station als
    **Gateway** (umgesetzt 2026-11-28): Weboberfläche „CAN-Bus-Stationen flashen“ (ws-Namespace `canflash`), Paket per `POST /files`
    ins LittleFS, Start und Fortschritt über den ws-Namespace `canflash`. Ablauf als hardwarefreier
-   Sende-Automat `sensact_firmware_f103/boot/boot_sender.hpp` (Host-Tests gegen den echten
+   Sende-Automat `stm32_firmware/boot/boot_sender.hpp` (Host-Tests gegen den echten
    Empfangsautomaten), auf dem ESP32 eingebunden von `main/node_canflasher.hh`.
 5. Stationen mit altem CAN-ID-Schema werten den Nachrichtentyp jetzt aus
    (`cCANMessageBuilderParserOld::ParseCanMessageType`): Bootloader-Frames sind kein Kommando an eine App.

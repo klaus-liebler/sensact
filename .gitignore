@@ -33,3 +33,8 @@ pcb/sensactHsRelay/.history/
 # Python-Bytecode (python -I schreibt ihn trotzdem)
 __pycache__/
 *.pyc
+# Editor (Hausmodell) und sein Selbsttest
+/editor/bin/
+/editor/obj/
+/editor_tests/bin/
+/editor_tests/obj/

@@ -4,7 +4,7 @@
 // Stationskonfiguration in einem) laedt die Web-UI ueber POST /files/spiffs/<name> ins LittleFS;
 // RequestFlash (ws-Namespace canflash, best_binary_buffers_schema/canflash.cs) nennt die Datei.
 //
-// Der Ablauf selbst ist der hardwarefreie Sende-Automat ../sensact_firmware_f103/boot/boot_sender.hpp
+// Der Ablauf selbst ist der hardwarefreie Sende-Automat stm32_firmware/boot/boot_sender.hpp
 // (Host-Tests dort, gleiches Verhalten wie tools/sensact_f103_flash.py): OfferMessage() reicht ihm die
 // Antworten des Bootloaders (NodeCommandAcknowledge, 0x03), Loop() ruft poll() im Nodemaster-Takt
 // (20 ms). Gesendet wird direkt ueber die HAL, ohne lokale Verteilung an die anderen Hosts.

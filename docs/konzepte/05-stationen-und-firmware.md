@@ -80,7 +80,7 @@ fest im Firmware-Image, und ein neues Paket wird erst nach vollständiger Prüfu
 ## STM32F103-Stationen (sensactUp) auf rtoos
 
 Die Unterputz-Stationen im Wohnzimmer und in der Küche sind sensactUp-Platinen von 2015 mit sehr wenig
-Speicher und ohne Netzwerk. Ihre Firmware (`firmware/sensact_firmware_f103`) läuft auf
+Speicher und ohne Netzwerk. Ihre Firmware (`firmware/sensact_firmware/stm32_firmware`) läuft auf
 [rtoos](https://github.com/klaus-liebler/rtoos), einem C++26-Echtzeitbetriebssystem, dessen Treiber ihre
 Konfiguration als Template-Argument bekommen und zur Compile-Zeit gegen Referenzhandbuch, Datenblatt und
 Errata geprüft werden – ohne Laufzeitkosten.
@@ -116,7 +116,7 @@ Wichtige Eigenschaften:
 - **Kein Heap im Betrieb:** Apps legen ihre Objekte beim Start in einem festen Bereich an, der danach
   versiegelt wird.
 - **Konfiguration einkompiliert:** dieselbe Stationskonfiguration wie im ESP32-Paket, vom Builder als
-  Datei erzeugt (`GenerateStm32F103Files`). Firmware und Konfiguration sind **ein Paket**.
+  Datei erzeugt (`GenerateCanStationFiles`). Firmware und Konfiguration sind **ein Paket**.
 - **CAN-Bootloader** (erste 16 KB): nach jedem Reset 1 s Fenster für ein Update, nach `START_IAP` an die
   Knoten-App 10 s; das Paket kommt über den CAN-Bus, s.
   [Konfiguration und Auslieferung](06-konfiguration-und-auslieferung.md#stm32f103-firmware-und-modell-als-ein-paket-über-can).
@@ -144,7 +144,7 @@ einem zweiten, scriptbaren Teilnehmer, WS2812 über Timer und DMA). Damit lassen
 CAN-Kommandos und die resultierenden PWM- und LED-Werte ohne Hardware prüfen (s.
 [Qualitätssicherung](08-qualitaetssicherung.md)).
 
-Pinbelegung, Bauen, Flashen: [sensact_firmware_f103/README.md](../../firmware/sensact_firmware_f103/README.md).
+Pinbelegung, Bauen, Flashen: [stm32_firmware/README.md](../../firmware/sensact_firmware/stm32_firmware/README.md).
 
 ## Altfirmware (STM32F407)
 
