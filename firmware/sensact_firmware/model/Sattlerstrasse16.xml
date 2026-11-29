@@ -196,13 +196,13 @@
     <singlePwm id="PWM___LS_STRS_W5" number="336" description="Wand L2-L3" outputs="BB.21" minimalBrightness="0.781" autoOff="PT2M" standbyController="STDBY_L2_CORR_24V" />
     <rgbIndicator id="SIGNL_L1_LVNG_CORNERS" number="363" description="Eck-LEDs (Signal, Orientierungslicht)" leds="1 2 3 4" toggleSignal="1" />
   </station>
-  <station id="SNSCT_L3_WORK_HS" number="7" board="SensactUpHs">
-    <extension name="OUT0" type="PCA9685" bus="SensactBus" address="0x41" />
+  <station id="SNSCT_L3_WORK_HS" number="7" board="SensactUp02">
+    <extension name="PCA0" type="PCA9685" bus="BB" address="0x40" />
     <rotaryEncoder id="ROTAR_L2_BATH_B11" number="199" encoder="ROTENC0" target="PWM___L2_BATH_S" />
     <rotaryEncoder id="ROTAR_L2_BATH_B12" number="200" encoder="ROTENC1" target="RGBW__L2_BATH_W" />
-    <singlePwm id="PWM___L2_BATH_S" number="204" description="Spots" outputs="PWM0 PWM1 PWM2" minimalBrightness="0.781" standbyController="STDBY_L3_ROOF_48V" />
-    <rgbw id="RGBW__L2_BATH_W" number="207" description="Dekolicht" outputR="OUT0.0" outputG="OUT0.1" outputB="OUT0.2" outputW="OUT0.3" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
-    <singlePwm id="PWM___L2_CORR_S" number="246" description="Spots" outputs="PWM3 PWM4 PWM5" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
+    <singlePwm id="PWM___L2_BATH_S" number="204" description="Spots" outputs="BB.0 BB.1 BB.2" minimalBrightness="0.781" standbyController="STDBY_L3_ROOF_48V" />
+    <rgbw id="RGBW__L2_BATH_W" number="207" description="Dekolicht" outputR="BB.6" outputG="BB.7" outputB="BB.8" outputW="BB.9" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
+    <singlePwm id="PWM___L2_CORR_S" number="246" description="Spots" outputs="BB.3 BB.4 BB.5" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
   </station>
   <station id="SNSCT_NODE_SIDEDOOR" number="2" board="SensactUpControl">
     <fingerprint id="FINGR_L1_UTIL_1" number="361" description="Fingerprint Seiteneingang" target1="POWIT_L1_UTIL_DOOR" target2="POWIT_L1_UTIL_DOOR" target3="POWIT_L1_UTIL_DOOR" />
