@@ -1,5 +1,7 @@
 #include "board/sensactup02.hpp"
 
+#include "rotary_detent.hpp"
+
 namespace board {
 
 Console console;
@@ -9,19 +11,17 @@ namespace {
 
 std::array<std::uint16_t, rtos::devices::ws2812_slots(rgb_led_count)> rgb_slots{};
 
-/// Drehgeber: Zaehlerstand seit dem Start in Zaehlschritten (TIMx_CNT zaehlt 16 bit, hier ohne Ueberlauf
-/// fortgefuehrt). Eine Rastung = 2 Zaehlschritte (Encoder-Modus TI1, wie die Altfirmware).
-struct RotaryState {
-    std::uint16_t last_cnt = 0;
-    std::int32_t steps = 0;
-};
-RotaryState rotary[2];
+/// Drehgeber: Rastungen aus dem Zaehler mit Hysterese (rotary_detent.hpp; Quadratur x4, 4 Schritte je
+/// Rastung). Frueher Encoder-Modus TI1 und Zaehler / 2 abgerundet: an langen Leitungen (L3_WORK) kamen
+/// Stoerschritte als Rastung in der falschen Richtung an.
+sensact::stm32::RotaryDetent rotary[2];
 
 template <class Tim>
 void start_encoder() noexcept {
     Tim::init();
-    // wie die Altfirmware: Zaehlen auf TI1, TI1 invertiert (Drehrichtung), Filter 15 (entprellt)
-    Tim::template configure_encoder<f1::EncoderMode::Ti1, 15, true>();
+    // Quadratur auf beiden Spuren (x4): ein Stoerimpuls auf einer Spur zaehlt +1 und gleich wieder -1.
+    // TI1 invertiert (Drehrichtung wie bisher), Filter 15 (staerkstes Eingangsfilter)
+    Tim::template configure_encoder<f1::EncoderMode::Both, 15, true>();
     Tim::start();
 }
 
@@ -49,8 +49,8 @@ bool init() noexcept {
 
     start_encoder<Rotary1>();
     start_encoder<Rotary2>();
-    rotary[0].last_cnt = static_cast<std::uint16_t>(Rotary1::counter());
-    rotary[1].last_cnt = static_cast<std::uint16_t>(Rotary2::counter());
+    rotary[0].reset(static_cast<std::uint16_t>(Rotary1::counter()));
+    rotary[1].reset(static_cast<std::uint16_t>(Rotary2::counter()));
 
     // WS2812: TIM1 laeuft dauernd mit 800 kHz, CCR1 = 0 (Leitung low), DMA erst mit show_rgb()
     LedTimer::init();
@@ -111,11 +111,8 @@ void read_rotary(unsigned encoder, std::uint16_t& detents, bool& pressed) noexce
         pressed = false;
         return;
     }
-    RotaryState& r = rotary[encoder];
     const auto cnt = static_cast<std::uint16_t>(encoder == 0 ? Rotary1::counter() : Rotary2::counter());
-    r.steps += static_cast<std::int16_t>(static_cast<std::uint16_t>(cnt - r.last_cnt));
-    r.last_cnt = cnt;
-    detents = static_cast<std::uint16_t>(r.steps >> 1);
+    detents = static_cast<std::uint16_t>(rotary[encoder].update(cnt));
     pressed = !f1::gpio::read(encoder == 0 ? rot1_push : rot2_push);
 }
 

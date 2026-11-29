@@ -31,6 +31,9 @@
 #include "rgb_leds.hpp"
 #include "rtos/sync/spsc_ring.hpp"
 #include "station_config.hh"
+#ifdef SENSACT_ENCODER_TRACE
+#include "encoder_trace.hpp"
+#endif
 
 
 firmware::Kernel kernel;
@@ -305,6 +308,9 @@ void app_thread(void*) {
         // (dieselben Bedingungen wie die Status-LED, status_code())
         leds.SetFault(configured && t > 3'000 && status_code(t) != 0);
         leds.Update(t);
+#ifdef SENSACT_ENCODER_TRACE
+        sensact::stm32::encoder_trace::dump(t);
+#endif
         if (static_cast<std::int32_t>(t - next_diag) >= 0) {
             next_diag += t - started_at < diag_fast_until_ms ? diag_fast_ms : diag_slow_ms;
             log_diagnostics();
@@ -331,6 +337,11 @@ extern "C" void USB_LP_CAN1_RX0_IRQHandler() noexcept {
 
 extern "C" void USART1_IRQHandler() noexcept { board::console.on_irq(); }
 
+#ifdef SENSACT_ENCODER_TRACE
+extern "C" void EXTI0_IRQHandler() noexcept { sensact::stm32::encoder_trace::on_edge(0, kernel.now()); }
+extern "C" void EXTI1_IRQHandler() noexcept { sensact::stm32::encoder_trace::on_edge(1, kernel.now()); }
+#endif
+
 int main() {
     const std::uint32_t reset_flags = board::f1::rcc::take_reset_flags();
     const bool hse = board::init();
@@ -350,6 +361,9 @@ int main() {
     } else if (hse) {
         RTOS_LOG_ERROR("CAN controller did not start");
     }
+#ifdef SENSACT_ENCODER_TRACE
+    sensact::stm32::encoder_trace::start();
+#endif
     rtos::port::cortex_m::nvic::ipr(board::Console::irq) = firmware::Port::priority(7);
     rtos::port::cortex_m::nvic::enable(board::Console::irq);
 

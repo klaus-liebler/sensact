@@ -76,6 +76,13 @@ rtos_add_firmware(sensact_f103
         ${ESPIDF_COMPONENTS_DIR}/common/common.cc
     LIBRARIES rtos_stm32f103)
 
+# Diagnose: jede Flanke des Drehgebers E1 auf die Konsole (src/encoder_trace.hpp), nur zum Messen
+option(SENSACT_ENCODER_TRACE "Flanken des Drehgebers E1 protokollieren (Diagnose)" OFF)
+if(SENSACT_ENCODER_TRACE)
+    target_sources(sensact_f103 PRIVATE src/encoder_trace.cpp)
+    target_compile_definitions(sensact_f103 PRIVATE SENSACT_ENCODER_TRACE)
+endif()
+
 target_include_directories(sensact_f103 PRIVATE
     # Ersatz-Header ZUERST: sie verdecken den gleichnamigen ESP-IDF-Header (common-esp32.hh).
     # Das Log ist rtoos selbst (rtos/log/log.hpp, Sink in src/log.cpp).

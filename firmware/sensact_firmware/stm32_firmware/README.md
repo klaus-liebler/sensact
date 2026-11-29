@@ -159,6 +159,19 @@ Fälle zeigt D4 am Knopf als zweimal kurz rot.
 - **Nicht unterstützt:** Ton, Uhrzeit (zeitgesteuerte Apps laufen auf ESP32-Stationen),
   gespeicherte App-Parameter, PCA9555-Eingänge am Bus.
 
+## Diagnose: Drehgeber-Flanken
+
+Mit `SENSACT_ENCODER_TRACE=ON` (nur zum Messen, eigenes Build-Verzeichnis) protokolliert die Firmware jede
+Flanke von Spur A (PA0) und B (PA1) des Drehgebers E1 per EXTI mit Zeitstempel und gibt sie nach einer
+Drehpause aus (`ENC +<µs>:<AB> ...`, [src/encoder_trace.hpp](src/encoder_trace.hpp)):
+
+```
+cmake -S . -B build/l3work_trace --preset l3work -DSENSACT_ENCODER_TRACE=ON
+cmake --build build/l3work_trace          # PATH mit C:/opt/msys64/ucrt64/bin, wie das Preset
+```
+
+Ein gesunder Drehgeber läuft je Rastung `11→10→00→01→11` oder umgekehrt; s. known-issues T20.
+
 ## Emulator
 
 Renode mit der Platine ([emulation/sensactup02.repl](emulation/sensactup02.repl): rtoos-Plattform des
@@ -215,9 +228,10 @@ Pull-ups: Eingänge vor dem Start auf high setzen (`--setup`), sonst gelten alle
 
 ## Offen
 
-- **Am Gerät erproben** (LVNG zuerst): Taster, Drehgeber (Richtung und Rastung: Zähler/2 wie in der
-  Altfirmware), Lampen über den PCA9685, CAN zu den ESP32-Stationen, Verhalten bei abgezogenem und
-  gestörtem I2C-Kabel (Konsole: `recover`, `reinits`).
+- **Am Gerät erproben:** Verhalten bei abgezogenem und gestörtem I2C-Kabel (Konsole: `recover`,
+  `reinits`). Drehgeber seit 2026-11-29 als Quadratur ×4 mit Hysterese (`src/rotary_detent.hpp`,
+  Host-Test `host_test/test_rotary_detent.cpp`): an der langen Leitung von L3_WORK kamen vorher
+  Störschritte als Rastung in der falschen Richtung an (Encoder-Modus TI1, Zähler/2 abgerundet).
 - **Siliziumrevision des Chips:** Revision Z/B (ab 2008) verträgt laut ES096 2.2.9 Code neuerer
   Compiler nicht. Bei einer Platine von 2015 ist das unwahrscheinlich; die Kennung auf dem Gehäuse
   prüfen (Y, X, 1, 2, 3 sind in Ordnung).

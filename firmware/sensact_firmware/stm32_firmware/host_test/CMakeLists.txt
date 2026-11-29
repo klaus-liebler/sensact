@@ -1,4 +1,5 @@
-# Host-Tests des Bootloader-Protokolls (boot/boot_protocol.hpp): Empfangsautomat, Image-Pruefung, CRC.
+# Host-Tests des Bootloader-Protokolls (boot/boot_protocol.hpp): Empfangsautomat, Image-Pruefung, CRC;
+# dazu die Rastungen des Drehgebers (src/rotary_detent.hpp).
 # Ohne rtoos und ohne Hardware, mit einem normalen PC-Compiler:
 #
 #   cmake -S host_test -B build/host_test -G Ninja && cmake --build build/host_test && ctest --test-dir build/host_test
@@ -27,6 +28,13 @@ target_compile_options(boot_protocol_tests PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(boot_protocol_tests PRIVATE GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(boot_protocol_tests DISCOVERY_MODE PRE_TEST)
+
+# Rastungen des Drehgebers (src/rotary_detent.hpp): Quadratur mit Hysterese
+add_executable(rotary_detent_tests test_rotary_detent.cpp)
+target_include_directories(rotary_detent_tests PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../src)
+target_compile_options(rotary_detent_tests PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(rotary_detent_tests PRIVATE GTest::gtest_main)
+gtest_discover_tests(rotary_detent_tests DISCOVERY_MODE PRE_TEST)
 
 # Sende-Werkzeug (tools/sensact_f103_flash.py) gegen denselben Automaten: boot_sim + Python-Test
 add_executable(boot_sim boot_sim.cpp)

@@ -170,7 +170,7 @@ bool show_rgb(const std::array<std::uint32_t, rgb_led_count>& frame) noexcept;
 /// Zuletzt gesendete Farben (fuer den Emulator-Test lesbar).
 extern std::array<std::uint32_t, rgb_led_count> rgb_frame;
 
-/// Drehgeber 0/1: Rastungen (Zaehler / 2, modulo 2^16) und Taster.
+/// Drehgeber 0/1: Rastungen (Quadratur x4 mit Hysterese, rotary_detent.hpp; modulo 2^16) und Taster.
 void read_rotary(unsigned encoder, std::uint16_t& detents, bool& pressed) noexcept;
 
 }  // namespace board
