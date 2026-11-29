@@ -128,7 +128,7 @@ TEST_F(SoundTest, DoorbellIsQuietAtNight)
     ctx.SetClock(JAN1_2024_UTC + 22 * 3600); // 23:00 lokal
     app.OnTOGGLECommand(&ctx);
     ASSERT_EQ(ctx.mp3Plays.size(), 1u);
-    EXPECT_EQ(ctx.mp3Plays[0].volume, 64); // lowVolume 16384 >> 8
+    EXPECT_EQ(ctx.mp3Plays[0].volume, 207); // lowVolume 52992 >> 8 = -12 dB
 }
 
 TEST_F(SoundTest, DoorbellIsLoudWhileClockIsNotSet)

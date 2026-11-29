@@ -18,7 +18,7 @@ namespace sensact::apps
 		// s. Web-UI). highVolumeStartQuarterHour/-EndQuarterHour: 0..95, je 15-Minuten-Schritt
 		// eines Tages (0=00:00, 95=23:45). Ab Werk: laut von 07:00 (28) bis 22:00 (88).
 		uint16_t highVolume{65535};
-		uint16_t lowVolume{16384};
+		uint16_t lowVolume{52992}; // >> 8 = 207: -12 dB (Codec-Skala: 0,25 dB je Schritt, 255 = 0 dB)
 		uint16_t highVolumeStartQuarterHour{28};
 		uint16_t highVolumeEndQuarterHour{88};
 

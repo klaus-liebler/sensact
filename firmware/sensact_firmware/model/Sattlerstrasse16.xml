@@ -19,7 +19,7 @@
     <onOff id="POWIT_L0_STO1_C1" number="23" description="Deckenlicht" output="OUT2.7" autoOff="PT30M" />
     <toggleButton id="PUSHB_L0_TECH_B11" number="25" input="IN0.7" targets="POWIT_L0_TECH_C1" />
     <onOff id="POWIT_L0_TECH_C1" number="26" description="Deckenlicht" output="OUT2.6" autoOff="PT30M" />
-    <sound id="SOUND_L0_TECH_AUDIO" number="59" description="Türklingel" initialVolume="16384" defaultSignalOnToggle="1" />
+    <sound id="SOUND_L0_TECH_AUDIO" number="59" description="Türklingel" initialVolume="52992" defaultSignalOnToggle="1" />
     <pump id="PUMP__L0_TECH_PUMP" number="29" description="Hebepumpe" output="OUT2.13" onInterval="PT5M" offInterval="PT2H" />
     <onOff id="STDBY_L0_TECH_48V" number="351" description="Netzteil 48V" output="OUT3.0" autoOff="PT20S" />
     <onOff id="STDBY_L2_CORR_24V" number="352" description="Netzteil 24V" output="OUT3.1" autoOff="PT20S" />

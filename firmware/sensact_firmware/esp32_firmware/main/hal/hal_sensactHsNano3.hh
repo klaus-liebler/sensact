@@ -81,12 +81,15 @@ namespace sensact::hal::SensactHsNano3
     class cHAL : public sensact::hal::cESP32
     {
     protected:
-        TAS580x::M *tas580x;
+        // Analoge Verstaerkung des TAS5805M fuer dieses Board: 16 = -8 dB (AGAIN, s. tas580x.hh) - so
+        // laeuft die Tuerklingel seit jeher; nur aendern, wenn Netzteil oder Lautsprecher getauscht werden.
+        using Amplifier = TAS580x::M<16>;
+        Amplifier *tas580x;
         AudioPlayer::Player *mp3player;
         BUZZER::M *rtp;
         i2c::iI2CBus_Impl i2c_busses[2]{};
         const char* hostname;
-        uint8_t volume_0mute_255max{120};
+        uint8_t volume_0mute_255max{207}; // Startwert, SetVolume-Skala (0,25 dB je Schritt): -12 dB
 
     public:
         cHAL(const char* hostname, temperature_sensor_handle_t tempHandle):hostname(hostname){
@@ -108,7 +111,7 @@ namespace sensact::hal::SensactHsNano3
             // verwendet (GPIO_NUM_NC), die drei echten I2S-Leitungen sind SCLK=bck, LRCLK=ws,
             // DATA=data. Vorher fehlte das mclk-Argument, wodurch sich alles um eine Position
             // verschoben hatte und die eigentliche Datenleitung auf GPIO_NUM_NC (unbenutzt) landete.
-            tas580x = new TAS580x::M(&i2c_busses[I2C_INTERNAL], TAS580x::ADDR7bit::DVDD_4k7, AMP_POWERDOWN, GPIO_NUM_NC, AMP_I2S_SCLK, AMP_I2S_LRCLK, AMP_I2S_DATA, volume_0mute_255max);
+            tas580x = new Amplifier(&i2c_busses[I2C_INTERNAL], TAS580x::ADDR7bit::DVDD_4k7, AMP_POWERDOWN, GPIO_NUM_NC, AMP_I2S_SCLK, AMP_I2S_LRCLK, AMP_I2S_DATA, volume_0mute_255max);
             tas580x->Init();
             mp3player = new AudioPlayer::Player(tas580x);
             // mp3player->Loop() blocking-writes PCM to the I2S codec and must not run on the
