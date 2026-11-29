@@ -3,7 +3,7 @@
 // Station uebertraegt - derselbe Ablauf wie tools/sensact_f103_flash.py (catch_bootloader, transfer,
 // start), Protokoll in boot_protocol.hpp.
 //
-// Ohne Hardware, ohne Heap, ohne Uhr: der Aufrufer (ESP32-Gateway main/node_f103flasher.hh, Host-Test
+// Ohne Hardware, ohne Heap, ohne Uhr: der Aufrufer (ESP32-Gateway main/node_canflasher.hh, Host-Test
 // host_test/test_boot_sender.cpp) gibt die Zeit in ms mit, reicht empfangene Frames an on_frame()
 // und ruft poll() regelmaessig auf. Gesendet wird ueber ein Callback; liefert es false (TX-Puffer
 // voll), versucht der Automat denselben Frame beim naechsten poll() erneut.

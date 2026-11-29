@@ -1,15 +1,15 @@
-// "F103-Stationen flashen": diese ESP32-Station ueberträgt als Gateway ueber den CAN-Bus die Firmware
+// "CAN-Bus-Stationen flashen" (intern canflash): diese ESP32-Station ueberträgt als Gateway ueber den CAN-Bus die Firmware
 // einer sensactUp-Station (STM32F103). Das Paket (build/<preset>/sensact_f103.bin der F103-Firmware)
 // wird im Browser geprueft (Image-Kopf bei +0x100, CRC32 wie boot/boot_protocol.hpp), ueber
-// POST /files/spiffs/f103.bin ins LittleFS geladen, dann startet RequestFlash die Uebertragung
-// (main/node_f103flasher.hh). Fortschritt kommt als NotifyStatus.
+// POST /files/spiffs/canflash.bin ins LittleFS geladen, dann startet RequestFlash die Uebertragung
+// (main/node_canflasher.hh). Fortschritt kommt als NotifyStatus.
 import { ScreenController } from "@klaus-liebler/web-components";
 import { html, render } from "lit-html";
 import { Ref, createRef, ref } from "lit-html/directives/ref.js";
-import { f103flash } from "@generated/wsprotocol_ts/ws-protocol";
+import { canflash } from "@generated/wsprotocol_ts/ws-protocol";
 import { IAppManagement } from "@klaus-liebler/web-components/typescript/utils/interfaces";
 
-const PACKAGE_PATH = "/spiffs/f103.bin";
+const PACKAGE_PATH = "/spiffs/canflash.bin";
 const UPLOAD_URL = "/files" + PACKAGE_PATH;
 
 // wie boot/boot_protocol.hpp
@@ -67,7 +67,7 @@ export function ParsePackage(image: Uint8Array): PackageInfo {
         problem: null,
     };
     if (v.getUint32(0, true) != APP_MAGIC || v.getUint16(4, true) != HEADER_VERSION) {
-        info.problem = "kein sensact-F103-Paket (Image-Kopf fehlt)";
+        info.problem = "kein Paket für eine CAN-Bus-Station (Image-Kopf fehlt)";
     } else if (v.getUint16(6, true) != BOARD_SENSACTUP02) {
         info.problem = `Paket für Board ${v.getUint16(6, true)}, erwartet sensactUp rev 0.2`;
     } else if (info.size != image.length || image.length > APP_MAX_SIZE) {
@@ -79,21 +79,21 @@ export function ParsePackage(image: Uint8Array): PackageInfo {
 }
 
 const STATE_TEXT: Record<number, string> = {
-    [f103flash.FlashState.IDLE]: "bereit",
-    [f103flash.FlashState.WAIT_HELLO]: "Station startet in den Bootloader …",
-    [f103flash.FlashState.PROBE]: "frage den Bootloader ab …",
-    [f103flash.FlashState.HOLD]: "Bootloader gefunden",
-    [f103flash.FlashState.BEGIN]: "lösche den Flash der Station …",
-    [f103flash.FlashState.DATA]: "übertrage …",
-    [f103flash.FlashState.END]: "prüfe die CRC …",
-    [f103flash.FlashState.START]: "starte die Firmware …",
-    [f103flash.FlashState.DONE]: "fertig",
-    [f103flash.FlashState.FAILED]: "fehlgeschlagen",
+    [canflash.FlashState.IDLE]: "bereit",
+    [canflash.FlashState.WAIT_HELLO]: "Station startet in den Bootloader …",
+    [canflash.FlashState.PROBE]: "frage den Bootloader ab …",
+    [canflash.FlashState.HOLD]: "Bootloader gefunden",
+    [canflash.FlashState.BEGIN]: "lösche den Flash der Station …",
+    [canflash.FlashState.DATA]: "übertrage …",
+    [canflash.FlashState.END]: "prüfe die CRC …",
+    [canflash.FlashState.START]: "starte die Firmware …",
+    [canflash.FlashState.DONE]: "fertig",
+    [canflash.FlashState.FAILED]: "fehlgeschlagen",
 };
 
 const hex8 = (n: number) => (n >>> 0).toString(16).toUpperCase().padStart(8, "0");
 
-export class F103FlashController extends ScreenController {
+export class CanFlashController extends ScreenController {
     private inpFile: Ref<HTMLInputElement> = createRef();
     private section: Ref<HTMLElement> = createRef();
     private pkg: PackageInfo | null = null;
@@ -104,14 +104,14 @@ export class F103FlashController extends ScreenController {
     private uploading = false;
     private message = "";
     private failure = ""; // Ablehnung oder Fehler beim Hochladen, rot angezeigt
-    private status: f103flash.ResponseStatus.Payload | null = null;
+    private status: canflash.ResponseStatus.Payload | null = null;
 
     constructor(appManagement: IAppManagement) {
         super(appManagement);
     }
 
     OnCreate(): void {
-        this.appManagement.RegisterNamespace(this, f103flash.NAMESPACE_ID);
+        this.appManagement.RegisterNamespace(this, canflash.NAMESPACE_ID);
     }
     protected OnFirstStart(): void {
         this.renderAll();
@@ -125,20 +125,20 @@ export class F103FlashController extends ScreenController {
 
     private get busy(): boolean {
         const s = this.status?.state;
-        return this.uploading || (s !== undefined && s != f103flash.FlashState.IDLE && s != f103flash.FlashState.DONE && s != f103flash.FlashState.FAILED);
+        return this.uploading || (s !== undefined && s != canflash.FlashState.IDLE && s != canflash.FlashState.DONE && s != canflash.FlashState.FAILED);
     }
 
     OnMessage(namespaceId: number, messageTypeId: number, view: DataView): void {
-        if (namespaceId != f103flash.NAMESPACE_ID) return;
+        if (namespaceId != canflash.NAMESPACE_ID) return;
         switch (messageTypeId) {
-            case f103flash.ResponseStatus.TYPE_ID:
-                this.status = f103flash.ResponseStatus.decode(view, 0);
+            case canflash.ResponseStatus.TYPE_ID:
+                this.status = canflash.ResponseStatus.decode(view, 0);
                 break;
-            case f103flash.NotifyStatus.TYPE_ID:
-                this.status = f103flash.NotifyStatus.decode(view, 0);
+            case canflash.NotifyStatus.TYPE_ID:
+                this.status = canflash.NotifyStatus.decode(view, 0);
                 break;
-            case f103flash.ResponseFlash.TYPE_ID: {
-                const r = f103flash.ResponseFlash.decode(view, 0);
+            case canflash.ResponseFlash.TYPE_ID: {
+                const r = canflash.ResponseFlash.decode(view, 0);
                 this.message = r.accepted ? `Übertragung gestartet: ${r.message}` : "";
                 this.failure = r.accepted ? "" : `Station hat abgelehnt: ${r.message}`;
                 break;
@@ -148,7 +148,7 @@ export class F103FlashController extends ScreenController {
     }
 
     private requestStatus() {
-        this.appManagement.SendFrame(f103flash.NAMESPACE_ID, f103flash.RequestStatus.encode({}, 0));
+        this.appManagement.SendFrame(canflash.NAMESPACE_ID, canflash.RequestStatus.encode({}, 0));
     }
 
     private async fileChosen() {
@@ -180,17 +180,17 @@ export class F103FlashController extends ScreenController {
         this.uploading = false;
         this.message = "Übertragung wird gestartet …";
         this.renderAll();
-        const bytes = f103flash.RequestFlash.encode({
+        const bytes = canflash.RequestFlash.encode({
             path: PACKAGE_PATH,
             useStation: this.stationOverride,
             station: this.station,
             force: this.force,
         }, 0);
-        this.appManagement.SendFrame(f103flash.NAMESPACE_ID, bytes, 10000);
+        this.appManagement.SendFrame(canflash.NAMESPACE_ID, bytes, 10000);
     }
 
     private cancel() {
-        this.appManagement.SendFrame(f103flash.NAMESPACE_ID, f103flash.RequestCancel.encode({}, 0));
+        this.appManagement.SendFrame(canflash.NAMESPACE_ID, canflash.RequestCancel.encode({}, 0));
     }
 
     // Die Section fuellt NUR renderAll() (wie nodemaster_controller.ts). Rendert auch Template() den Body
@@ -212,17 +212,17 @@ export class F103FlashController extends ScreenController {
         if (!s) return html`<tr><td>Zustand</td><td>unbekannt</td></tr>`;
         const percent = s.size > 0 ? Math.floor((s.done * 100) / s.size) : 0;
         let result = "";
-        if (s.state == f103flash.FlashState.DONE) {
+        if (s.state == canflash.FlashState.DONE) {
             result = s.upToDate
                 ? `Station ${s.station} hatte ${s.packageName} schon (CRC32 ${hex8(s.crc)}) – nur gestartet`
                 : `Station ${s.station} startet ${s.packageName}`;
-        } else if (s.state == f103flash.FlashState.FAILED) {
+        } else if (s.state == canflash.FlashState.FAILED) {
             result = s.error;
         }
         return html`
-            <tr><td>Zustand</td><td>${STATE_TEXT[s.state] ?? s.state}${s.size > 0 && s.state != f103flash.FlashState.IDLE ? ` – ${s.packageName} an Station ${s.station}` : ""}</td></tr>
+            <tr><td>Zustand</td><td>${STATE_TEXT[s.state] ?? s.state}${s.size > 0 && s.state != canflash.FlashState.IDLE ? ` – ${s.packageName} an Station ${s.station}` : ""}</td></tr>
             <tr><td>Fortschritt</td><td><progress value=${percent} max="100"></progress> ${s.done} / ${s.size} Byte</td></tr>
-            ${result ? html`<tr><td>Ergebnis</td><td class=${s.state == f103flash.FlashState.FAILED ? "dangerous" : ""}>${result}</td></tr>` : ""}
+            ${result ? html`<tr><td>Ergebnis</td><td class=${s.state == canflash.FlashState.FAILED ? "dangerous" : ""}>${result}</td></tr>` : ""}
         `;
     };
 
@@ -230,7 +230,7 @@ export class F103FlashController extends ScreenController {
         <table>
             <tbody>
                 <tr>
-                    <td>1. Paket (sensact_f103.bin) wählen</td>
+                    <td>1. Paket (.bin der Station) wählen</td>
                     <td><input type="file" ${ref(this.inpFile)} accept=".bin" ?disabled=${this.busy} @change=${() => this.fileChosen()}></td>
                 </tr>
                 ${this.pkg ? this.PackageTemplate(this.pkg) : ""}
@@ -273,7 +273,10 @@ export class F103FlashController extends ScreenController {
     `;
 
     public Template = () => html`
-        <h1>F103-Stationen über CAN flashen</h1>
-        <section ${ref(this.section)}></section>
+        <h1>CAN-Bus-Stationen flashen</h1>
+        <div class="danger-zone">
+            <h1 class="dangerous">Achtung: ersetzt die Firmware einer Station am CAN-Bus</h1>
+            <section ${ref(this.section)}></section>
+        </div>
     `;
 }

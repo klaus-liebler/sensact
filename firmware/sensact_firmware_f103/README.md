@@ -57,19 +57,19 @@ Station lehnt der Bootloader ab, bevor er etwas löscht. Weitere Befehle: `query
 `--interface gs_usb` (candleLight), `slcan --channel COM5`, `pcan --channel PCAN_USBBUS1`, ...
 
 **Über die Weboberfläche einer ESP32-Station** (Gateway, ohne PC am Bus): jede ESP32-Station am selben
-CAN-Bus hat den Arbeitsbereich **„F103-Stationen flashen“** (Gruppe Gerät, `/f103flash`):
+CAN-Bus hat den Arbeitsbereich **„CAN-Bus-Stationen flashen“** (Gruppe Gerät, `/canflash`):
 
 1. `sensact_f103.bin` wählen – die Seite liest den Image-Kopf (Station, Name, Größe, CRC32, Bauzeit)
    und prüft das Paket wie `info`.
 2. Station bei Bedarf überschreiben (Standard: die aus dem Paket; 255 = Station ohne gültige Firmware,
    sie dann aus- und einschalten), „auch übertragen, wenn die Station dieses Paket schon hat“ = `--force`.
-3. „Über CAN flashen“: das Paket geht per `POST /files/spiffs/f103.bin` (angemeldet) ins LittleFS der
+3. „Über CAN flashen“: das Paket geht per `POST /files/spiffs/canflash.bin` (angemeldet) ins LittleFS der
    ESP32-Station, dann überträgt sie es; Zustand, Fortschritt und Ergebnis kommen live auf die Seite.
 
 Der Ablauf ist derselbe wie beim Werkzeug, als hardwarefreier Sende-Automat
 [boot/boot_sender.hpp](boot/boot_sender.hpp) (nicht blockierend, ohne Heap); auf dem ESP32 bindet ihn
-`sensact_firmware/main/node_f103flasher.hh` ein (Antworten aus dem Nodemaster-Empfang, `poll()` im
-20-ms-Takt, ws-Namespace `f103flash`). Im manuellen Modus der Seite „Ein-/Ausgänge“ laufen die Hosts
+`sensact_firmware/main/node_canflasher.hh` ein (Antworten aus dem Nodemaster-Empfang, `poll()` im
+20-ms-Takt, ws-Namespace `canflash`). Im manuellen Modus der Seite „Ein-/Ausgänge“ laufen die Hosts
 nicht – dann auch keine Übertragung.
 
 **Bootloader** ([bootloader/](bootloader/main.cpp), rtoos-Treiber ohne Kernel, ~5,5 KB):

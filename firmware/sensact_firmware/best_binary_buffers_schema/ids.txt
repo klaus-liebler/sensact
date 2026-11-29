@@ -131,10 +131,10 @@ message firmwarelog.RequestSetLogLevel 4
 message firmwarelog.ResponseSetLogLevel 5
 namespace firmwarelog 17
 class sensactcfg.RgbIndicatorApp 34
-message f103flash.RequestFlash 1
-message f103flash.ResponseFlash 2
-message f103flash.RequestCancel 3
-message f103flash.RequestStatus 4
-message f103flash.ResponseStatus 5
-message f103flash.NotifyStatus 6
-namespace f103flash 18
+message canflash.RequestFlash 1
+message canflash.ResponseFlash 2
+message canflash.RequestCancel 3
+message canflash.RequestStatus 4
+message canflash.ResponseStatus 5
+message canflash.NotifyStatus 6
+namespace canflash 18

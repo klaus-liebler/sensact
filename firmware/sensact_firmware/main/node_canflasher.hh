@@ -2,7 +2,7 @@
 // ESP32-Station als Gateway: flasht die Firmware einer sensactUp-Station (STM32F103) ueber den
 // CAN-Bus. Das Paket (build/<preset>/sensact_f103.bin der F103-Firmware: Basis-Firmware und
 // Stationskonfiguration in einem) laedt die Web-UI ueber POST /files/spiffs/<name> ins LittleFS;
-// RequestFlash (ws-Namespace f103flash, best_binary_buffers_schema/f103flash.cs) nennt die Datei.
+// RequestFlash (ws-Namespace canflash, best_binary_buffers_schema/canflash.cs) nennt die Datei.
 //
 // Der Ablauf selbst ist der hardwarefreie Sende-Automat ../sensact_firmware_f103/boot/boot_sender.hpp
 // (Host-Tests dort, gleiches Verhalten wie tools/sensact_f103_flash.py): OfferMessage() reicht ihm die
@@ -28,7 +28,7 @@
 
 namespace sensact
 {
-    class cF103FlasherHost : public iHost, public webmanager::iWebmanagerPlugin
+    class cCanFlasherHost : public iHost, public webmanager::iWebmanagerPlugin
     {
     private:
         static constexpr const char *FILES_PREFIX{"/spiffs/"};
@@ -49,7 +49,7 @@ namespace sensact
         };
 
         sensact::hal::iHAL *const hal;
-        boot::Sender sender{&cF103FlasherHost::SendFrame, this};
+        boot::Sender sender{&cCanFlasherHost::SendFrame, this};
         webmanager::iWebmanagerCallback *callback{nullptr};
 
         std::mutex mtx; // schuetzt alles bis snapshot
@@ -71,7 +71,7 @@ namespace sensact
 
         static bool SendFrame(void *ctx, const boot::Frame &f)
         {
-            auto *self = static_cast<cF103FlasherHost *>(ctx);
+            auto *self = static_cast<cCanFlasherHost *>(ctx);
             CANMessage m{};
             m.Id = f.id;
             m.DataLen = f.length;
@@ -158,7 +158,7 @@ namespace sensact
         template <class Payload>
         static void Fill(const Snapshot &s, Payload &p)
         {
-            p.state = (WsProtocol::f103flash::FlashState)s.state;
+            p.state = (WsProtocol::canflash::FlashState)s.state;
             p.station = s.station;
             p.packageName = s.packageName;
             p.packageStation = s.packageStation;
@@ -173,30 +173,30 @@ namespace sensact
         {
             if (!callback)
                 return;
-            WsProtocol::f103flash::NotifyStatus::Payload p{};
+            WsProtocol::canflash::NotifyStatus::Payload p{};
             Fill(s, p);
-            uint8_t buf[WsProtocol::f103flash::NotifyStatus::NotifyStatus_MAX_SIZE];
-            size_t len = WsProtocol::f103flash::NotifyStatus::Encode(p, buf, sizeof(buf));
+            uint8_t buf[WsProtocol::canflash::NotifyStatus::NotifyStatus_MAX_SIZE];
+            size_t len = WsProtocol::canflash::NotifyStatus::Encode(p, buf, sizeof(buf));
             if (len > 0)
                 (void)callback->SendRawAsync(buf, len);
         }
 
         webmanager::eMessageReceiverResult SendStatus(WsProtocol::Responder &reply)
         {
-            WsProtocol::f103flash::ResponseStatus::Payload resp{};
+            WsProtocol::canflash::ResponseStatus::Payload resp{};
             Snapshot s;
             {
                 std::lock_guard<std::mutex> lock(mtx);
                 s = snapshot;
             }
             Fill(s, resp);
-            reply.Send(WsProtocol::f103flash::ResponseStatus::Encode, resp);
+            reply.Send(WsProtocol::canflash::ResponseStatus::Encode, resp);
             return webmanager::eMessageReceiverResult::OK;
         }
 
-        webmanager::eMessageReceiverResult HandleFlash(WsProtocol::Responder &reply, const WsProtocol::f103flash::RequestFlash::Payload &req)
+        webmanager::eMessageReceiverResult HandleFlash(WsProtocol::Responder &reply, const WsProtocol::canflash::RequestFlash::Payload &req)
         {
-            WsProtocol::f103flash::ResponseFlash::Payload resp{};
+            WsProtocol::canflash::ResponseFlash::Payload resp{};
             boot::SenderText why;
             {
                 std::lock_guard<std::mutex> lock(mtx);
@@ -231,12 +231,12 @@ namespace sensact
             }
             RTOS_LOG_INFO("RequestFlash %s: %s %s", req.path, resp.accepted ? "accepted" : "refused", why.c_str());
             resp.message = why.c_str();
-            reply.Send(WsProtocol::f103flash::ResponseFlash::Encode, resp);
+            reply.Send(WsProtocol::canflash::ResponseFlash::Encode, resp);
             return webmanager::eMessageReceiverResult::OK;
         }
 
     public:
-        explicit cF103FlasherHost(sensact::hal::iHAL *hal) : hal(hal) {}
+        explicit cCanFlasherHost(sensact::hal::iHAL *hal) : hal(hal) {}
 
         ErrorCode Setup(iHostContext &ctx) override
         {
@@ -321,7 +321,7 @@ namespace sensact
                 std::lock_guard<std::mutex> lock(mtx);
                 state = snapshot.state;
             }
-            return snprintf(buffer, remainingLen, "\tF103FlasherHost %s\n", boot::state_name(state));
+            return snprintf(buffer, remainingLen, "\tCanFlasherHost %s\n", boot::state_name(state));
         }
 
         void OnBegin(webmanager::iWebmanagerCallback *cb) override { callback = cb; }
@@ -331,7 +331,7 @@ namespace sensact
 
         webmanager::eMessageReceiverResult ProvideWebsocketMessage(webmanager::iWebmanagerCallback *cb, WsProtocol::Responder &reply, const uint8_t *frame, size_t frameLen) override
         {
-            namespace F = WsProtocol::f103flash;
+            namespace F = WsProtocol::canflash;
             if (reply.Request().namespaceId != F::NAMESPACE_ID)
                 return webmanager::eMessageReceiverResult::NOT_FOR_ME;
             switch (reply.Request().messageTypeId)
