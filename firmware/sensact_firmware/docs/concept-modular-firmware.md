@@ -39,7 +39,7 @@ Diese Kopplungen müssen in jedem Fall gelöst werden, egal ob mit ELF-Loader od
 
 | Kopplung | Heute | Nötig |
 |---|---|---|
-| Board-Init (HAL-Klasse, Busmaster, I2C-Bausteine) | `main/hal/<NODE_ID>/board_init.hh` per Include-Pfad einkompiliert (**seit Schritt 2:** je Board-Typ, Erweiterungs-Chips aus der Konfiguration) | zur Laufzeit gewählt |
+| Board-Init (HAL-Klasse, Busmaster, I2C-Bausteine) | `esp32_firmware/main/hal/<NODE_ID>/board_init.hh` per Include-Pfad einkompiliert (**seit Schritt 2:** je Board-Typ, Erweiterungs-Chips aus der Konfiguration) | zur Laufzeit gewählt |
 | App-Instanzen | generierte `applicationInitializers.inc`/`glo2LocCmd.inc` als statische C++-Objekte (**seit Schritt 2:** App-Fabrik aus der Stationskonfiguration) | zur Laufzeit angelegt |
 | `eApplicationID` | Enum über *alle* Apps des Hauses, `CNT` dimensioniert Arrays (`statusBuffer`), Namenstabelle einkompiliert; dieselbe Enum steht im ws-Protokoll-Schema (**seit Schritt 2:** nur noch `MASTER`/`NO_APPLICATION`, Namen und Anzahl aus der Konfiguration, ws-Protokoll mit `uint16_t`) | App-ID als `uint16_t` + Namen aus der Konfiguration |
 | Web-UI | `sensactapps.ts` pro Knoten generiert, Bundle in die Firmware eingebettet (**seit Schritt 2:** im Stationspaket, eingebettet nur die Wartungsseite) | weiterhin pro Station generiert, aber zusammen mit der Konfiguration hochgeladen (s. "Web-UI als Teil des Stationspakets"); eingebettet bleibt nur eine Wartungsseite |
@@ -166,7 +166,7 @@ Entschieden: Builder bzw. Editor erzeugen die Web-UI je Station wie heute und li
   sagt der Seite, welche sie ist. Nach dem Upload trennt das Gerät die WebSocket-Verbindung,
   die Seite verbindet sich neu, vergleicht die Version und lädt sich neu.
 - Builder: `BuildForOta --model <Name>` legt Firmware und Paket für das aktive Board in
-  `deploy/<NODE_ID>/` ab.
+  `esp32_firmware/deploy/<NODE_ID>/` ab.
 
 **Stand 2026-11-17 – Schritt 2 umgesetzt (datengetriebene Basis, Etappen 2–5):**
 
@@ -186,8 +186,8 @@ Entschieden: Builder bzw. Editor erzeugen die Web-UI je Station wie heute und li
   angelegt).
 - ws-Protokoll mit App-IDs als `uint16_t`; Namen für die Web-UI als generiertes TypeScript-Enum
   (`@generated/sensact_applicationids`), nicht mehr im Protokoll.
-- Board-Initialisierung je Board-Typ (`main/hal/<BoardType>/`), nicht mehr je Station.
-- Fest eingebettet ist nur noch die Wartungsseite (`main/maintenance/index.html`):
+- Board-Initialisierung je Board-Typ (`esp32_firmware/main/hal/<BoardType>/`), nicht mehr je Station.
+- Fest eingebettet ist nur noch die Wartungsseite (`esp32_firmware/main/maintenance/index.html`):
   Sicherheitsmodus ohne Apps, Paket- und Firmware-Upload.
 - Erster USB-Flash: `BuildStationPackage` legt Paket und Web-UI auch ins LittleFS-Abbild, die
   Station startet also gleich mit Konfiguration.
@@ -211,7 +211,7 @@ erste Version, Paket-Export noch über den Builder), 7 offen.
    `eApplicationID` → `uint16_t` + Namen zur Laufzeit, `statusBuffer` dynamisch, ws-Protokoll
    auf `uint16_t`-App-IDs.
 3. **Hardware-Konfiguration als Daten**: Format + Fabrik für die 6 Board-Varianten, Builder
-   erzeugt sie aus `NodeIdBoardTypeCatalog`/`board_init.hh`-Wissen; `main/hal/<NODE_ID>/` entfällt.
+   erzeugt sie aus `NodeIdBoardTypeCatalog`/`board_init.hh`-Wissen; `esp32_firmware/main/hal/<NODE_ID>/` entfällt.
 4. **App-Konfiguration als Daten**: Format + App-Fabrik (inkl. Host-Tests), `cMilightController`
    bekommt seine Ziele als Parameter statt fest eincodierter IDs.
 5. **Web-UI**: Stationspaket (Konfiguration + Web-UI) als ein Upload, eigener Flash-Bereich
@@ -477,7 +477,7 @@ Umgesetzt in `firmware/sensact_firmware/stm32_firmware` (Einzelheiten dort im RE
    **Gateway** (umgesetzt 2026-11-28): Weboberfläche „CAN-Bus-Stationen flashen“ (ws-Namespace `canflash`), Paket per `POST /files`
    ins LittleFS, Start und Fortschritt über den ws-Namespace `canflash`. Ablauf als hardwarefreier
    Sende-Automat `stm32_firmware/boot/boot_sender.hpp` (Host-Tests gegen den echten
-   Empfangsautomaten), auf dem ESP32 eingebunden von `main/node_canflasher.hh`.
+   Empfangsautomaten), auf dem ESP32 eingebunden von `esp32_firmware/main/node_canflasher.hh`.
 5. Stationen mit altem CAN-ID-Schema werten den Nachrichtentyp jetzt aus
    (`cCANMessageBuilderParserOld::ParseCanMessageType`): Bootloader-Frames sind kein Kommando an eine App.
 

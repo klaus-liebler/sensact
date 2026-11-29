@@ -47,17 +47,17 @@ camelCase-Feldnamen:
 
 Nicht `board_info.json`, sondern das board-spezifische `sensact.json` (s. Abschnitt 3) legt per
 `node_id` die Station fest. Deren Board-Typ steht im Hausmodell (`model/<Haus>.xml`,
-`<station id="…" board="…">`) und bestimmt, welches Unterverzeichnis `main/hal/<BoardType>/` zur
-Build-Zeit eingebunden wird (`HAL_DIR` in `generated/cmake/config.json`, `main/CMakeLists.txt`:
+`<station id="…" board="…">`) und bestimmt, welches Unterverzeichnis `esp32_firmware/main/hal/<BoardType>/` zur
+Build-Zeit eingebunden wird (`HAL_DIR` in `generated/cmake/config.json`, `esp32_firmware/main/CMakeLists.txt`:
 `INCLUDE_DIRS "hal/${HAL_DIR}"`). Apps und Erweiterungs-Chips kommen nicht aus dem Build, sondern
 aus dem Stationspaket (s. architecture.md, "Stationskonfiguration"). `boardVersion` ist rein
 beschreibend und beeinflusst die `NODE_ID` nicht. `board_name` (Anzeige, Default-Web-Passwort)
 lebt in `sensact.json`, s. Abschnitt 3 – sensact-spezifisch, nicht Teil des
 projektübergreifenden `board_info.json`-Vertrags.
 
-**`main/hal/<BoardType>/` wird von Hand gepflegt (je Board-Typ einmal, nicht je Station):**
+**`esp32_firmware/main/hal/<BoardType>/` wird von Hand gepflegt (je Board-Typ einmal, nicht je Station):**
 das Verzeichnis enthält genau eine Datei, `board_init.hh`, die eine Klasse
-`sensact::BoardInit : IBoardInit` (s. `main/hal/board_init_interface.hh`)
+`sensact::BoardInit : IBoardInit` (s. `esp32_firmware/main/hal/board_init_interface.hh`)
 definiert. Sie legt fest, welche `iHAL`-Implementierung (`hal_sensact*.hh`)
 verwendet wird, wie die `AbstractBusmaster`-Instanzen (I2C-Busmaster,
 GPIO-Busmaster, …) mit der physischen Hardware verdrahtet sind, und welche
@@ -70,7 +70,7 @@ Hausmodell anlegen (`<station id="<NODE_ID>" number="…" board="<BoardType>">` 
 (`Pipeline --model <Haus>`). Der Board-Typ der `NODE_ID` kommt aus dem XML
 (`builder/NodeIdBoardTypeCatalog.cs` liest ihn dort; nur `MONITORING` steht dort fest).
 
-Nur für einen **neuen Board-Typ** muss `main/hal/<BoardType>/board_init.hh` von Hand angelegt
+Nur für einen **neuen Board-Typ** muss `esp32_firmware/main/hal/<BoardType>/board_init.hh` von Hand angelegt
 werden (bestehendes Verzeichnis eines ähnlichen Boards als Vorlage), zusammen mit dem
 `<board>`-Eintrag in `model/catalog.xml`.
 
@@ -143,5 +143,5 @@ keinen Sinn und ist nicht Teil von `PipelineOffline`.
 
 ## Offene Punkte
 
-- Für einen neuen Board-TYP gibt es keinen automatisierten Weg, ein `main/hal/<BoardType>/`-
+- Für einen neuen Board-TYP gibt es keinen automatisierten Weg, ein `esp32_firmware/main/hal/<BoardType>/`-
   Verzeichnis aus einer Vorlage zu erzeugen – das ist reine Handarbeit.

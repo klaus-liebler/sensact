@@ -44,17 +44,26 @@ TEST_F(SoundTest, InvalidSignalDoesNotPlayANullBuffer)
         EXPECT_NE(p.buf, nullptr) << "PlayMP3 mit nullptr/0 Bytes an die HAL";
 }
 
-TEST_F(SoundTest, MutedPlaysSilently)
+// Stumm: gar nicht abspielen (PlayMP3 mit Lautstaerke 0 hiesse im AudioPlayer "nicht aendern")
+TEST_F(SoundTest, MutedDoesNotPlay)
 {
     app.OnOFFCommand(0, &ctx);
     app.OnSET_SIGNALCommand(1, &ctx);
     app.OnTOGGLECommand(&ctx);
-    ASSERT_EQ(ctx.mp3Plays.size(), 2u);
-    EXPECT_EQ(ctx.mp3Plays[0].volume, 0);
-    EXPECT_EQ(ctx.mp3Plays[1].volume, 0);
+    EXPECT_EQ(ctx.mp3Plays.size(), 0u);
+    EXPECT_EQ(ctx.stopSoundCalls, 2);
     app.OnONCommand(0, &ctx);
     app.OnSET_SIGNALCommand(1, &ctx);
+    ASSERT_EQ(ctx.mp3Plays.size(), 1u);
     EXPECT_GT(ctx.mp3Plays.back().volume, 0);
+}
+
+TEST_F(SoundTest, ZeroVolumeDoesNotPlay)
+{
+    app.OnSET_VERTICAL_TARGETCommand(0x00FF, &ctx); // >> 8 = 0
+    app.OnSET_SIGNALCommand(1, &ctx);
+    EXPECT_EQ(ctx.mp3Plays.size(), 0u);
+    EXPECT_EQ(ctx.stopSoundCalls, 1);
 }
 
 TEST_F(SoundTest, ToggleRingsDefaultSignal)

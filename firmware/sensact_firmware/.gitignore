@@ -39,8 +39,8 @@ CMakeCache.txt
 /editor/obj/
 /editor_tests/bin/
 /editor_tests/obj/
-/deploy/
+/esp32_firmware/deploy/
 
 # vom Builder (BuildStationPackage) fuer den ersten USB-Flash ins LittleFS-Abbild gelegt
-/littlefs_filesystem/station.pkg
-/littlefs_filesystem/webui.br
+/esp32_firmware/littlefs_filesystem/station.pkg
+/esp32_firmware/littlefs_filesystem/webui.br

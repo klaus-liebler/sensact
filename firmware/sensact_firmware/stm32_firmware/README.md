@@ -79,7 +79,7 @@ CAN-Bus hat den Arbeitsbereich **„CAN-Bus-Stationen flashen“** (Gruppe Gerä
 
 Der Ablauf ist derselbe wie beim Werkzeug, als hardwarefreier Sende-Automat
 [boot/boot_sender.hpp](boot/boot_sender.hpp) (nicht blockierend, ohne Heap); auf dem ESP32 bindet ihn
-`sensact_firmware/main/node_canflasher.hh` ein (Antworten aus dem Nodemaster-Empfang, `poll()` im
+`sensact_firmware/esp32_firmware/main/node_canflasher.hh` ein (Antworten aus dem Nodemaster-Empfang, `poll()` im
 20-ms-Takt, ws-Namespace `canflash`). Im manuellen Modus der Seite „Ein-/Ausgänge“ laufen die Hosts
 nicht – dann auch keine Übertragung.
 

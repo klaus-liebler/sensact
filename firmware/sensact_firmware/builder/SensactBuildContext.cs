@@ -54,6 +54,11 @@ public sealed class SensactBuildContext : Esp32BuildContextBase
 	// P_WEB/"templates"), Phases/GenerateSensactFiles.cs.
 	public static readonly string WebTemplatesDir = Path.Combine(RootDirStatic, "web", "templates");
 
+	// Das ESP-IDF-Projekt der ESP32-Stationen (CMakeLists.txt, main/, sdkconfig, partitions.csv,
+	// littlefs_filesystem/, deploy/); idf.py laeuft dort, build/ liegt dort.
+	public static readonly string Esp32FirmwareDir = Path.Combine(RootDirStatic, "esp32_firmware");
+	public override string IdfProjectDir => Esp32FirmwareDir;
+
 	public SensactBuildContext(string[] args) : base(args)
 	{
 	}

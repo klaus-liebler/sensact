@@ -63,15 +63,17 @@ namespace sensact::apps
 		return quarterHour >= start || quarterHour < end;
 	}
 
-	// SOUNDS[0] ist "kein Sound" (nullptr) -- nie an die HAL durchreichen
+	// SOUNDS[0] ist "kein Sound" (nullptr) -- nie an die HAL durchreichen.
+	// Stumm (OFF) oder Lautstaerke 0: gar nicht abspielen. PlayMP3 mit Lautstaerke 0 hiesse fuer den
+	// AudioPlayer "Lautstaerke nicht aendern" -- es klang dann mit der zuletzt gesetzten.
 	void cSound::Play(iSensactContext *ctx, uint8_t volume)
 	{
-		if (SOUNDS[sound] == nullptr)
+		if (SOUNDS[sound] == nullptr || this->muted || volume == 0)
 		{
 			ctx->StopSound();
 			return;
 		}
-		ctx->PlayMP3(this->muted ? 0 : volume, SOUNDS[sound], SONGS_LEN[sound]);
+		ctx->PlayMP3(volume, SOUNDS[sound], SONGS_LEN[sound]);
 	}
 	eAppCallResult cSound::Loop(iSensactContext *ctx)
 	{

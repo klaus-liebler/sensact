@@ -430,10 +430,9 @@ internal static class Program
 	{
 		// Wartungsseite (main/maintenance/index.html) brotli-komprimiert einbetten -- die eigentliche Web-UI
 		// ist stationsspezifisch und kommt mit dem Stationspaket (s. main/CMakeLists.txt, EMBED_FILES)
-		var firmwareRoot = Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!;
 		var maintenanceDir = Path.Combine(SensactBuildContext.GeneratedRoot, "maintenance");
 		Directory.CreateDirectory(maintenanceDir);
-		var html = File.ReadAllBytes(Path.Combine(firmwareRoot, "main", "maintenance", "index.html"));
+		var html = File.ReadAllBytes(Path.Combine(SensactBuildContext.Esp32FirmwareDir, "main", "maintenance", "index.html"));
 		using (var output = File.Create(Path.Combine(maintenanceDir, "index.compressed.br")))
 		using (var brotli = new System.IO.Compression.BrotliStream(output, System.IO.Compression.CompressionLevel.SmallestSize))
 		{
@@ -529,7 +528,7 @@ internal static class Program
 
 	// Nach einer Aenderung am Hausmodell (Editor): nur das Stationspaket (Konfiguration + Web-UI) fuer
 	// das AKTIVE Board neu bauen, KEINE Firmware -- die Basis-Firmware ist stationsneutral. Ergebnis:
-	// deploy/<NODE_ID>/<NODE_ID>.pkg, hochladen ueber die Weboberflaeche (System, "Station Package").
+	// esp32_firmware/deploy/<NODE_ID>/<NODE_ID>.pkg, hochladen ueber die Weboberflaeche (System, "Station Package").
 	// Beispiel: BuildPackage --model Sattlerstrasse16
 	[BuildStep]
 	public static void BuildPackage(IBuildContextEsp32 ctx)
@@ -545,7 +544,7 @@ internal static class Program
 
 	// Nach einer Aenderung an der Basis-Firmware (C++-Code, Schema): Firmware UND Paket fuer das
 	// AKTIVE Board (board_info.json -- das zuletzt per Pipeline/PrepareContextWithRealHardware
-	// vorbereitete, mit seinen echten Zertifikaten), ohne zu flashen, nach deploy/<NODE_ID>/.
+	// vorbereitete, mit seinen echten Zertifikaten), ohne zu flashen, nach esp32_firmware/deploy/<NODE_ID>/.
 	// Anders als PipelineOffline (synthetisches Board-Archiv, falsche Zertifikate) fuer echte Geraete.
 	// Beispiel: BuildForOta --model Sattlerstrasse16
 	[BuildStep]
@@ -587,7 +586,6 @@ internal static class Program
 	{
 		var nodeId = SensactContextLoader.Load(ctx.BoardArchiveDir).NodeId;
 		var modelName = Cli.GetRequiredArgValue(ctx.Args, "--model");
-		var firmwareRoot = Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!;
 		var webUi = Path.Combine(ctx.WebGeneratedDir, "index.compressed.br");
 		if (!File.Exists(webUi))
 		{
@@ -606,7 +604,7 @@ internal static class Program
 		var webUiBytes = File.ReadAllBytes(webUi);
 
 		var compatId = StationPackage.ComputeCompatId();
-		var deployDir = Path.Combine(firmwareRoot, "deploy", nodeId);
+		var deployDir = Path.Combine(SensactBuildContext.Esp32FirmwareDir, "deploy", nodeId);
 		Directory.CreateDirectory(deployDir);
 		var pkgPath = Path.Combine(deployDir, nodeId + ".pkg");
 		var label = $"{nodeId} {DateTime.Now:yyyy-MM-dd HH:mm}";
@@ -615,21 +613,20 @@ internal static class Program
 		Console.WriteLine($"Stationspaket -> {pkgPath} (Konfiguration {config.Length} Byte, Web-UI {webUiBytes.Length} Byte, compatId {StationPackage.Hex(compatId)[..16]}...)");
 
 		// fuer den ersten USB-Flash: Paket und Web-UI ins LittleFS-Abbild (dort erwartet sie der Webmanager)
-		var littlefs = Path.Combine(firmwareRoot, "littlefs_filesystem");
+		var littlefs = Path.Combine(SensactBuildContext.Esp32FirmwareDir, "littlefs_filesystem");
 		Directory.CreateDirectory(littlefs);
 		File.Copy(pkgPath, Path.Combine(littlefs, "station.pkg"), overwrite: true);
 		File.WriteAllBytes(Path.Combine(littlefs, "webui.br"), webUiBytes);
 	}
 
-	// Kopiert die zuletzt gebaute Firmware nach deploy/<NODE_ID>/ und schreibt eine Anleitung dazu.
+	// Kopiert die zuletzt gebaute Firmware nach esp32_firmware/deploy/<NODE_ID>/ und schreibt eine Anleitung dazu.
 	[BuildStep]
 	public static void CollectDeployFiles(IBuildContextEsp32 ctx)
 	{
 		var nodeId = SensactContextLoader.Load(ctx.BoardArchiveDir).NodeId;
-		var firmwareRoot = Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!;
-		var deployDir = Path.Combine(firmwareRoot, "deploy", nodeId);
+		var deployDir = Path.Combine(SensactBuildContext.Esp32FirmwareDir, "deploy", nodeId);
 		Directory.CreateDirectory(deployDir);
-		var firmwareBin = Path.Combine(firmwareRoot, "build", "sensact_firmware.bin");
+		var firmwareBin = Path.Combine(ctx.BuildDir, "sensact_firmware.bin");
 		if (File.Exists(firmwareBin))
 		{
 			File.Copy(firmwareBin, Path.Combine(deployDir, "sensact_firmware.bin"), overwrite: true);

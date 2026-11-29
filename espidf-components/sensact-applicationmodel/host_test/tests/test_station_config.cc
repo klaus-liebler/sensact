@@ -127,8 +127,10 @@ TEST_P(HouseStationConfigTest, CreatesExactlyTheAppsOfTheGeneratedCode)
         EXPECT_TRUE(created.count(name)) << name << " (" << cls << ") fehlt";
 }
 
+// SNSCT_L3_WORK_HS ist seit 2026-11-29 eine CAN-Bus-Station (sensactUp02, stm32_firmware): fuer sie
+// erzeugt der Builder keine ESP32-Stationskonfiguration mehr.
 INSTANTIATE_TEST_SUITE_P(Sattlerstrasse16, HouseStationConfigTest,
-                         ::testing::Values("SNSCT_L0_TECH_HS_1", "SNSCT_NODE_SIDEDOOR", "SNSCT_NODE_TERRASSE", "SNSCT_L3_WORK_HS"));
+                         ::testing::Values("SNSCT_L0_TECH_HS_1", "SNSCT_NODE_SIDEDOOR", "SNSCT_NODE_TERRASSE"));
 
 TEST(StationConfig, BusesComeFromTheHouseModel)
 {

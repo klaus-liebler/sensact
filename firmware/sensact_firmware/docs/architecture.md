@@ -33,10 +33,10 @@ main.cc (app_main)
 
 ## Board-Init
 
-Definiert in `main/hal/board_init_interface.hh` (`IBoardInit`) und je **Board-Typ**
-`main/hal/<BoardType>/board_init.hh` (`sensact::BoardInit`), z. B. `main/hal/SensactHsNano3/`.
+Definiert in `esp32_firmware/main/hal/board_init_interface.hh` (`IBoardInit`) und je **Board-Typ**
+`esp32_firmware/main/hal/<BoardType>/board_init.hh` (`sensact::BoardInit`), z. B. `esp32_firmware/main/hal/SensactHsNano3/`.
 Welcher Board-Typ eine Station hat, steht im Hausmodell (`<station board="…">`); der Builder
-schreibt ihn als `HAL_DIR` in `generated/cmake/config.json`, `main/CMakeLists.txt` nimmt
+schreibt ihn als `HAL_DIR` in `generated/cmake/config.json`, `esp32_firmware/main/CMakeLists.txt` nimmt
 `hal/${HAL_DIR}` in den Include-Pfad. Ausnahme `MONITORING` (keine Station eines Hauses, eigenes
 Verzeichnis). `app_main()` erzeugt genau eine Instanz von `sensact::BoardInit : IBoardInit`.
 `IBoardInit` definiert drei Methoden:
@@ -56,13 +56,13 @@ stellt: Temperatursensor-Handle, `aCANMessageBuilderParser*`, NVS-Partitionsname
 Hostname sowie den Plugin-Vektor (für zusätzliche board-eigene Webmanager-Plugins,
 z.B. Fingerprint/Journal).
 
-`main/hal/<BoardType>/` existiert für die Board-Typen des Katalogs (`model/catalog.xml`):
+`esp32_firmware/main/hal/<BoardType>/` existiert für die Board-Typen des Katalogs (`model/catalog.xml`):
 `SensactHsNano3`, `SensactUpHs`, `SensactUp3`, `SensactUpControl` (verbindet den
 Fingerabdruckleser mit der ersten Fingerprint-App der Konfiguration), `SensactOutdoor`
 (Milight-Empfänger → erste Milight-App), dazu `MONITORING`. Eine neue Station mit einem
 vorhandenen Board-Typ braucht keinen neuen Code.
 
-## HAL-Board-Varianten (`main/hal/hal_sensact*.hh`)
+## HAL-Board-Varianten (`esp32_firmware/main/hal/hal_sensact*.hh`)
 
 Gemeinsame Basis `hal_esp32.hh` (`sensact::hal::cESP32`, TWAI/CAN, GPIO, UART,
 MCPWM, Temperatursensor). Board-spezifische Ableitungen:
@@ -101,7 +101,7 @@ Apps an und trägt sie in `cApplications` ein: `Get(id)` (lokale App oder `nullp
 auf einer anderen Station läuft), `AppIdCount()`, `AppName(id)`, `FindFirst(eAppType)`.
 `eApplicationID` kennt in der Firmware nur `MASTER`/`NO_APPLICATION`, alle anderen Nummern sind
 Werte ohne Namen; die Namen kommen aus der Konfiguration. Ohne gültige Konfiguration läuft die
-Station im **Sicherheitsmodus**: keine Apps, eingebaute Wartungsseite (`main/maintenance/`),
+Station im **Sicherheitsmodus**: keine Apps, eingebaute Wartungsseite (`esp32_firmware/main/maintenance/`),
 Paket- und Firmware-Upload funktionieren.
 
 - Kommandos und Statusbelegung jeder App:
@@ -110,7 +110,7 @@ Paket- und Firmware-Upload funktionieren.
 - Host-Unit-Tests (GoogleTest, ohne ESP32):
   [sensact-applicationmodel/host_test/README.md](../../../espidf-components/sensact-applicationmodel/host_test/README.md).
   Keine App bindet ESP-IDF ein; Hardware-nahe Anbindungen (z. B. der Milight-Funkempfänger)
-  liegen als Adapter im Board-Init (`main/hal/<BoardType>/board_init.hh`).
+  liegen als Adapter im Board-Init (`esp32_firmware/main/hal/<BoardType>/board_init.hh`).
 
 ## Cross-Cutting
 
@@ -147,7 +147,7 @@ Testserver (`testserver/`, simuliert u. a. das Firmware-Log) und den Dev-Server.
 
 ## Bekannt tote/veraltete Teile
 
-`main/__archive/` – nicht im Build referenziert (`.ccold`/`.hhold`-Endungen,
+`esp32_firmware/main/__archive/` – nicht im Build referenziert (`.ccold`/`.hhold`-Endungen,
 veraltete APIs).
 
 ## Wifimanager

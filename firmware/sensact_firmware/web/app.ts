@@ -66,7 +66,9 @@ document.addEventListener("DOMContentLoaded", (_) => {
     { icon: "book", group: "Diagnose", description: "Ereignisse der Station" })
   app.AddScreenController("canflash", new RegExp("^/canflash$"), html`<span>CAN-Bus-Stationen flashen</span>`, new CanFlashController(app),
     { title: "CAN-Bus-Stationen flashen", icon: "can", group: "Gerät", description: "Firmware einer Station am CAN-Bus (sensactUp) über diese Station übertragen" })
-  app.AddTerminal()
+  // Die Heartbeats der Standby-Netzteile (STDBY_*) kommen mehrmals pro Sekunde -- standardmaessig ausgeblendet
+  app.AddTerminal([], {}, { hideFilters: [{ id: "stdby", label: "Ohne STDBY_", needle: "STDBY_",
+    title: "Zeilen mit STDBY_ (Heartbeats der Standby-Netzteile) ausblenden" }] })
   app.AddScreenController("system", new RegExp("^/system$"), html`<span>System</span>`, new SystemController(app),
     { icon: "chip", group: "Gerät", description: "Firmware, Stationspaket, Dateien, Neustart" })
   if(CFG.WIFI_ENABLED)

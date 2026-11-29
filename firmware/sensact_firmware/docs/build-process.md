@@ -104,9 +104,9 @@ Alle von `builder` erzeugten Dateien liegen unter `sensact_firmware/generated/`
 | `sensactapps` (digitaler Zwilling für Web-UI) | `generated/sensact_appsbuilder/` (eigenes npm-Paket) | `GenerateSensactFiles` |
 | App-Nummern/-Namen für die Web-UI | `generated/sensact_applicationids/` (eigenes npm-Paket) | `GenerateSensactFiles` |
 | Web-Bundle (komprimiert) | `generated/web/index.compressed.br` | `BuildWebApp`; geht als Abschnitt 1 ins Stationspaket (`BuildStationPackage`), **nicht** mehr in die Firmware |
-| Wartungsseite (komprimiert) | `generated/maintenance/index.compressed.br` | `BuildFirmware` aus `main/maintenance/index.html`, eingebettet via `main/CMakeLists.txt` (`EMBED_FILES`) |
-| Stationspaket | `deploy/<NODE_ID>/<NODE_ID>.pkg`, Kopie in `littlefs_filesystem/station.pkg` | `BuildStationPackage` (Web-UI + Stationskonfiguration) |
-| Board-Zertifikat/-Key | `<BoardsDir>\<mac-dir>\certificates\` | `GenerateCertificates`, eingebettet via `main/CMakeLists.txt` (`EMBED_TXTFILES`) |
+| Wartungsseite (komprimiert) | `generated/maintenance/index.compressed.br` | `BuildFirmware` aus `esp32_firmware/main/maintenance/index.html`, eingebettet via `esp32_firmware/main/CMakeLists.txt` (`EMBED_FILES`) |
+| Stationspaket | `esp32_firmware/deploy/<NODE_ID>/<NODE_ID>.pkg`, Kopie in `esp32_firmware/littlefs_filesystem/station.pkg` | `BuildStationPackage` (Web-UI + Stationskonfiguration) |
+| Board-Zertifikat/-Key | `<BoardsDir>\<mac-dir>\certificates\` | `GenerateCertificates`, eingebettet via `esp32_firmware/main/CMakeLists.txt` (`EMBED_TXTFILES`) |
 
 Cross-Repo-Konsumenten (die npm-Pakete in `npm-packages/@klaus-liebler/*` sowie
 `web/` selbst) referenzieren die generierten TS-Pakete per relativem
@@ -145,14 +145,14 @@ Aufruf: `dotnet run --project builder -- <Phase> [Argumente]` (aus dem
 | `GenerateModelFilesForHostTests --out <Verzeichnis>` | Wie `GenerateModelFiles`, aber immer aus dem Testmodel, in ein beliebiges Verzeichnis und **ohne** die Enum-Quellen nach `best_binary_buffers_schema/` zu kopieren. Wird automatisch von den Host-Unit-Tests der Apps aufgerufen (s. "Tests" unten). |
 | `SelectBoard --nodeId <NODE_ID>` | Macht das **echte** Board einer Station zum aktiven Board (`board_info.json`), ohne dass es angeschlossen ist: sucht im Board-Archiv nach `sensact.json`/`node_id`, ignoriert synthetische Boards (`PipelineOffline`), nimmt bei mehreren das zuletzt angeschlossene. |
 | `BuildPackageFor --nodeId <NODE_ID> --model <Name>` | `SelectBoard` + `BuildPackage`, danach wird das vorher aktive Board wiederhergestellt. So baut der Editor (Knopf "Stationspaket bauen"). |
-| `BuildPackage --model <Name>` | **Nach einer Änderung am Hausmodell:** nur das Stationspaket für das aktive Board (Generierung → Web-App → Paket), keine Firmware. Ergebnis `deploy/<NODE_ID>/<NODE_ID>.pkg`, Upload über die Weboberfläche (System → Station Package), das Gerät startet danach neu. |
+| `BuildPackage --model <Name>` | **Nach einer Änderung am Hausmodell:** nur das Stationspaket für das aktive Board (Generierung → Web-App → Paket), keine Firmware. Ergebnis `esp32_firmware/deploy/<NODE_ID>/<NODE_ID>.pkg`, Upload über die Weboberfläche (System → Station Package), das Gerät startet danach neu. |
 | `BuildForOta --model <Name>` | **Nach einer Änderung an der Basis-Firmware:** Firmware und Paket für das **aktive** (echte) Board, ohne zu flashen (Host-Tests → Generierung → Web-App → Paket → Firmware → Deploy). Bricht ab, wenn das aktive Board keine Station des Modells ist. Anders als `PipelineOffline` mit den echten Zertifikaten des Boards. |
-| `BuildStationPackage --model <Name>` | Stationspaket aus der zuletzt gebauten Web-UI (Abschnitt 1) und der Stationskonfiguration aus `model/<Name>.xml` (Abschnitt 2, `StationConfigWriter`): `deploy/<NODE_ID>/<NODE_ID>.pkg`, zusätzlich als `station.pkg`/`webui.br` ins LittleFS-Quellverzeichnis (`littlefs_filesystem/`) für den ersten USB-Flash. Läuft vor `BuildFirmware`. |
-| `CollectDeployFiles` | Kopiert `build/sensact_firmware.bin` nach `deploy/<NODE_ID>/` und schreibt eine `README.txt` mit der Upload-Reihenfolge. |
+| `BuildStationPackage --model <Name>` | Stationspaket aus der zuletzt gebauten Web-UI (Abschnitt 1) und der Stationskonfiguration aus `model/<Name>.xml` (Abschnitt 2, `StationConfigWriter`): `esp32_firmware/deploy/<NODE_ID>/<NODE_ID>.pkg`, zusätzlich als `station.pkg`/`webui.br` ins LittleFS-Quellverzeichnis (`esp32_firmware/littlefs_filesystem/`) für den ersten USB-Flash. Läuft vor `BuildFirmware`. |
+| `CollectDeployFiles` | Kopiert `build/sensact_firmware.bin` nach `esp32_firmware/deploy/<NODE_ID>/` und schreibt eine `README.txt` mit der Upload-Reihenfolge. |
 | `RunHostTests` | Baut und startet die Host-Unit-Tests der Apps (s. "Tests"); Teil von `Pipeline`/`PipelineOffline`. |
 | `GenerateSensactFiles` | Baut `sensact_sendCommandImplementation`/`sensact_appsbuilder` aus Templates (`web/templates/*.template.ts`) + Hausmodell-`.inc`-Snippets. |
 | `BuildWebApp` | Vite-Build des `web/`-Projekts + Brotli-Kompression. |
-| `BuildFirmware` | `export.bat && idf.py build` (ein einziger verketteter Prozess). |
+| `BuildFirmware` | `export.bat && idf.py build` in `esp32_firmware/` (ein einziger verketteter Prozess). |
 | `FlashFirmware [--resetNVSPartition]` | Flasht (nur unverschlüsselter Pfad implementiert; ist der Flash-Encryption-Key im Board-Archiv als aktiviert markiert, bricht die Phase bewusst ab). `--resetNVSPartition` löscht zusätzlich die NVS-Partition (WLAN-/Usersettings vergessen). |
 | `Pipeline --model <Name> [--resetNVSPartition]` | Kompletter Zyklus für ein angeschlossenes Board: `PrepareContextWithRealHardware` → `RunHostTests` → `GenerateModelFiles` → `GenerateBestBinaryBufferFiles` → `GenerateRuntimeConfig` → `GenerateCertificates` → `GenerateSensactFiles` → `BuildWebApp` → `BuildStationPackage` → `BuildFirmware` → `CollectDeployFiles` → `FlashFirmware`. |
 | `PipelineOffline --nodeId <NODE_ID> --model <Name>` | Wie `Pipeline`, aber mit `PrepareContextWithCommandLineArguments` statt echter Hardware und ohne `FlashFirmware` – für Builds ohne angeschlossenes Board. |
@@ -198,11 +198,12 @@ Verbindungen.
   Builder-Aufrufe bis `BuildFirmware`/`FlashFirmware` in PowerShell oder `cmd.exe`
   ausführen.
 - **`Konnte Repo-Wurzel nicht finden`**: `FindRootDir()` (gemeinsame Bibliothek
-  `dotnet_libs/firmware_builder_common`, `BuildContextPaths.cs`)
-  erwartet die `CMakeLists.txt` ausschließlich im unmittelbar übergeordneten
-  Verzeichnis von `builder/` – kein generisches Aufwärtssuchen darüber hinaus.
-  Tritt z.B. auf, wenn `builder/` versehentlich in ein anderes Verzeichnis
-  kopiert wurde, ohne die zugehörige `CMakeLists.txt` mitzunehmen.
+  `dotnet_libs/firmware_builder_common`, `BuildContextPaths.cs`) sucht vom Builder-Ausgabeordner
+  aufwärts das Verzeichnis, dessen `builder/` ein `*.csproj` enthält (oder, wie früher, neben einer
+  `CMakeLists.txt` liegt). Das ESP-IDF-Projekt selbst liegt in `esp32_firmware/`
+  (`SensactBuildContext.IdfProjectDir`).
+- **Git-Bash/MSYS2 als Elternprozess**: auch eine aus Git-Bash gestartete PowerShell erbt `MSYSTEM` –
+  vorher `Remove-Item Env:MSYSTEM`.
 - **Zertifikatsfehler beim Flashen**: prüfen, ob die Root-CA unter `CertsDir`
   existiert (wird nicht automatisch von `GenerateCertificates` angelegt, nur
   die board-spezifischen Zertifikate sind lazy-generiert).
