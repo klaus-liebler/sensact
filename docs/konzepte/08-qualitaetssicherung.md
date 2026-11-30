@@ -7,7 +7,7 @@ wie möglich am PC geprüft – auf vier Ebenen:
 flowchart LR
     M["Modellprüfung<br/>XSD · Katalog · Kommandos<br/>Editor + Builder"] --> H["Host-Tests der Apps<br/>GoogleTest, ~170 Tests<br/>vor jedem Build"]
     H --> E["Editor-Selbsttest<br/>editor_tests"]
-    E --> R["Emulator<br/>Renode / QEMU<br/>F103-Firmware, rtoos-Treiber"]
+    E --> R["Emulator<br/>Renode / QEMU<br/>F103-Firmware, rto5s-Treiber"]
     R --> G["Erprobung am Gerät<br/>known-issues.md"]
 ```
 
@@ -42,9 +42,9 @@ XSD, Anlegen, Umbenennen mit Verweisen, Löschen mit Reservierung, unveränderte
 
 ## Emulatoren
 
-- **rtoos** prüft seine Treiber (auch den F103-Port: GPIO, I2C mit Errata-Recovery, bxCAN, Timer, DMA,
+- **rto5s** prüft seine Treiber (auch den F103-Port: GPIO, I2C mit Errata-Recovery, bxCAN, Timer, DMA,
   WS2812) mit Selbsttests in **Renode** und **QEMU**, dazu Host-Tests der Compile-Zeit-Konfiguration.
-- **F103-Firmware:** Renode mit einem Modell der sensactUp-Platine (`firmware/sensact_firmware/stm32_firmware/emulation`):
+- **F103-Firmware:** Renode mit einem Modell der sensactUp-Platine (`sensact_firmware/stm32_firmware/emulation`):
   zwei PCA9685, ein CAN-Hub mit einem zweiten, scriptbaren Teilnehmer, WS2812 über Timer und DMA.
   Ein Lauf lädt die Stationskonfiguration, drückt Taster, schickt CAN-Kommandos und liest PWM-Register und
   LED-Farben aus – z. B. „IDENTIFY → alle LEDs blau“, „Türklingel-Kommando → Ecken blinken weiß“.
@@ -68,4 +68,4 @@ sequenceDiagram
 
 Was nur am Gerät geprüft werden kann – Sichtbarkeit der LEDs durch die Abdeckung, Verhalten bei
 gestörtem I2C-Kabel, Ethernet, OTA mit Rollback – steht als offener Punkt mit genauer Prüfanleitung in
-[known-issues.md](../../firmware/sensact_firmware/docs/known-issues.md).
+[known-issues.md](../../sensact_firmware/docs/known-issues.md).

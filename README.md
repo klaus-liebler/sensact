@@ -16,11 +16,11 @@ Weboberfläche, Betrieb und Änderungen.
 | Ordner | Inhalt |
 |---|---|
 | [`docs/`](docs/README.md) | Fachkonzepte und Nutzerdokumentation |
-| [`firmware/sensact_firmware/`](firmware/sensact_firmware/README.md) | ESP32-S3-Basis-Firmware, Builder, Editor, Hausmodell (`model/`), Weboberfläche – mit Entwicklerdokumentation |
-| [`firmware/sensact_firmware/stm32_firmware/`](firmware/sensact_firmware/stm32_firmware/README.md) | Firmware der sensactUp-Stationen (STM32F103) auf rtoos |
+| [`sensact_firmware/`](sensact_firmware/README.md) | ESP32-S3-Basis-Firmware, Builder, Editor, Hausmodell (`model/`), Weboberfläche – mit Entwicklerdokumentation |
+| [`sensact_firmware/stm32_firmware/`](sensact_firmware/stm32_firmware/README.md) | Firmware der sensactUp-Stationen (STM32F103) auf rto5s |
 | [`espidf-components/sensact-applicationmodel/`](espidf-components/sensact-applicationmodel/README.md) | die Apps (gemeinsam für ESP32 und STM32F103) mit Host-Tests |
 | `espidf-components/sensact-middleware/`, `sensact-hal/`, `sensactcommon/` | CAN-Codec, HAL-Basis, gemeinsame Typen |
-| `firmware/sensact_firmware_stm32/`, `firmware/firmwareCubeIDE/` | Altfirmware der STM32F407-Station |
+| ~~`firmware/`~~ | Altfirmware (`sensact_firmware_stm32`, `firmwareCubeIDE`) und CAN-Werkzeuge: am 2026-11-30 entfernt, nur noch in der git-Historie |
 | `pcb/` | Platinen (KiCad) |
 | `doc/` | Datenblätter |
 | `runware/` | PC-Werkzeuge (UDP-Monitor) |

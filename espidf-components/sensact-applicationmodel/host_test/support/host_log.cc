@@ -1,6 +1,6 @@
-// Sink fuer das rtoos-Log (RTOS_LOG_*) der Apps in den Host-Tests. Standardmaessig still; mit der
+// Sink fuer das rto5s-Log (RTOS_LOG_*) der Apps in den Host-Tests. Standardmaessig still; mit der
 // Umgebungsvariable SENSACT_TEST_LOG=1 gehen alle Zeilen auf stdout (hilfreich beim Debuggen eines
-// fehlschlagenden Tests), im Konsolenformat von rtoos, ohne Farben.
+// fehlschlagenden Tests), im Konsolenformat von rto5s, ohne Farben.
 #include <array>
 #include <cstdio>
 #include <cstdlib>

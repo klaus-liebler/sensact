@@ -2,11 +2,11 @@
 
 Für den Betreuer der Anlage: Wie man Taster umbelegt, Geräte ergänzt, Stationen aktualisiert und Störungen
 findet. Hintergründe stehen in den [Fachkonzepten](../README.md#fachkonzepte); Einrichtung der
-Entwicklungsumgebung in [build-process.md](../../firmware/sensact_firmware/docs/build-process.md).
+Entwicklungsumgebung in [build-process.md](../../sensact_firmware/docs/build-process.md).
 
 ## Vorbereitung (einmal je PC)
 
-- Checkout von `sensact` und der Nachbar-Repos unter `C:\repos\` ([repo-map.md](../../firmware/sensact_firmware/docs/repo-map.md)).
+- Checkout von `sensact` und der Nachbar-Repos unter `C:\repos\` ([repo-map.md](../../sensact_firmware/docs/repo-map.md)).
 - .NET-SDK für Editor und Builder; für Firmware-Builds zusätzlich ESP-IDF bzw. GCC 16 (F103).
 - Zugriff auf das Board-Archiv (Zertifikate, Kennwörter der Stationen).
 - Befehle des Builders aus **PowerShell** ausführen, nicht aus Git-Bash.
@@ -21,7 +21,7 @@ flowchart LR
     A["1 Editor starten"] --> B["2 ändern"] --> C["3 Prüfung grün,<br/>speichern"] --> D["4 Stationspaket<br/>bauen"] --> E["5 im Browser<br/>hochladen"] --> F["6 prüfen"] --> G["7 committen"]
 ```
 
-1. **Editor starten** – im Ordner `firmware/sensact_firmware`:
+1. **Editor starten** – im Ordner `sensact_firmware`:
    ```
    dotnet run --project editor
    ```
@@ -40,7 +40,7 @@ flowchart LR
    - **Löschen:** nur möglich, wenn keine andere App mehr auf diese verweist („Verwendet von“ ist leer);
      die Nummer bleibt reserviert.
    - Stationen und Erweiterungsbausteine werden (noch) direkt in der XML-Datei bearbeitet, s.
-     [model/README.md](../../firmware/sensact_firmware/model/README.md).
+     [model/README.md](../../sensact_firmware/model/README.md).
 
 3. **Prüfen und speichern** – der Kasten „Prüfung“ unten muss „alles in Ordnung“ melden, oben steht dann
    „keine Fehler“. Erst dann ist **Speichern** möglich. Typische Meldungen und was sie bedeuten:
@@ -84,7 +84,7 @@ flowchart LR
 Diese Stationen haben kein Netzwerk; ihre Konfiguration steckt in der Firmware.
 
 ```
-cd firmware/sensact_firmware
+cd sensact_firmware
 dotnet run --project builder -- GenerateCanStationFiles --model Sattlerstrasse16 --nodeId SNSCT_L1_LVNG_UP
 cd stm32_firmware
 cmake --preset lvng
@@ -93,7 +93,7 @@ cmake --build --preset lvng
 
 (Küche: `--nodeId SNSCT_L1_KTCH_UP`, Preset `ktch`.) Dann mit ST-Link über den SWD-Stecker flashen,
 beim ersten Mal im Reset-Modus (Taster SW2 halten) – Befehle in
-[stm32_firmware/README.md](../../firmware/sensact_firmware/stm32_firmware/README.md#flashen).
+[stm32_firmware/README.md](../../sensact_firmware/stm32_firmware/README.md#flashen).
 Nach dem Start blinkt die Status-LED kurz einmal je Sekunde; 5 Hz heißt „keine gültige Konfiguration“.
 
 ## Firmware einer ESP32-Station aktualisieren
@@ -122,7 +122,7 @@ neue Firmware und neue Pakete, und die F103-Stationen eine neu gebaute Firmware.
    Board-Typ aus `model/catalog.xml`; Erweiterungsbausteine (`<extension>`) mit Bus und Adresse eintragen.
 2. Apps im Editor ergänzen.
 3. Gerät per USB anschließen, im Board-Archiv `sensact.json` mit dem Stationsnamen anlegen
-   ([board-provisioning.md](../../firmware/sensact_firmware/docs/board-provisioning.md)).
+   ([board-provisioning.md](../../sensact_firmware/docs/board-provisioning.md)).
 4. Alles bauen und flashen:
    ```
    dotnet run --project builder -- Pipeline --model Sattlerstrasse16
@@ -131,7 +131,7 @@ neue Firmware und neue Pakete, und die F103-Stationen eine neu gebaute Firmware.
 5. WLAN einrichten (falls nötig) über den eigenen Zugangspunkt der Station, dann im Hausnetz prüfen.
 
 Ein **neuer Board-Typ** braucht zusätzlich Code (Board-Initialisierung) und einen Katalogeintrag –
-Entwicklersache, s. [board-provisioning.md](../../firmware/sensact_firmware/docs/board-provisioning.md).
+Entwicklersache, s. [board-provisioning.md](../../sensact_firmware/docs/board-provisioning.md).
 
 ## Störungen finden
 
@@ -158,5 +158,5 @@ Für Rückfragen an Entwickler: im Terminal **Speichern** (Log-Export) und das J
 ## Bekannte offene Punkte
 
 Was noch nicht am Gerät erprobt ist oder aussteht, steht in
-[known-issues.md](../../firmware/sensact_firmware/docs/known-issues.md) – vor größeren Änderungen
+[known-issues.md](../../sensact_firmware/docs/known-issues.md) – vor größeren Änderungen
 einen Blick hineinwerfen.

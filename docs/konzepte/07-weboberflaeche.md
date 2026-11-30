@@ -69,7 +69,7 @@ schalten (die Kommandos gehen dann über CAN).
 ## Mobile Bedienung (`/mobil`)
 
 Für das Telefon gibt es unter `/mobil` eine zweite Oberfläche ohne Anwendungs-Shell
-(`firmware/sensact_firmware/web/mobile/`). Sie steckt im selben Bundle (die Station liefert für jeden Pfad
+(`sensact_firmware/web/mobile/`). Sie steckt im selben Bundle (die Station liefert für jeden Pfad
 dieselbe Seite aus); `app.ts` startet bei diesem Pfad statt der Shell nur das Element `<sensact-mobile>`.
 Datenquelle ist dieselbe erzeugte App-Liste wie bei „Apps der Station“: daraus werden Dimmer
 (`SinglePwmApplication`), Schaltausgänge `POWIT_*` (`OnOffApplication`) und Rollläden `BLIND_*` genommen und
@@ -102,7 +102,7 @@ Stationspaket vorhanden ist (Sicherheitsmodus), und bietet Paket-Upload, Firmwar
 
 ## Entwickeln ohne Gerät
 
-`npm run wss` und `npm run dev:testserver` in `firmware/sensact_firmware/web/` starten einen Testserver,
+`npm run wss` und `npm run dev:testserver` in `sensact_firmware/web/` starten einen Testserver,
 der die Station mit allen Namensräumen nachbildet (inkl. simuliertem Firmware-Log), und den
 Vite-Dev-Server unter `https://localhost:5173`. Die Bilder dieser Dokumentation stammen von dort.
 Gegen ein echtes Gerät leitet `npm run dev` die WebSocket-Verbindung per Proxy weiter (eigenes Login).

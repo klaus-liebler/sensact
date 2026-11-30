@@ -6,7 +6,7 @@ daraus erzeugt. Es liegt als XML im Git und wird im [Editor](#bearbeiten) oder v
 
 | Datei | Inhalt |
 |---|---|
-| `firmware/sensact_firmware/model/Sattlerstrasse16.xml` | das Haus: Stationen, Erweiterungen, Apps |
+| `sensact_firmware/model/Sattlerstrasse16.xml` | das Haus: Stationen, Erweiterungen, Apps |
 | `model/catalog.xml` | was es an Hardware gibt: Board-Typen und Erweiterungs-Chips |
 | `model/Testmodel.xml` | kleines Haus für die automatischen Tests |
 | `model/schema/sensact-house.xsd`, `sensact-catalog.xsd` | Aufbau, Datentypen, Hilfetexte (der Editor baut seine Formulare daraus) |
@@ -194,4 +194,4 @@ Prüfung. Gespeichert wird nur ein fehlerfreies Modell, und nur die geänderten 
 werden angefasst (saubere Git-Diffs). Umbenennen zieht alle Verweise mit; die Nummer bleibt.
 
 Bedienung Schritt für Schritt: [Betrieb und Änderungen](../nutzer/betrieb-und-aenderungen.md).
-Regeln und Schreibweisen im Detail: [model/README.md](../../firmware/sensact_firmware/model/README.md).
+Regeln und Schreibweisen im Detail: [model/README.md](../../sensact_firmware/model/README.md).

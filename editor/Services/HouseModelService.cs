@@ -42,7 +42,7 @@ public sealed class HouseModelService
 
 	public HouseModelService(IConfiguration config, IWebHostEnvironment env)
 	{
-		ModelDir = Path.GetFullPath(Path.Combine(env.ContentRootPath, config["ModelDir"] ?? "../firmware/sensact_firmware/model"));
+		ModelDir = Path.GetFullPath(Path.Combine(env.ContentRootPath, config["ModelDir"] ?? "../sensact_firmware/model"));
 		HouseXsdPath = Path.Combine(ModelDir, "schema", "sensact-house.xsd");
 		Catalog = Catalog.Load(Path.Combine(ModelDir, "catalog.xml"));
 		Schema = new AppSchema(HouseXsdPath);

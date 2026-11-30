@@ -7,7 +7,7 @@ Der Katalog ordnet jedem Board-Typ eine Firmware-Familie zu:
 | Familie | Boards | Stationen im Haus | Konfiguration | Update |
 |---|---|---|---|---|
 | `esp32` – **Basis-Firmware** | SensactHsNano3, SensactUpHs, SensactUp3, SensactUpControl, SensactOutdoor (ESP32-S3) | TECH_HS_1, L3_WORK_HS, SIDEDOOR, TERRASSE | **Stationspaket**, im Browser hochgeladen | OTA im Browser |
-| `stm32f103` – **rtoos-Firmware** | SensactUp02 (sensactUp Rev 0.2, STM32F103CB, 128 KB Flash, 20 KB RAM) | L1_LVNG_UP, L1_KTCH_UP | einkompiliert (Format wie im Stationspaket) | über CAN (Bootloader; einmalig SWD) |
+| `stm32f103` – **rto5s-Firmware** | SensactUp02 (sensactUp Rev 0.2, STM32F103CB, 128 KB Flash, 20 KB RAM) | L1_LVNG_UP, L1_KTCH_UP | einkompiliert (Format wie im Stationspaket) | über CAN (Bootloader; einmalig SWD) |
 | `stm32-legacy` – Altfirmware | SensactHs08 (STM32F407) | L3_TECH_HS_1 | generierter C++-Code | ST-Link |
 
 Gemeinsam ist allen: dieselben App-Nummern, dieselben Kommandos, derselbe CAN-Bus. Die ESP32- und die
@@ -77,11 +77,11 @@ fest im Firmware-Image, und ein neues Paket wird erst nach vollständiger Prüfu
 - **Uhrzeit:** per SNTP; zeitgesteuerte Apps (Dämmerungs-Timer, Tag/Nacht-Lautstärke) warten, bis die
   Uhr gestellt ist.
 
-## STM32F103-Stationen (sensactUp) auf rtoos
+## STM32F103-Stationen (sensactUp) auf rto5s
 
 Die Unterputz-Stationen im Wohnzimmer und in der Küche sind sensactUp-Platinen von 2015 mit sehr wenig
-Speicher und ohne Netzwerk. Ihre Firmware (`firmware/sensact_firmware/stm32_firmware`) läuft auf
-[rtoos](https://github.com/klaus-liebler/rtoos), einem C++26-Echtzeitbetriebssystem, dessen Treiber ihre
+Speicher und ohne Netzwerk. Ihre Firmware (`sensact_firmware/stm32_firmware`) läuft auf
+[rto5s](https://github.com/klaus-liebler/rto5s), einem C++26-Echtzeitbetriebssystem, dessen Treiber ihre
 Konfiguration als Template-Argument bekommen und zur Compile-Zeit gegen Referenzhandbuch, Datenblatt und
 Errata geprüft werden – ohne Laufzeitkosten.
 
@@ -144,12 +144,12 @@ einem zweiten, scriptbaren Teilnehmer, WS2812 über Timer und DMA). Damit lassen
 CAN-Kommandos und die resultierenden PWM- und LED-Werte ohne Hardware prüfen (s.
 [Qualitätssicherung](08-qualitaetssicherung.md)).
 
-Pinbelegung, Bauen, Flashen: [stm32_firmware/README.md](../../firmware/sensact_firmware/stm32_firmware/README.md).
+Pinbelegung, Bauen, Flashen: [stm32_firmware/README.md](../../sensact_firmware/stm32_firmware/README.md).
 
 ## Altfirmware (STM32F407)
 
 `SNSCT_L3_TECH_HS_1` (SensactHs08) läuft weiter mit der alten STM32-Firmware
-(`firmware/sensact_firmware_stm32`, `firmware/firmwareCubeIDE`), die ihre Apps selbst implementiert. Sie
+(früher `firmware/sensact_firmware_stm32` und `firmware/firmwareCubeIDE`, seit 2026-11-30 nur noch in der git-Historie), die ihre Apps selbst implementiert. Sie
 bekommt ihren Teil des Hausmodells als generierte C++-Dateien (`applicationInitializers.inc` u. a.).
 Auf dem Bus ist sie von den anderen Stationen nicht zu unterscheiden. Eine Umstellung auf die gemeinsamen
 Apps (wie beim F103) ist möglich, aber nicht geplant.

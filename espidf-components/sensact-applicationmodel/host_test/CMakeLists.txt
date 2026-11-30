@@ -14,16 +14,16 @@ get_filename_component(APPMODEL_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 get_filename_component(SENSACT_REPO_DIR "${APPMODEL_DIR}/../.." ABSOLUTE)
 
 # Geschwister-Repo klaus-liebler/espidf-components (common.hh, errorcodes.hh, crgb.hh, ...).
-# Gleiche Annahme wie EXTRA_COMPONENT_DIRS in firmware/sensact_firmware/CMakeLists.txt.
+# Gleiche Annahme wie EXTRA_COMPONENT_DIRS in sensact_firmware/CMakeLists.txt.
 set(ESPIDF_COMPONENTS_DIR "${SENSACT_REPO_DIR}/../espidf-components" CACHE PATH
     "Checkout von klaus-liebler/espidf-components")
-# Geschwister-Repo klaus-liebler/rtoos: die Apps loggen ueber rtos/log/log.hpp (nur Header), wie
+# Geschwister-Repo klaus-liebler/rto5s: die Apps loggen ueber rtos/log/log.hpp (nur Header), wie
 # auf dem STM32F103; support/host_log.cc ist der Sink.
-set(RTOOS_DIR "${SENSACT_REPO_DIR}/../rtoos" CACHE PATH "Checkout von klaus-liebler/rtoos")
-if(NOT EXISTS "${RTOOS_DIR}/include/rtos/log/log.hpp")
-    message(FATAL_ERROR "${RTOOS_DIR}/include/rtos/log/log.hpp fehlt: rtoos neben sensact auschecken")
+set(RTO5S_DIR "${SENSACT_REPO_DIR}/../rto5s" CACHE PATH "Checkout von klaus-liebler/rto5s")
+if(NOT EXISTS "${RTO5S_DIR}/include/rtos/log/log.hpp")
+    message(FATAL_ERROR "${RTO5S_DIR}/include/rtos/log/log.hpp fehlt: rto5s neben sensact auschecken")
 endif()
-set(SENSACT_BUILDER_DIR "${SENSACT_REPO_DIR}/firmware/sensact_firmware/builder" CACHE PATH
+set(SENSACT_BUILDER_DIR "${SENSACT_REPO_DIR}/sensact_firmware/builder" CACHE PATH
     "C#-Builder von sensact_firmware (erzeugt die Modell-.inc-Dateien)")
 # Leer lassen = Modell-Dateien beim Konfigurieren per Builder frisch erzeugen (empfohlen).
 # Alternativ ein Verzeichnis mit bereits erzeugten Dateien angeben (Struktur wie die Ausgabe
@@ -39,7 +39,7 @@ endforeach()
 # ---------------------------------------------------------------------------------------------
 # Modell-Dateien (.inc) aus dem Testmodel des Builders erzeugen. Bewusst bei JEDEM Konfigurieren
 # frisch, damit die Tests nie gegen veraltete Generator-Ausgaben laufen (genau das war beim
-# Anlegen dieser Tests mit firmware/sensact_firmware/generated/ der Fall). CONFIGURE_DEPENDS
+# Anlegen dieser Tests mit sensact_firmware/generated/ der Fall). CONFIGURE_DEPENDS
 # sorgt dafuer, dass CMake sich neu konfiguriert, sobald sich Generator oder Testmodel aendern.
 # ---------------------------------------------------------------------------------------------
 if(SENSACT_MODEL_DIR STREQUAL "")
@@ -102,7 +102,7 @@ add_library(sensact_apps STATIC
 target_include_directories(sensact_apps PUBLIC
     # Stubs ZUERST, damit sie den gleichnamigen ESP-IDF-Header (common-esp32.hh) verdecken
     "${CMAKE_CURRENT_LIST_DIR}/stubs"
-    "${RTOOS_DIR}/include"
+    "${RTO5S_DIR}/include"
     "${APPMODEL_DIR}"
     "${APPMODEL_DIR}/apps"
     "${_model_out}"

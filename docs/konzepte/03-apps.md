@@ -130,7 +130,7 @@ flowchart TB
     A["Apps<br/>espidf-components/sensact-applicationmodel"]
     I(["iSensactContext"])
     E["ESP32-Basis<br/>cApplicationHost"]
-    F["STM32F103-Firmware<br/>AppHost (rtoos)"]
+    F["STM32F103-Firmware<br/>AppHost (rto5s)"]
     H["Host-Tests (PC)<br/>FakeSensactContext"]
     A --> I
     I --> E
@@ -160,4 +160,4 @@ aber nur ihre eigenen an.
 
 Ein neuer App-Typ ändert die Basis-Firmware (neue Klasse, neues Konfigurationsschema) und damit die
 Kompatibilitätskennung der Stationspakete. Die Schritte – C++-Klasse, Modellklasse, Konfigurationsschema,
-App-Fabrik, XSD, Import – stehen in [model/README.md](../../firmware/sensact_firmware/model/README.md#neuer-app-typ).
+App-Fabrik, XSD, Import – stehen in [model/README.md](../../sensact_firmware/model/README.md#neuer-app-typ).

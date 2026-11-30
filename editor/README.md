@@ -1,6 +1,6 @@
 # Sensact-Editor (erste Version)
 
-Bearbeitet das XML-Hausmodell (`firmware/sensact_firmware/model/*.xml`) im Browser. Liegt im
+Bearbeitet das XML-Hausmodell (`sensact_firmware/model/*.xml`) im Browser. Liegt im
 Repo-Wurzelverzeichnis (nicht Teil der Firmware); Aufrufe von dort aus. ASP.NET Core Blazor mit
 interaktivem Server-Rendering, .NET 11. Lokales Werkzeug ohne Anmeldung, lauscht nur auf
 `localhost`.
@@ -42,4 +42,4 @@ dotnet run --project editor_tests    # Selbsttest der Editor-Logik auf einer Kop
 Aufbau: `Services/AppSchema.cs` (Formularbeschreibung aus dem XSD),
 `Services/HouseModelService.cs` (Laden, Ändern, Prüfen, Speichern),
 `Components/Pages/Home.razor` (Oberfläche). Import, Prüfungen und Codegenerierung kommen aus
-`firmware/sensact_firmware/modellib` – derselbe Code wie im Builder.
+`sensact_firmware/modellib` – derselbe Code wie im Builder.

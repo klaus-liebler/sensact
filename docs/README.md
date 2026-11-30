@@ -14,7 +14,7 @@ Konfigurationen und Weboberflächen der Stationen.
 | eine Station über den Browser bedienen oder prüfen | [Nutzer: Weboberfläche](nutzer/weboberflaeche.md) |
 | etwas an der Anlage ändern (Taster umbelegen, Lampe ergänzen, Firmware aktualisieren) | [Nutzer: Betrieb und Änderungen](nutzer/betrieb-und-aenderungen.md) |
 | verstehen, wie sensact aufgebaut ist und warum | [Fachkonzepte](#fachkonzepte) |
-| am Code arbeiten, bauen, flashen | [Entwicklerdokumentation](../firmware/sensact_firmware/README.md) |
+| am Code arbeiten, bauen, flashen | [Entwicklerdokumentation](../sensact_firmware/README.md) |
 
 ## Fachkonzepte
 
@@ -22,7 +22,7 @@ Konfigurationen und Weboberflächen der Stationen.
 2. [Hausmodell und Katalog](konzepte/02-hausmodell.md) – die Quelle der Wahrheit: Stationen, Hardware, Apps, Nummern
 3. [Apps, Kommandos und Status](konzepte/03-apps.md) – das Verhaltensmodell: wer schickt wem was
 4. [Kommunikation](konzepte/04-kommunikation.md) – CAN-Bus, Nachrichtenformat, Weboberfläche
-5. [Stationen und Firmware](konzepte/05-stationen-und-firmware.md) – ESP32-Basis, STM32F103 auf rtoos, Altknoten
+5. [Stationen und Firmware](konzepte/05-stationen-und-firmware.md) – ESP32-Basis, STM32F103 auf rto5s, Altknoten
 6. [Konfiguration und Auslieferung](konzepte/06-konfiguration-und-auslieferung.md) – Builder, Stationspaket, Updates
 7. [Weboberfläche](konzepte/07-weboberflaeche.md) – Anwendungs-Shell, Arbeitsbereiche, digitaler Zwilling
 8. [Qualitätssicherung](konzepte/08-qualitaetssicherung.md) – Host-Tests, Modellprüfung, Emulatoren
@@ -30,10 +30,10 @@ Konfigurationen und Weboberflächen der Stationen.
 ## Weitere Quellen
 
 - [Referenz aller Apps: Kommandos und Statusbelegung](../espidf-components/sensact-applicationmodel/README.md) – verbindlich
-- [Hausmodell bearbeiten](../firmware/sensact_firmware/model/README.md), [Editor](../editor/README.md)
-- [F103-Firmware (sensactUp)](../firmware/sensact_firmware/stm32_firmware/README.md)
-- [Offene Punkte und Entscheidungen](../firmware/sensact_firmware/docs/known-issues.md) – lebende Liste
-- [Entwurfsentscheidungen zur datengetriebenen Firmware](../firmware/sensact_firmware/docs/concept-modular-firmware.md) – Entscheidungsprotokoll mit Varianten und Begründungen
+- [Hausmodell bearbeiten](../sensact_firmware/model/README.md), [Editor](../editor/README.md)
+- [F103-Firmware (sensactUp)](../sensact_firmware/stm32_firmware/README.md)
+- [Offene Punkte und Entscheidungen](../sensact_firmware/docs/known-issues.md) – lebende Liste
+- [Entwurfsentscheidungen zur datengetriebenen Firmware](../sensact_firmware/docs/concept-modular-firmware.md) – Entscheidungsprotokoll mit Varianten und Begründungen
 
 ## Begriffe
 

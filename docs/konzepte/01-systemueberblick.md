@@ -125,5 +125,5 @@ Mehr in [Konfiguration und Auslieferung](06-konfiguration-und-auslieferung.md).
 
 Der Code liegt im Repo `sensact` (Firmware, Apps, Hausmodell, Builder, Editor, Platinen) und in
 einigen Nachbar-Repos (allgemeine ESP-IDF-Komponenten, Webmanager, npm-Pakete der Oberfläche,
-rtoos, BestBinaryBuffers). Die Landkarte steht in
-[repo-map.md](../../firmware/sensact_firmware/docs/repo-map.md).
+rto5s, BestBinaryBuffers). Die Landkarte steht in
+[repo-map.md](../../sensact_firmware/docs/repo-map.md).

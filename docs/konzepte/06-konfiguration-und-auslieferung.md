@@ -64,7 +64,7 @@ sequenceDiagram
 
 ## Der Builder
 
-Der Builder (`firmware/sensact_firmware/builder`, C#, `dotnet run --project builder -- <Phase>`) führt alle
+Der Builder (`sensact_firmware/builder`, C#, `dotnet run --project builder -- <Phase>`) führt alle
 Schritte aus; die gemeinsame Bibliothek `firmware_builder_common` teilt er mit anderen Projekten.
 
 ```mermaid
@@ -122,8 +122,8 @@ wartet auf das passende Paket – sie wird nicht mit unpassender Konfiguration b
   Schlüssel, Flash-Encryption-Key. `PrepareContextWithRealHardware` liest ein per USB angeschlossenes Gerät
   aus und macht es zum aktiven Board; `SelectBoard` wählt ein bekanntes Gerät ohne Anschluss.
 - **Zertifikate:** je Station ein Zertifikat, signiert von einer privaten CA; HTTPS im Browser.
-- Details: [board-provisioning.md](../../firmware/sensact_firmware/docs/board-provisioning.md),
-  [build-process.md](../../firmware/sensact_firmware/docs/build-process.md).
+- Details: [board-provisioning.md](../../sensact_firmware/docs/board-provisioning.md),
+  [build-process.md](../../sensact_firmware/docs/build-process.md).
 
 ## STM32F103: Firmware und Modell als ein Paket über CAN
 
@@ -176,5 +176,5 @@ Bedienung, zwei Wege mit demselben Ablauf:
 - **PC mit USB-CAN-Adapter:**
   `python -I tools/sensact_f103_flash.py flash build/lvng/sensact_f103.bin --interface gs_usb`.
 
-Protokoll und Einzelheiten: [stm32_firmware/README.md](../../firmware/sensact_firmware/stm32_firmware/README.md#flashen)
-und [boot_protocol.hpp](../../firmware/sensact_firmware/stm32_firmware/boot/boot_protocol.hpp).
+Protokoll und Einzelheiten: [stm32_firmware/README.md](../../sensact_firmware/stm32_firmware/README.md#flashen)
+und [boot_protocol.hpp](../../sensact_firmware/stm32_firmware/boot/boot_protocol.hpp).

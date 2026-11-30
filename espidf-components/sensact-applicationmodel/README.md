@@ -3,7 +3,7 @@
 Eine *App* ist die kleinste adressierbare Einheit des Systems (Taster, Rollladen, Dimmer, …),
 eindeutig über ihre `eApplicationID`. Welche App auf welchem Knoten läuft und wie sie verdrahtet
 ist, beschreibt das Hausmodell
-(`firmware/sensact_firmware/model/Sattlerstrasse16.xml`, s. dortige README). Die Firmware legt die
+(`sensact_firmware/model/Sattlerstrasse16.xml`, s. dortige README). Die Firmware legt die
 Apps einer Station **zur Laufzeit** an: `station_config.cc` liest die Stationskonfiguration
 (Abschnitt 2 des Stationspakets, Schema `best_binary_buffers_schema/sensactcfg.cs`) und trägt die
 Apps in `cApplications` ein (`Get(id)`, `AppName(id)`, `FindFirst(type)`). Aus dem generierten
@@ -24,7 +24,7 @@ Tests: [host_test/README.md](host_test/README.md) (Host-Unit-Tests mit GoogleTes
 - Kommandos kommen über CAN, von einer lokalen App oder aus der Web-UI. Der Payload wird vom
   generierten `parseCommand.inc` dekodiert und landet in `On<KOMMANDO>Command(...)`. Eine App
   überschreibt nur die Handler, die sie versteht; alle anderen sind wirkungslos.
-- **Taktung** (`cApplicationHost::Loop`, `firmware/sensact_firmware/main`): der Nodemaster
+- **Taktung** (`cApplicationHost::Loop`, `sensact_firmware/main`): der Nodemaster
   tickt alle 20 ms; jede App ist per Bucket-Rotation spätestens alle 100 ms dran, eine App, die
   `NeedsFastLoop()==true` meldet (z. B. PWM während eines Fades), in jedem Tick. Apps rechnen
   deshalb zeitbasiert (`ctx->Now()`), nie in "Loop-Aufrufen".

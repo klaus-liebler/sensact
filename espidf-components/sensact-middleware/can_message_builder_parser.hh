@@ -138,7 +138,7 @@ namespace sensact
 		// als commandType innerhalb einer ApplicationCommand-Nachricht, s. cOnOff::OnHEARTBEATCommand).
 		// Typ-Bits 0 sind deshalb ein ApplicationCommand. Alles andere ist keins: NodeCommand und
 		// NodeCommandAcknowledge (gleiche Werte in beiden Schemata) spricht der CAN-Bootloader der
-		// F103-Stationen (firmware/sensact_firmware/stm32_firmware/boot/boot_protocol.hpp) -- frueher wurden solche
+		// F103-Stationen (sensact_firmware/stm32_firmware/boot/boot_protocol.hpp) -- frueher wurden solche
 		// Frames als Kommando an App (ID & 0x3FF) gelesen. Die uebrigen Typen kommen im alten Schema
 		// nicht vor und werden ignoriert (Payload).
 		ErrorCode ParseCanMessageType(CANMessage& m, eCanMessageType& type) override
