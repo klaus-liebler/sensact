@@ -131,26 +131,26 @@
     <dimButton id="PUSHB_L2_CORR_B41" number="240" input="BB.23" target="PWM___L2_CORR_S" />
     <blindButtons id="PUSHB_L2_CORR_B42" number="241" inputUp="BB.22" inputDown="BB.21" target="BLIND_L2_CORR_J1" />
     <blind id="BLIND_L2_CORR_J1" number="243" description="Rollo" relay1="RB.18" relay2="RB.27" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
-    <toggleButton id="PUSHB_L2_KID1_B11" number="251" input="BB.26" targets="POWIT_L2_KID1_C1" />
-    <blindButtons id="PUSHB_L2_KID1_B12" number="252" inputUp="BB.25" inputDown="BB.24" target="BLIND_L2_KID1_J1" />
-    <toggleButton id="PUSHB_L2_KID1_B21" number="254" input="BB.28" targets="POWIT_L2_KID1_C1" />
-    <toggleButton id="PUSHB_L2_KID1_B22" number="255" input="BB.27" targets="POWIT_L2_KID1_C2" />
-    <onOff id="POWIT_L2_KID1_C1" number="257" description="Deckenleuchte KLA?" output="RB.39" autoOff="PT12H" />
-    <onOff id="POWIT_L2_KID1_C2" number="258" description="Deckenleuchte KLA na?" output="RB.40" autoOff="PT12H" />
-    <blind id="BLIND_L2_KID1_J1" number="259" description="Rollo KLA?" relay1="RB.19" relay2="RB.28" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
-    <toggleButton id="PUSHB_L2_KID2_B11" number="266" input="BB.31" targets="POWIT_L2_KID2_C1" />
-    <blindButtons id="PUSHB_L2_KID2_B12" number="267" inputUp="BB.30" inputDown="BB.29" target="BLIND_L2_KID2_J1" />
-    <onOff id="POWIT_L2_KID2_C1" number="270" description="Deckenleuchte SIM?" output="RB.41" autoOff="PT12H" />
-    <blind id="BLIND_L2_KID2_J1" number="271" description="Rollo SIM?" relay1="RB.20" relay2="RB.29" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <toggleButton id="PUSHB_L2_KLAR_B11" number="251" input="BB.26" targets="POWIT_L2_KLAR_C1" />
+    <blindButtons id="PUSHB_L2_KLAR_B12" number="252" inputUp="BB.25" inputDown="BB.24" target="BLIND_L2_KLAR_J1" />
+    <toggleButton id="PUSHB_L2_KLAR_B21" number="254" input="BB.28" targets="POWIT_L2_KLAR_C1" />
+    <toggleButton id="PUSHB_L2_KLAR_B22" number="255" input="BB.27" targets="POWIT_L2_KLAR_C2" />
+    <onOff id="POWIT_L2_KLAR_C1" number="257" description="Deckenleuchte" output="RB.39" autoOff="PT12H" />
+    <onOff id="POWIT_L2_KLAR_C2" number="258" description="Deckenleuchte 2" output="RB.40" autoOff="PT12H" />
+    <blind id="BLIND_L2_KLAR_J1" number="259" description="Rollo" relay1="RB.19" relay2="RB.28" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <toggleButton id="PUSHB_L2_SIMO_B11" number="266" input="BB.31" targets="POWIT_L2_SIMO_C1" />
+    <blindButtons id="PUSHB_L2_SIMO_B12" number="267" inputUp="BB.30" inputDown="BB.29" target="BLIND_L2_SIMO_J1" />
+    <onOff id="POWIT_L2_SIMO_C1" number="270" description="Deckenleuchte" output="RB.41" autoOff="PT12H" />
+    <blind id="BLIND_L2_SIMO_J1" number="271" description="Rollo" relay1="RB.20" relay2="RB.29" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
     <dimButton id="PUSHB_L2_WORK_B11" number="278" input="BB.34" target="PWM___L2_WORK_S" />
     <blindButtons id="PUSHB_L2_WORK_B12" number="279" inputUp="BB.33" inputDown="BB.32" target="BLIND_L2_WORK_J1" />
     <blind id="BLIND_L2_WORK_J1" number="281" description="Rollo Garten" relay1="RB.21" relay2="RB.30" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
     <singlePwm id="PWM___L2_WORK_S" number="282" description="Spots Klavier" outputs="RB.3 RB.4" minimalBrightness="0.781" autoOff="PT12H" standbyController="STDBY_L3_TECH_48V" />
-    <toggleButton id="PUSHB_L3_BEDR_B11" number="287" input="BB.38" targets="POWIT_L3_BEDR_C1" />
-    <dimButton id="PUSHB_L3_BEDR_B12" number="288" input="BB.37" target="PWM___LS_STRS_W6" />
-    <blindButtons id="PUSHB_L3_BEDR_B13" number="289" inputUp="BB.36" inputDown="BB.35" target="BLIND_L3_BEDR_J1" />
-    <onOff id="POWIT_L3_BEDR_C1" number="291" description="Deckenleuchte" output="RB.42" autoOff="PT2H" />
-    <blind id="BLIND_L3_BEDR_J1" number="292" description="Rollo" relay1="RB.23" relay2="RB.32" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" />
+    <toggleButton id="PUSHB_L3_JONA_B11" number="287" input="BB.38" targets="POWIT_L3_JONA_C1" />
+    <dimButton id="PUSHB_L3_JONA_B12" number="288" input="BB.37" target="PWM___LS_STRS_W6" />
+    <blindButtons id="PUSHB_L3_JONA_B13" number="289" inputUp="BB.36" inputDown="BB.35" target="BLIND_L3_JONA_J1" />
+    <onOff id="POWIT_L3_JONA_C1" number="291" description="Deckenleuchte" output="RB.42" autoOff="PT2H" />
+    <blind id="BLIND_L3_JONA_J1" number="292" description="Rollo" relay1="RB.23" relay2="RB.32" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" />
     <singlePwm id="PWM___L3_CORR_S" number="301" description="Spots" outputs="RB.5" minimalBrightness="0.781" autoOff="PT10M" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="STDBY_L3_TECH_48V" number="353" description="Standby Kabuff 48V" output="RB.35" autoOff="PT20S" />
     <onOff id="STDBY_L3_ROOF_48V" number="354" description="Standby Dach 48V" output="RB.34" autoOff="PT20S" />
@@ -329,33 +329,33 @@
   <reserved id="STEMP_L2_CORR_FLOOR" number="248" />
   <reserved id="SWIND_L2_CORR" number="249" />
   <reserved id="VALVE_L2_CORR" number="250" />
-  <reserved id="PUSHB_L2_KID1_B13" number="253" />
-  <reserved id="PWM___L2_KID1_C1" number="256" />
-  <reserved id="POWIT_L2_KID1_P1" number="260" />
-  <reserved id="POWIT_L2_KID1_P2" number="261" />
-  <reserved id="SCLIM_L2_KID1_AIR" number="262" />
-  <reserved id="STEMP_L2_KID1_FLOOR" number="263" />
-  <reserved id="SWIND_L2_KID1" number="264" />
-  <reserved id="VALVE_L2_KID1" number="265" />
-  <reserved id="PUSHB_L2_KID2_B13" number="268" />
-  <reserved id="PWM___L2_KID2_C1" number="269" />
-  <reserved id="POWIT_L2_KID2_P1" number="272" />
-  <reserved id="POWIT_L2_KID2_P2" number="273" />
-  <reserved id="SCLIM_L2_KID2_AIR" number="274" />
-  <reserved id="STEMP_L2_KID2_FLOOR" number="275" />
-  <reserved id="SWIND_L2_KID2" number="276" />
-  <reserved id="VALVE_L2_KID2" number="277" />
+  <reserved id="PUSHB_L2_KLAR_B13" number="253" />
+  <reserved id="PWM___L2_KLAR_C1" number="256" />
+  <reserved id="POWIT_L2_KLAR_P1" number="260" />
+  <reserved id="POWIT_L2_KLAR_P2" number="261" />
+  <reserved id="SCLIM_L2_KLAR_AIR" number="262" />
+  <reserved id="STEMP_L2_KLAR_FLOOR" number="263" />
+  <reserved id="SWIND_L2_KLAR" number="264" />
+  <reserved id="VALVE_L2_KLAR" number="265" />
+  <reserved id="PUSHB_L2_SIMO_B13" number="268" />
+  <reserved id="PWM___L2_SIMO_C1" number="269" />
+  <reserved id="POWIT_L2_SIMO_P1" number="272" />
+  <reserved id="POWIT_L2_SIMO_P2" number="273" />
+  <reserved id="SCLIM_L2_SIMO_AIR" number="274" />
+  <reserved id="STEMP_L2_SIMO_FLOOR" number="275" />
+  <reserved id="SWIND_L2_SIMO" number="276" />
+  <reserved id="VALVE_L2_SIMO" number="277" />
   <reserved id="PUSHB_L2_WORK_B13" number="280" />
   <reserved id="SCLIM_L2_WORK_AIR" number="283" />
   <reserved id="STEMP_L2_WORK_FLOOR" number="284" />
   <reserved id="SWIND_L2_WORK" number="285" />
   <reserved id="VALVE_L2_WORK" number="286" />
-  <reserved id="PUSHB_L3_BEDR_B14" number="290" />
-  <reserved id="SCLIM_L3_BEDR_AIR" number="293" />
-  <reserved id="POWIT_L3_BEDR_P1" number="294" />
-  <reserved id="POWIT_L3_BEDR_P2" number="295" />
-  <reserved id="SWIND_L3_BEDR" number="296" />
-  <reserved id="VALVE_L3_BEDR" number="297" />
+  <reserved id="PUSHB_L3_JONA_B14" number="290" />
+  <reserved id="SCLIM_L3_JONA_AIR" number="293" />
+  <reserved id="POWIT_L3_JONA_P1" number="294" />
+  <reserved id="POWIT_L3_JONA_P2" number="295" />
+  <reserved id="SWIND_L3_JONA" number="296" />
+  <reserved id="VALVE_L3_JONA" number="297" />
   <reserved id="PUSHB_L3_CORR_Dummy1" number="298" />
   <reserved id="PUSHB_L3_CORR_Dummy2" number="299" />
   <reserved id="PUSHB_L3_CORR_Dummy3" number="300" />
@@ -385,9 +385,9 @@
   <reserved id="SMOKE_L0_LVNG" number="344" />
   <reserved id="SMOKE_L1_CORR" number="345" />
   <reserved id="SMOKE_L1_BEDR" number="346" />
-  <reserved id="SMOKE_L1_KID1" number="347" />
-  <reserved id="SMOKE_L1_KID2" number="348" />
-  <reserved id="SMOKE_L3_BEDR" number="349" />
+  <reserved id="SMOKE_L1_KLAR" number="347" />
+  <reserved id="SMOKE_L1_SIMO" number="348" />
+  <reserved id="SMOKE_L3_JONA" number="349" />
   <reserved id="SMOKE_L3_CORR" number="350" />
   <reserved id="PWM___LX_BACK_C2" number="359" />
 </house>

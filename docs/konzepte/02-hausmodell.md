@@ -106,7 +106,8 @@ Jede App und jede Station hat **zwei** Kennungen:
     `BLIND` Rollladen, `RGBW_` Farblicht, `SIGNL` Signal-LEDs, `SOUND` Klingel, `PUMP_` Pumpe,
     `STDBY` Netzteil, `LIBAR` Lichtschranke/Bewegungsmelder, `REMOT` Fernbedienung, `SNSCT` Station.
   - Ebene: `L0` Keller, `L1` Erdgeschoss, `L2` Obergeschoss, `L3` Dachgeschoss, `LX` außen, `LS` Treppenhaus.
-  - Raum (4 Zeichen): `KTCH` Küche, `LVNG` Wohnen, `BATH` Bad, `CORR` Flur, `WORK` Arbeiten …
+  - Raum (4 Zeichen): `KTCH` Küche, `LVNG` Wohnen, `BATH` Bad, `CORR` Flur, `WORK` Arbeiten, `BEDR` Schlafzimmer,
+    `KLAR` Klara, `SIMO` Simon, `JONA` Jonas …
   Die Weboberfläche gruppiert nach Ebene und Raum anhand dieses Namens.
 - **Nummer** (`number`), die Adresse auf dem CAN-Bus und in den Konfigurationen anderer Stationen.
 
