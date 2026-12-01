@@ -47,7 +47,7 @@
     <toggleButton id="PUSHB_L1_BATH_B11" number="49" input="IN2.6" targets="RGBW__L1_BATH_W1 PWM___L1_BATH_S" />
     <blindButtons id="PUSHB_L1_BATH_B12" number="50" inputUp="IN2.5" inputDown="IN2.4" target="BLIND_L1_BATH_J1" />
     <singlePwm id="PWM___L1_BATH_S" number="53" description="Spots" outputs="OUT0.3" minimalBrightness="0.781" autoOff="PT1H" standbyController="STDBY_L0_TECH_48V" />
-    <blind id="BLIND_L1_BATH_J1" number="52" description="Rolladen" relay1="OUT1.0" relay2="OUT1.10" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L1_BATH_J1" number="52" description="Rolladen" relay1="OUT1.0" relay2="OUT1.10" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <rgbw id="RGBW__L1_BATH_W1" number="54" description="Dekolicht" outputR="OUT0.7" outputG="OUT0.6" outputB="OUT0.5" outputW="NONE" autoOff="PT2H" standbyController="STDBY_L0_TECH_48V" />
     <dimButton id="PUSHB_L1_CORR_B11" number="60" input="IN1.0" target="PWM___L1_CORR_S" />
     <dimButton id="PUSHB_L1_CORR_B21" number="61" input="IN2.3" target="PWM___L1_CORR_S" />
@@ -63,8 +63,8 @@
     <dimButton id="PUSHB_L1_KTCH_B31" number="86" input="IN1.11" target="PWM___L1_KTCH_S2" />
     <dimButton id="PUSHB_L1_KTCH_B32" number="87" input="IN1.10" target="PWM___L1_KTCH_S1" />
     <onOff id="POWIT_L1_KTCH_C1" number="88" description="Deckenleuchte" output="OUT3.2" />
-    <blind id="BLIND_L1_KTCH_J1" number="90" description="Rollo Garten" relay1="OUT1.2" relay2="OUT1.12" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
-    <blind id="BLIND_L1_KTCH_J2" number="91" description="Rollo Garage" relay1="OUT1.1" relay2="OUT1.11" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L1_KTCH_J1" number="90" description="Rollo Garten" relay1="OUT1.2" relay2="OUT1.12" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L1_KTCH_J2" number="91" description="Rollo Garage" relay1="OUT1.1" relay2="OUT1.11" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <blindButtons id="PUSHB_L1_LVNG_B11" number="103" inputUp="IN1.9" inputDown="IN1.8" target="BLIND_LX_BACK_J1" />
     <toggleButton id="PUSHB_L1_LVNG_B13" number="105" input="IN1.7" targets="POWIT_LX_BACK_W2" />
     <toggleButton id="PUSHB_L1_LVNG_B14" number="106" input="IN1.3" targets="POWIT_LX_BACK_W3" />
@@ -75,9 +75,9 @@
     <dimButton id="PUSHB_L1_LVNG_B51" number="122" input="IN3.13" target="PWM___L1_LVNG_S" />
     <dimButton id="PUSHB_L1_LVNG_B52" number="123" input="IN3.12" target="PWM___L1_KTCH_S1" />
     <toggleButton id="PUSHB_L1_LVNG_B53" number="124" input="IN3.11" targets="POWIT_L1_KTCH_C1" />
-    <blind id="BLIND_L1_LVNG_J1" number="127" description="Rollo Kaninchen" relay1="OUT1.3" relay2="OUT1.13" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
-    <blind id="BLIND_L1_LVNG_J2" number="128" description="Rollo Terrasse" relay1="OUT1.4" relay2="OUT1.14" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
-    <blind id="BLIND_L1_LVNG_J3" number="129" description="Rollo Esszimmer" relay1="OUT1.5" relay2="OUT1.15" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L1_LVNG_J1" number="127" description="Rollo Kaninchen" relay1="OUT1.3" relay2="OUT1.13" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L1_LVNG_J2" number="128" description="Rollo Terrasse" relay1="OUT1.4" relay2="OUT1.14" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L1_LVNG_J3" number="129" description="Rollo Esszimmer" relay1="OUT1.5" relay2="OUT1.15" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <onOff id="POWIT_L1_LVNG_C1" number="125" description="Esszimmerlampe" output="OUT2.12" />
     <onOff id="POWIT_L1_LVNG_P4" number="132" description="Phase 4" output="OUT3.12" />
     <onOff id="POWIT_L1_LVNG_P1" number="130" description="Phase 1" output="OUT3.13" />
@@ -87,7 +87,7 @@
     <toggleButton id="PUSHB_L1_UTIL_B21" number="149" input="IN3.7" targets="POWIT_L1_UTIL_C1" />
     <toggleButton id="PUSHB_L1_UTIL_B22" number="150" input="IN3.6" targets="POWIT_LX_LEFT_W1" />
     <onOff id="POWIT_L1_UTIL_C1" number="153" description="Deckenleuchte" output="OUT2.9" />
-    <blind id="BLIND_L1_UTIL_J1" number="154" description="Rollo" relay1="OUT1.6" relay2="OUT2.0" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L1_UTIL_J1" number="154" description="Rollo" relay1="OUT1.6" relay2="OUT2.0" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <toggleButton id="PUSHB_L1_WORK_B11" number="160" input="IN2.9" targets="POWIT_L1_WORK_C1" />
     <toggleButton id="PUSHB_L1_WORK_B12" number="161" input="IN2.8" targets="POWIT_L1_WORK_C2" />
     <blindButtons id="PUSHB_L1_WORK_B13" number="162" inputUp="IN2.7" inputDown="IN3.3" target="BLIND_L1_WORK_J1" />
@@ -95,8 +95,8 @@
     <toggleButton id="PUSHB_L1_WORK_B17" number="166" input="IN3.0" targets="POWIT_LX_RGHT_W1" />
     <onOff id="POWIT_L1_WORK_C1" number="167" description="Deckenleuchte 1" output="OUT2.11" />
     <onOff id="POWIT_L1_WORK_C2" number="168" description="Deckenleuchte 2 (na)" output="OUT2.10" />
-    <blind id="BLIND_L1_WORK_J1" number="169" description="Rollo Stellplatz" relay1="OUT1.7" relay2="OUT2.1" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
-    <blind id="BLIND_L1_WORK_J2" number="170" description="Rollo Straße" relay1="OUT1.8" relay2="OUT2.2" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L1_WORK_J1" number="169" description="Rollo Stellplatz" relay1="OUT1.7" relay2="OUT2.1" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L1_WORK_J2" number="170" description="Rollo Straße" relay1="OUT1.8" relay2="OUT2.2" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
   </station>
   <station id="SNSCT_L3_TECH_HS_1" number="3" board="SensactHs08">
     <extension name="IN0" type="PCA9555" bus="BB" address="0x20" />
@@ -107,7 +107,7 @@
     <extension name="OUT1" type="PCA9685" bus="RB" address="0x41" />
     <extension name="OUT2" type="PCA9685" bus="RB" address="0x42" />
     <blindButtons id="PUSHB_L2_BATH_B13" number="201" inputUp="BB.1" inputDown="BB.0" target="BLIND_L2_BATH_J1" />
-    <blind id="BLIND_L2_BATH_J1" number="203" description="Rollo" relay1="RB.16" relay2="RB.25" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L2_BATH_J1" number="203" description="Rollo" relay1="RB.16" relay2="RB.25" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <toggleButton id="PUSHB_L2_BEDR_B11" number="212" input="BB.3" targets="POWIT_L2_BEDR_P3" />
     <toggleButton id="PUSHB_L2_BEDR_B12" number="213" input="BB.2" targets="POWIT_L2_BEDR_P1" />
     <dimButton id="PUSHB_L2_BEDR_B13" number="214" input="BB.6" target="PWM___L2_BEDR_S" />
@@ -120,7 +120,7 @@
     <toggleButton id="PUSHB_L2_BEDR_B33" number="224" input="BB.12" targets="POWIT_L2_BEDR_P1" />
     <toggleButton id="PUSHB_L2_BEDR_B34" number="225" input="BB.17" targets="POWIT_L2_BEDR_P2" />
     <blindButtons id="PUSHB_L2_BEDR_B35" number="226" inputUp="BB.14" inputDown="BB.16" target="BLIND_L2_BEDR_J1" />
-    <blind id="BLIND_L2_BEDR_J1" number="228" description="Rollo" relay1="RB.17" relay2="RB.26" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L2_BEDR_J1" number="228" description="Rollo" relay1="RB.17" relay2="RB.26" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <singlePwm id="PWM___L2_BEDR_S" number="232" description="Spots" outputs="RB.1 RB.2" minimalBrightness="0.781" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="POWIT_L2_BEDR_P1" number="229" description="Phase 1" output="RB.44" />
     <onOff id="POWIT_L2_BEDR_P2" number="230" description="Phase 2" output="RB.45" />
@@ -130,27 +130,27 @@
     <dimButton id="PUSHB_L2_CORR_B31" number="239" input="BB.18" target="PWM___L2_CORR_S" />
     <dimButton id="PUSHB_L2_CORR_B41" number="240" input="BB.23" target="PWM___L2_CORR_S" />
     <blindButtons id="PUSHB_L2_CORR_B42" number="241" inputUp="BB.22" inputDown="BB.21" target="BLIND_L2_CORR_J1" />
-    <blind id="BLIND_L2_CORR_J1" number="243" description="Rollo" relay1="RB.18" relay2="RB.27" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L2_CORR_J1" number="243" description="Rollo" relay1="RB.18" relay2="RB.27" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <toggleButton id="PUSHB_L2_KLAR_B11" number="251" input="BB.26" targets="POWIT_L2_KLAR_C1" />
     <blindButtons id="PUSHB_L2_KLAR_B12" number="252" inputUp="BB.25" inputDown="BB.24" target="BLIND_L2_KLAR_J1" />
     <toggleButton id="PUSHB_L2_KLAR_B21" number="254" input="BB.28" targets="POWIT_L2_KLAR_C1" />
     <toggleButton id="PUSHB_L2_KLAR_B22" number="255" input="BB.27" targets="POWIT_L2_KLAR_C2" />
     <onOff id="POWIT_L2_KLAR_C1" number="257" description="Deckenleuchte" output="RB.39" autoOff="PT12H" />
     <onOff id="POWIT_L2_KLAR_C2" number="258" description="Deckenleuchte 2" output="RB.40" autoOff="PT12H" />
-    <blind id="BLIND_L2_KLAR_J1" number="259" description="Rollo" relay1="RB.19" relay2="RB.28" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L2_KLAR_J1" number="259" description="Rollo" relay1="RB.19" relay2="RB.28" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <toggleButton id="PUSHB_L2_SIMO_B11" number="266" input="BB.31" targets="POWIT_L2_SIMO_C1" />
     <blindButtons id="PUSHB_L2_SIMO_B12" number="267" inputUp="BB.30" inputDown="BB.29" target="BLIND_L2_SIMO_J1" />
     <onOff id="POWIT_L2_SIMO_C1" number="270" description="Deckenleuchte" output="RB.41" autoOff="PT12H" />
-    <blind id="BLIND_L2_SIMO_J1" number="271" description="Rollo" relay1="RB.20" relay2="RB.29" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L2_SIMO_J1" number="271" description="Rollo" relay1="RB.20" relay2="RB.29" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <dimButton id="PUSHB_L2_WORK_B11" number="278" input="BB.34" target="PWM___L2_WORK_S" />
     <blindButtons id="PUSHB_L2_WORK_B12" number="279" inputUp="BB.33" inputDown="BB.32" target="BLIND_L2_WORK_J1" />
-    <blind id="BLIND_L2_WORK_J1" number="281" description="Rollo Garten" relay1="RB.21" relay2="RB.30" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L2_WORK_J1" number="281" description="Rollo Garten" relay1="RB.21" relay2="RB.30" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <singlePwm id="PWM___L2_WORK_S" number="282" description="Spots Klavier" outputs="RB.3 RB.4" minimalBrightness="0.781" autoOff="PT12H" standbyController="STDBY_L3_TECH_48V" />
     <toggleButton id="PUSHB_L3_JONA_B11" number="287" input="BB.38" targets="POWIT_L3_JONA_C1" />
     <dimButton id="PUSHB_L3_JONA_B12" number="288" input="BB.37" target="PWM___LS_STRS_W6" />
     <blindButtons id="PUSHB_L3_JONA_B13" number="289" inputUp="BB.36" inputDown="BB.35" target="BLIND_L3_JONA_J1" />
     <onOff id="POWIT_L3_JONA_C1" number="291" description="Deckenleuchte" output="RB.42" autoOff="PT2H" />
-    <blind id="BLIND_L3_JONA_J1" number="292" description="Rollo" relay1="RB.23" relay2="RB.32" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L3_JONA_J1" number="292" description="Rollo" relay1="RB.23" relay2="RB.32" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <singlePwm id="PWM___L3_CORR_S" number="301" description="Spots" outputs="RB.5" minimalBrightness="0.781" autoOff="PT10M" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="STDBY_L3_TECH_48V" number="353" description="Standby Kabuff 48V" output="RB.35" autoOff="PT20S" />
     <onOff id="STDBY_L3_ROOF_48V" number="354" description="Standby Dach 48V" output="RB.34" autoOff="PT20S" />
@@ -158,7 +158,7 @@
     <dimButton id="PUSHB_L3_WORK_B12" number="306" input="BB.40" target="PWM___L3_WORK_S" />
     <blindButtons id="PUSHB_L3_WORK_B13" number="307" inputUp="BB.39" inputDown="BB.44" target="BLIND_L3_WORK_J1" />
     <dimButton id="PUSHB_L3_WORK_B15" number="309" input="BB.43" target="PWM___LS_STRS_W6" />
-    <blind id="BLIND_L3_WORK_J1" number="311" description="Rollo" relay1="RB.22" relay2="RB.31" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" />
+    <blind id="BLIND_L3_WORK_J1" number="311" description="Rollo" relay1="RB.22" relay2="RB.31" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" upHalfway="67" />
     <singlePwm id="PWM___L3_WORK_S" number="315" description="Spots" outputs="RB.6 RB.7 RB.8" minimalBrightness="0.781" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="STDBY_L3_WORK_C1" number="355" description="Deckenleuchte Netzteil" output="RB.43" autoOff="PT20S" />
     <singlePwm id="PWM___L3_WORK_C1" number="310" description="Deckenleuchte" outputs="RB.0" minimalBrightness="0.781" standbyController="STDBY_L3_WORK_C1" />

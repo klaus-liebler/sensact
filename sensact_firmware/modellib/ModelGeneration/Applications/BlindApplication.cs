@@ -6,12 +6,13 @@ namespace Klli.Sensact.Model.Common.Applications
 {
     public class BlindApplication : ActorApplication
     {
-        public BlindApplication(ushort ApplicationId, string ApplicationName, string ApplicationDescription, ushort OutputResource1, ushort OutputResource2, RelayInterlockMode RelayMode, long UpTimeInSeconds, long DownTimeInSeconds):base(ApplicationId, ApplicationName, ApplicationDescription){
+        public BlindApplication(ushort ApplicationId, string ApplicationName, string ApplicationDescription, ushort OutputResource1, ushort OutputResource2, RelayInterlockMode RelayMode, long UpTimeInSeconds, long DownTimeInSeconds, byte UpHalfwayPercent = 50):base(ApplicationId, ApplicationName, ApplicationDescription){
             this.OutputResource1=OutputResource1;
             this.OutputResource2=OutputResource2;
             this.RelayMode=RelayMode;
             this.UpTimeInSeconds=UpTimeInSeconds;
             this.DownTimeInSeconds=DownTimeInSeconds;
+            this.UpHalfwayPercent=UpHalfwayPercent;
             this.FullyCloseEvents=new();
             this.FullyOpenEvents=new();
         }
@@ -22,6 +23,8 @@ namespace Klli.Sensact.Model.Common.Applications
         public List<Event> FullyOpenEvents{get;}
         public long UpTimeInSeconds{get;}
         public long DownTimeInSeconds{get;}
+        /// <summary>Wickelkennlinie: halber Weg nach diesem Anteil der Hochfahrzeit in Prozent (50 = linear)</summary>
+        public byte UpHalfwayPercent{get;}
         
 
         [SensactCommandMethod]
@@ -76,7 +79,7 @@ namespace Klli.Sensact.Model.Common.Applications
                 throw new NotImplementedException("Events of Blinds at "+ApplicationName);
             }
             StringBuilder sb = new StringBuilder();
-            sb.AppendFormat("sensact::apps::cBlind {0}(eApplicationID::{0}, {1}, {2}, eRelayInterlockMode::{3}, {4}, {5})", ApplicationName, OutputResource1, OutputResource2, RelayMode, UpTimeInSeconds*1000, DownTimeInSeconds*1000);
+            sb.AppendFormat("sensact::apps::cBlind {0}(eApplicationID::{0}, {1}, {2}, eRelayInterlockMode::{3}, {4}, {5}, {6})", ApplicationName, OutputResource1, OutputResource2, RelayMode, UpTimeInSeconds*1000, DownTimeInSeconds*1000, UpHalfwayPercent);
             return sb.ToString();
         }
         

@@ -242,6 +242,17 @@
         <xs:attribute name="upTime" type="Duration" use="required" />
         <!-- Fahrzeit ganz auf -> ganz zu (ganze Sekunden) -->
         <xs:attribute name="downTime" type="Duration" use="required" />
+        <!-- Wickelkennlinie eines Rollladens: nach so viel Prozent der Hochfahrzeit ist der halbe Weg
+             erreicht (der Wickel wird dicker, oben faehrt er schneller). 50 = linear (Markisen), 67 = gemessen
+             an den Rolllaeden im Haus. Gilt fuer beide Richtungen. -->
+        <xs:attribute name="upHalfway" default="50">
+          <xs:simpleType>
+            <xs:restriction base="xs:unsignedByte">
+              <xs:minInclusive value="30" />
+              <xs:maxInclusive value="70" />
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>

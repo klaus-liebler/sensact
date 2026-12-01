@@ -4,6 +4,7 @@
 #include "cApplications.hh"
 #define CUR_POS_PERCENT() (positionToPercent(currentPosition))
 #define TAR_POS_PERCENT() (positionToPercent(targetPosition))
+#include <cstdint>
 
 namespace sensact::apps
 {
@@ -31,12 +32,85 @@ namespace sensact::apps
 
 		// 0 % = FULL_DOWN, 100 % = FULL_UP; ausserhalb davon < 0 bzw. > 100 (Aufrufer begrenzen).
 		// position - FULL_DOWN liegt in [-FULL_DOWN, PERMANENT_UP - FULL_DOWN] und passt in s32.
-		static int positionToPercent(s32 position)
+		static int linearPositionToPercent(s32 position)
 		{
 			return (position - FULL_DOWN) / STEPS_PER_PERCENT;
 		}
+
+		constexpr int64_t Q16 = 65536;
+
+		static uint64_t isqrt64(uint64_t v)
+		{
+			uint64_t res = 0;
+			uint64_t bit = 1ULL << 62;
+			while (bit > v)
+				bit >>= 2;
+			while (bit != 0)
+			{
+				if (v >= res + bit)
+				{
+					v -= res + bit;
+					res = (res >> 1) + bit;
+				}
+				else
+				{
+					res >>= 1;
+				}
+				bit >>= 2;
+			}
+			return res;
+		}
 	}
 	using namespace BLIND;
+
+	// a (Q16) so, dass p(h) = 1/2 mit h = H/100: a = (5000 - H^2) / (H * (100 - H)).
+	// Gueltig (monoton steigend, a in [0, 2]) fuer H in [30, 70]; ausserhalb wird begrenzt, 0 = linear.
+	int32_t cBlind::CurveAFromHalfway(uint8_t upHalfwayPercent)
+	{
+		if (upHalfwayPercent == 0 || upHalfwayPercent == 50)
+			return (int32_t)Q16;
+		const int64_t h = std::clamp<int64_t>(upHalfwayPercent, 30, 70);
+		return (int32_t)(Q16 * (5000 - h * h) / (h * (100 - h)));
+	}
+
+	// Motorlaufzeit-Anteil r -> Weg-Anteil p (beide Q16, 0..65536): p = a*r + (1-a)*r^2
+	uint32_t cBlind::TimeToTravelQ16(int32_t a, uint32_t rQ16)
+	{
+		const int64_t r = std::clamp<int64_t>(rQ16, 0, Q16);
+		const int64_t p = (a * r + (Q16 - a) * r * r / Q16) / Q16;
+		return (uint32_t)std::clamp<int64_t>(p, 0, Q16);
+	}
+
+	// Umkehrung: (1-a) r^2 + a r - p = 0 -> r = (sqrt(a^2 + 4(1-a)p) - a) / (2(1-a)), in Q16 und mit
+	// 8 zusaetzlichen Nachkommabits unter der Wurzel, damit es auch nahe der linearen Kennlinie genau bleibt.
+	uint32_t cBlind::TravelToTimeQ16(int32_t a, uint32_t pQ16)
+	{
+		const int64_t p = std::clamp<int64_t>(pQ16, 0, Q16);
+		const int64_t b = Q16 - a;
+		if (b == 0)
+			return (uint32_t)p;
+		int64_t disc = (int64_t)a * a + 4 * b * p; // Q32, bei a <= 2 und p <= 1 hoechstens 2^34
+		if (disc < 0)
+			disc = 0;
+		const int64_t root = (int64_t)isqrt64((uint64_t)disc << 16); // Q24
+		const int64_t r = Q16 * (root - ((int64_t)a << 8)) / (2 * (b << 8));
+		return (uint32_t)std::clamp<int64_t>(r, 0, Q16);
+	}
+
+	int cBlind::positionToPercent(s32 position) const
+	{
+		if (curveA == (int32_t)Q16 || position < FULL_DOWN || position > FULL_UP)
+			return linearPositionToPercent(position);
+		const uint32_t r = (uint32_t)(((int64_t)position - FULL_DOWN) * Q16 / FULL_RANGE);
+		return (int)(((int64_t)TimeToTravelQ16(curveA, r) * 100 + Q16 / 2) / Q16);
+	}
+
+	// Weg-Anteil (Q16) -> interne Position in der Zeitskala
+	s32 cBlind::travelFractionToPosition(uint32_t pQ16) const
+	{
+		const int64_t r = TravelToTimeQ16(curveA, pQ16);
+		return (s32)(FULL_DOWN + r * FULL_RANGE / Q16);
+	}
 
 	// Fahrzeit 0 wuerde durch 0 teilen; s.u. -- unrealistisch kleine Werte werden begrenzt.
 	static s32 millistepsFor(uint32_t time_msecs)
@@ -52,7 +126,7 @@ namespace sensact::apps
 		return (s32)std::min<int64_t>(1000LL * millisteps, FULL_RANGE / 4);
 	}
 
-	cBlind::cBlind(eApplicationID const id, InOutId const relay1, InOutId const relay2, const eRelayInterlockMode mode, const uint32_t time_up_msecs, const uint32_t time_down_msecs) : cApplication(id),
+	cBlind::cBlind(eApplicationID const id, InOutId const relay1, InOutId const relay2, const eRelayInterlockMode mode, const uint32_t time_up_msecs, const uint32_t time_down_msecs, const uint8_t upHalfwayPercent) : cApplication(id),
 		relay1(relay1),
 		relay2(relay2),
 		mode(mode),
@@ -62,6 +136,7 @@ namespace sensact::apps
 		millisteps_down(millistepsFor(time_down_msecs)), // positive Zahl
 		significant_steps_up(significantStepsFor(millisteps_up)),
 		significant_steps_down(significantStepsFor(millisteps_down)),
+		curveA(CurveAFromHalfway(upHalfwayPercent)),
 		currentState(eCurrentBlindState::ENERGY_SAVE),
 		targetPosition(BLIND::STOP),
 		currentPosition(FULL_UP) // Annahme nach dem Booten: offen
@@ -319,6 +394,12 @@ namespace sensact::apps
 			this->targetPosition=BLIND::PERMANENT_UP;
 		}else{
 			this->targetPosition=(s32)((int32_t)target << 15);
+			// Teiloeffnung: Prozent des Weges -> Zeitskala (Wickelkennlinie)
+			if (curveA != (int32_t)Q16 && targetPosition >= FULL_DOWN && targetPosition <= FULL_UP)
+			{
+				const uint32_t p = (uint32_t)(((int64_t)targetPosition - FULL_DOWN) * Q16 / FULL_RANGE);
+				this->targetPosition = travelFractionToPosition(p);
+			}
 		}
 		RTOS_LOG_INFO("%s OnSET_VERTICAL_TARGETCommand called with %u -> TAR:%d%%", N(), target, TAR_POS_PERCENT());
 	}

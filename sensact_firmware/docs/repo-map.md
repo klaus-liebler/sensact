@@ -1,6 +1,6 @@
 # Repo-Landschaft
 
-`sensact_firmware` (dieses Verzeichnis, `C:\repos\sensact\firmware\sensact_firmware`)
+`sensact_firmware` (dieses Verzeichnis, `C:\repos\sensact\sensact_firmware`)
 ist **kein eigenes Git-Repository**, sondern ein Unterordner des Repos
 `C:\repos\sensact` (Remote `klaus-liebler/sensact`, siehe `git rev-parse --show-toplevel`).
 Der Build zieht darüber hinaus mehrere unabhängige Repos hinzu. Wer an mehr als

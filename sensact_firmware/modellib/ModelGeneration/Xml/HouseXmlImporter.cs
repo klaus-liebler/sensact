@@ -120,7 +120,7 @@ public sealed class HouseXmlImporter
 		return a.Name.LocalName switch
 		{
 			"blind" => new BlindApplication(id, name, desc, Out("relay1"), Out("relay2"),
-				System.Enum.Parse<RelayInterlockMode>(S("relayMode")), Sec("upTime"), Sec("downTime")),
+				System.Enum.Parse<RelayInterlockMode>(S("relayMode")), Sec("upTime"), Sec("downTime"), (byte)U16("upHalfway", 50)),
 			"onOff" => new OnOffApplication(id, name, desc, Out("output"),
 				Bool("initiallyOn", false) ? PowerState.ACTIVE : PowerState.INACTIVE, Ms("autoOff", 0)),
 			"singlePwm" => new SinglePWMApplication(id, name, desc, new HashSet<ushort>(Outs("outputs")),

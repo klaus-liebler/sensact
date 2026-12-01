@@ -40,8 +40,8 @@ namespace
         apps::cBlind app;
         BlindMotorModel motor;
 
-        explicit BlindFixture(eRelayInterlockMode mode)
-            : app(ID::BLIND_X1_XX1_42, R1, R2, mode, TIME_UP, TIME_DOWN), motor(mode, R1, R2)
+        explicit BlindFixture(eRelayInterlockMode mode, uint8_t upHalfway = 50)
+            : app(ID::BLIND_X1_XX1_42, R1, R2, mode, TIME_UP, TIME_DOWN, upHalfway), motor(mode, R1, R2)
         {
             ctx.now = 1000;
             app.Setup(&ctx);
@@ -418,3 +418,91 @@ INSTANTIATE_TEST_SUITE_P(Modes, BlindAllModes,
                                            eRelayInterlockMode::R1_UP__R2_POWER, eRelayInterlockMode::R1_DOWN__R2_POWER,
                                            eRelayInterlockMode::R1_DOWN__R2_UP, eRelayInterlockMode::R1_UP__R2_DOWN),
                          [](const ::testing::TestParamInfo<eRelayInterlockMode> &i) { return std::string(ModeName(i.param)); });
+
+// ---------------------------------------------------------------- Wickelkennlinie (upHalfway)
+// Rollladen wickelt sich auf: unten langsam, oben schnell. Gemessen: nach 2/3 der Hochfahrzeit ist
+// der halbe Weg erreicht (upHalfway = 67). Die interne Position bleibt linear in der Zeit.
+
+TEST(BlindCurve, LinearByDefault)
+{
+    EXPECT_EQ(apps::cBlind::CurveAFromHalfway(50), 65536);
+    EXPECT_EQ(apps::cBlind::CurveAFromHalfway(0), 65536);
+    EXPECT_EQ(apps::cBlind::TimeToTravelQ16(65536, 12345), 12345u);
+    EXPECT_EQ(apps::cBlind::TravelToTimeQ16(65536, 12345), 12345u);
+}
+
+TEST(BlindCurve, HalfTravelAtTwoThirdsOfTime)
+{
+    const int32_t a = apps::cBlind::CurveAFromHalfway(67);
+    EXPECT_NEAR(apps::cBlind::TimeToTravelQ16(a, 65536 * 67 / 100), 32768, 100);
+    EXPECT_EQ(apps::cBlind::TimeToTravelQ16(a, 0), 0u);
+    EXPECT_EQ(apps::cBlind::TimeToTravelQ16(a, 65536), 65536u);
+    EXPECT_NEAR(apps::cBlind::TravelToTimeQ16(a, 32768), 65536 * 67 / 100, 100);
+}
+
+TEST(BlindCurve, InverseIsConsistentAndMonotonicOverTheWholeRange)
+{
+    for (uint8_t h : {30, 40, 60, 67, 70})
+    {
+        const int32_t a = apps::cBlind::CurveAFromHalfway(h);
+        uint32_t last = 0;
+        for (uint32_t p = 0; p <= 65536; p += 512)
+        {
+            const uint32_t r = apps::cBlind::TravelToTimeQ16(a, p);
+            EXPECT_GE(r, last) << "h=" << (int)h << " p=" << p;
+            last = r;
+            EXPECT_NEAR(apps::cBlind::TimeToTravelQ16(a, r), p, 64) << "h=" << (int)h << " p=" << p;
+        }
+    }
+}
+
+namespace
+{
+    struct BlindCurveTest : ::testing::Test
+    {
+        BlindFixture f{eRelayInterlockMode::R1_DOWN__R2_UP, 67};
+        void TearDown() override { f.ExpectNoViolations(); }
+        void CloseFully()
+        {
+            f.Down();
+            f.RunUntilIdle();
+            ASSERT_EQ(f.Percent(), 0);
+        }
+    };
+}
+
+TEST_F(BlindCurveTest, UpForTwoThirdsOfTheTimeReachesHalfTheTravel)
+{
+    CloseFully();
+    f.Up();
+    f.Run(200 + TIME_UP * 2 / 3); // 200 ms PREPARE-Wartezeit
+    f.Stop();
+    f.RunUntilIdle();
+    EXPECT_NEAR(f.Percent(), 50, 2);
+}
+
+TEST_F(BlindCurveTest, DownForOneThirdOfTheTimeReachesHalfTheTravel)
+{
+    CloseFully();
+    f.Up();
+    f.RunUntilIdle();
+    ASSERT_EQ(f.Percent(), 100);
+    f.Down();
+    f.Run(200 + TIME_DOWN / 3);
+    f.Stop();
+    f.RunUntilIdle();
+    EXPECT_NEAR(f.Percent(), 50, 2);
+}
+
+TEST_F(BlindCurveTest, TargetInPercentOfTravelRunsTheMatchingTime)
+{
+    CloseFully();
+    const tms_t before = f.motor.UpMs();
+    f.Target(Pct(50));
+    f.RunUntilIdle();
+    EXPECT_NEAR(f.Percent(), 50, 2);
+    EXPECT_NEAR((double)(f.motor.UpMs() - before), TIME_UP * 2.0 / 3.0, 400.0);
+    f.Target(Pct(25));
+    f.RunUntilIdle();
+    EXPECT_NEAR(f.Percent(), 25, 2);
+}

@@ -81,7 +81,14 @@ Status: `[0]` 1 = an, `[1]` gespeicherte Helligkeit, `[2]` Dimmrichtung (−1/0/
 
 ### `cBlind` – Rollladen/Markise an zwei Relais – `blind.cc`
 
-Modell: `BlindApplication(relay1, relay2, RelayInterlockMode, upTimeSeconds, downTimeSeconds)`.
+Modell: `BlindApplication(relay1, relay2, RelayInterlockMode, upTimeSeconds, downTimeSeconds, upHalfwayPercent)`.
+
+**Wickelkennlinie** (`upHalfway`, Prozent, Standard 50 = linear): Ein Rollladen wickelt sich auf, der Wickel
+wird dicker, deshalb fährt er unten langsam und oben schnell. `upHalfway="67"` heißt: nach 2/3 der
+Hochfahrzeit ist der halbe Weg erreicht. Intern bleibt die Position linear in der Motorlaufzeit; der Weg folgt
+`p = a·r + (1−a)·r²` (r = Zeitanteil, a so, dass `p(upHalfway) = ½`). Umgerechnet werden nur die Prozente im
+Status und die Teilöffnungsziele von `SET_VERTICAL_TARGET`. Die Kennlinie gilt für beide Richtungen (abwärts
+ist der halbe Weg also schon nach 1/3 der Abfahrzeit erreicht). Gültig 30..70.
 Position wird aus der Fahrzeit geschätzt. Nach dem Booten ist sie **unbekannt**: keine
 Komfortfunktion, und Fahrten per `UP`/`DOWN(0)` in eine Endlage laufen
 vorsichtshalber über den vollen Weg (×1,3, gilt für `UP`/`DOWN(0)`). Bekannt ist sie nach der ersten ununterbrochenen

@@ -94,7 +94,7 @@ namespace sensact::config
         if constexpr (std::is_same_v<T, cfg::NodeApp::Payload>)
             return new cSensactNode(Id(a.id));
         else if constexpr (std::is_same_v<T, cfg::BlindApp::Payload>)
-            return new cBlind(Id(a.id), a.relay1, a.relay2, (eRelayInterlockMode)a.mode, a.upTimeMs, a.downTimeMs);
+            return new cBlind(Id(a.id), a.relay1, a.relay2, (eRelayInterlockMode)a.mode, a.upTimeMs, a.downTimeMs, a.upHalfwayPercent);
         else if constexpr (std::is_same_v<T, cfg::OnOffApp::Payload>)
             return new cOnOff(Id(a.id), a.output, a.initiallyOn ? ePowerState::ACTIVE : ePowerState::INACTIVE, a.autoOffMs);
         else if constexpr (std::is_same_v<T, cfg::SinglePwmApp::Payload>)

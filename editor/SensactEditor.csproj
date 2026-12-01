@@ -15,7 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\firmware\sensact_firmware\modellib\SensactModel.csproj" />
+    <ProjectReference Include="..\sensact_firmware\modellib\SensactModel.csproj" />
   </ItemGroup>
 
 </Project>

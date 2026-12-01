@@ -91,7 +91,8 @@ public static class StationConfigWriter
 	{
 		PlaceholderApplication => null,
 		BlindApplication a => C("BlindApp", ("Id", a.ApplicationId), ("Relay1", a.OutputResource1), ("Relay2", a.OutputResource2),
-			("Mode", a.RelayMode.ToString()), ("UpTimeMs", (uint)(a.UpTimeInSeconds * 1000)), ("DownTimeMs", (uint)(a.DownTimeInSeconds * 1000))),
+			("Mode", a.RelayMode.ToString()), ("UpTimeMs", (uint)(a.UpTimeInSeconds * 1000)), ("DownTimeMs", (uint)(a.DownTimeInSeconds * 1000)),
+			("UpHalfwayPercent", a.UpHalfwayPercent)),
 		OnOffApplication a => C("OnOffApp", ("Id", a.ApplicationId), ("Output", a.OutputRessource),
 			("InitiallyOn", a.InitialPowerState == PowerState.ACTIVE), ("AutoOffMs", a.AutoOffIntervalMsecs)),
 		SinglePWMApplication a => C("SinglePwmApp", ("Id", a.ApplicationId), ("Outputs", a.OutputResources.ToArray()),

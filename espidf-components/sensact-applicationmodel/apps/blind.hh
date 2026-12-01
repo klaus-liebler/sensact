@@ -31,6 +31,16 @@ namespace sensact::apps
 	    65535          Dauerbetrieb aufwaerts (wie UP forced), bis ein anderes Kommando kommt
 	  Ein neues Ziel in Gegenrichtung reversiert (mit Totzeit).
 
+	Wickelkennlinie (upHalfwayPercent): Ein Rollladen wickelt sich auf eine Welle, deren Radius mit
+	jeder Lage waechst. Bei konstanter Motordrehzahl ist er deshalb unten langsam und oben schnell.
+	Die interne Position ist linear in der Motorlaufzeit ("Drehwinkel" r, 0..1); der Weg p (0..1,
+	das, was der Benutzer als Prozent sieht) folgt daraus quadratisch: p = a*r + (1-a)*r^2. a wird
+	so gewaehlt, dass p = 1/2 bei r = upHalfwayPercent/100 gilt (50 = linear, gemessen am Haus: 67,
+	d.h. nach 2/3 der Hochfahrzeit ist die Haelfte des Weges geschafft). Die Kennlinie gilt fuer
+	beide Richtungen, denn sie haengt nur am Wickeldurchmesser, nicht an der Fahrtrichtung.
+	Umgerechnet wird nur an den Schnittstellen: Prozentangaben in FillStatus und Prozentziele von
+	SET_VERTICAL_TARGET; Fahrzeiten, Hysterese und Endlagen bleiben in der Zeitskala.
+
 	Status (FillStatus): [0] eCurrentBlindState, [1] Position in % (0 = zu, 100 = offen),
 	[2] Bewegung (UP/DOWN als eCurrentBlindState-Wert, sonst 0), [3] Ziel in % (im Stillstand =
 	aktuelle Position).
@@ -57,6 +67,8 @@ namespace sensact::apps
 		const s32 millisteps_down;
 		const s32 significant_steps_up;
 		const s32 significant_steps_down;
+		// Kennlinie p = a*r + (1-a)*r^2 mit a in Q16 (65536 = linear), s. oben
+		const int32_t curveA;
 
 		tms_t lastChanged{0};
 		tms_t lastPositionCalculation{0};
@@ -77,6 +89,8 @@ namespace sensact::apps
 		void prepareDown(iSensactContext *ctx);
 		bool updatePosition(iSensactContext *ctx);
 		void assumeWorstCaseIfUnknown(bool movingUp);
+		int positionToPercent(s32 position) const;
+		s32 travelFractionToPosition(uint32_t pQ16) const;
 
 	public:
 		eAppType GetAppType() override;
@@ -84,7 +98,11 @@ namespace sensact::apps
 		eAppCallResult Loop(iSensactContext *ctx) override;
 		eFillStatusResult FillStatus(iSensactContext &ctx, std::array<uint16_t, 4>& buf) override;
 
-		cBlind(eApplicationID const id, InOutId const relay1, InOutId const relay2, const eRelayInterlockMode mode, const uint32_t time_up_msecs, const uint32_t time_down_msecs);
+		cBlind(eApplicationID const id, InOutId const relay1, InOutId const relay2, const eRelayInterlockMode mode, const uint32_t time_up_msecs, const uint32_t time_down_msecs, const uint8_t upHalfwayPercent = 50);
+		// Kennlinie: Q16-Hilfsfunktionen, oeffentlich fuer die Host-Tests
+		static int32_t CurveAFromHalfway(uint8_t upHalfwayPercent);
+		static uint32_t TimeToTravelQ16(int32_t a, uint32_t rQ16);
+		static uint32_t TravelToTimeQ16(int32_t a, uint32_t pQ16);
 		void OnDOWNCommand(uint8_t forced, iSensactContext *ctx) override;
 		void OnUPCommand(uint8_t forced, iSensactContext *ctx) override;
 		void OnSET_VERTICAL_TARGETCommand(uint16_t target, iSensactContext *ctx) override;

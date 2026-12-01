@@ -85,6 +85,8 @@ public class BlindApp : IApp
 	public RelayInterlockMode Mode;
 	public uint UpTimeMs;
 	public uint DownTimeMs;
+	/// Wickelkennlinie: nach so viel Prozent der Hochfahrzeit ist der halbe Weg erreicht (50 = linear)
+	public byte UpHalfwayPercent;
 }
 
 [BinaryType]
