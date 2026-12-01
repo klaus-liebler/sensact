@@ -358,6 +358,11 @@ internal static class Program
 	{
 		var dir = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!, "..", "espidf-components", "sensact-applicationmodel", "host_test"));
 		var build = Path.Combine(dir, "build");
+		// MSYS2-Compiler wie in den CMake-Presets der STM32-Firmware; fehlt er im PATH (normale cmd), ergaenzen
+		const string msys = @"C:\opt\msys64\ucrt64\bin";
+		var path = Environment.GetEnvironmentVariable("PATH") ?? "";
+		if (Directory.Exists(msys) && !path.Split(';').Any(p => string.Equals(p.TrimEnd('\\'), msys, StringComparison.OrdinalIgnoreCase)))
+			Environment.SetEnvironmentVariable("PATH", msys + ";" + path);
 		if (!File.Exists(Path.Combine(build, "CMakeCache.txt")))
 		{
 			ProcessRunner.RunInherit("cmake", ["-S", dir, "-B", build, "-G", "Ninja"], dir);
