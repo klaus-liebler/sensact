@@ -9,27 +9,27 @@
     <extension name="OUT1" type="PCA9685" bus="SensactBus" address="0x41" />
     <extension name="OUT2" type="PCA9685" bus="SensactBus" address="0x42" />
     <extension name="OUT3" type="PCA9685" bus="SensactBus" address="0x43" />
-    <toggleButton id="PUSHB_L0_CORR_B11" number="9" input="IN0.13" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
-    <toggleButton id="PUSHB_L0_CORR_B21" number="10" input="IN0.12" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
-    <toggleButton id="PUSHB_L0_CORR_B31" number="11" input="IN0.11" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
+    <toggleButton id="PUSHB_L0_CORR_B111" number="9" description="Tasterfeld 1 an der Treppe" input="IN0.13" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
+    <toggleButton id="PUSHB_L0_CORR_B211" number="10" description="Tasterfeld 2 vor dem Technikraum" input="IN0.12" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
+    <toggleButton id="PUSHB_L0_CORR_B311" number="11" description="Tasterfeld 3 vor dem Saunaraum" input="IN0.11" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
     <onOff id="POWIT_L0_CORR_C1" number="12" description="Deckenlicht" output="OUT2.8" />
-    <dualDimButtons id="PUSHB_L0_PRTY_B11" number="14" inputUp="IN0.10" inputDown="IN0.9" target="PWM___L0_PRTY_S" />
+    <dualDimButtons id="PUSHB_L0_PRTY_B111" number="14" description="Tasterfeld 1 an der Tür" inputUp="IN0.10" inputDown="IN0.9" target="PWM___L0_PRTY_S" />
     <singlePwm id="PWM___L0_PRTY_S" number="18" description="Spots" outputs="OUT0.13 OUT0.12 OUT0.11 OUT0.10" minimalBrightness="0.781" autoOff="PT12H" standbyController="STDBY_L0_TECH_48V" />
-    <toggleButton id="PUSHB_L0_STO1_B11" number="22" input="IN0.8" targets="POWIT_L0_STO1_C1" />
+    <toggleButton id="PUSHB_L0_STO1_B111" number="22" description="Tasterfeld 1 an der Tür" input="IN0.8" targets="POWIT_L0_STO1_C1" />
     <onOff id="POWIT_L0_STO1_C1" number="23" description="Deckenlicht" output="OUT2.7" autoOff="PT30M" />
-    <toggleButton id="PUSHB_L0_TECH_B11" number="25" input="IN0.7" targets="POWIT_L0_TECH_C1" />
+    <toggleButton id="PUSHB_L0_TECH_B111" number="25" description="Tasterfeld 1 an der Tür" input="IN0.7" targets="POWIT_L0_TECH_C1" />
     <onOff id="POWIT_L0_TECH_C1" number="26" description="Deckenlicht" output="OUT2.6" autoOff="PT30M" />
     <sound id="SOUND_L0_TECH_AUDIO" number="59" description="Türklingel" initialVolume="52992" defaultSignalOnToggle="1" />
     <pump id="PUMP__L0_TECH_PUMP" number="29" description="Hebepumpe" output="OUT2.13" onInterval="PT5M" offInterval="PT2H" />
     <onOff id="STDBY_L0_TECH_48V" number="351" description="Netzteil 48V" output="OUT3.0" autoOff="PT20S" />
     <onOff id="STDBY_L2_CORR_24V" number="352" description="Netzteil 24V" output="OUT3.1" autoOff="PT20S" />
-    <toggleButton id="PUSHB_L0_WELL_B11" number="34" input="IN0.6" targets="POWIT_L0_WELL_C1" />
-    <dimButton id="PUSHB_L0_WELL_B12" number="35" input="IN0.5" target="PWM___L0_WELL_S1" />
-    <dimButton id="PUSHB_L0_WELL_B21" number="36" input="IN0.4" target="PWM___L0_WELL_S2" />
+    <toggleButton id="PUSHB_L0_WELL_B111" number="34" description="Tasterfeld 1 an der Tür" input="IN0.6" targets="POWIT_L0_WELL_C1" />
+    <dimButton id="PUSHB_L0_WELL_B112" number="35" description="Tasterfeld 1 an der Tür" input="IN0.5" target="PWM___L0_WELL_S1" />
+    <dimButton id="PUSHB_L0_WELL_B211" number="36" description="Tasterfeld 2 an der Tür" input="IN0.4" target="PWM___L0_WELL_S2" />
     <onOff id="POWIT_L0_WELL_C1" number="38" description="Deckenlicht" output="OUT2.5" autoOff="PT4H" />
     <singlePwm id="PWM___L0_WELL_S1" number="41" description="Spot Dusche" outputs="OUT0.9" minimalBrightness="0.781" autoOff="PT30M" standbyController="STDBY_L0_TECH_48V" />
     <singlePwm id="PWM___L0_WELL_S2" number="42" description="Spot WC" outputs="OUT0.8" minimalBrightness="0.781" autoOff="PT30M" standbyController="STDBY_L0_TECH_48V" />
-    <toggleButton id="PUSHB_L0_WORK_B11" number="45" input="IN0.3" targets="POWIT_L0_WORK_C1" />
+    <toggleButton id="PUSHB_L0_WORK_B111" number="45" description="Tasterfeld 1 an der Tür" input="IN0.3" targets="POWIT_L0_WORK_C1" />
     <onOff id="POWIT_L0_WORK_C1" number="46" description="Deckenlicht" output="OUT2.4" autoOff="PT4H" />
     <onOff id="POWIT_LX_BACK_P1" number="179" description="Phase1" output="OUT3.11" autoOff="PT8H" />
     <onOff id="POWIT_LX_BACK_P3" number="181" description="Phase3" output="OUT3.10" autoOff="PT8H" />
@@ -37,66 +37,66 @@
     <onOff id="POWIT_LX_BACK_W2" number="184" description="Wandlicht mitte" output="OUT3.4" autoOff="PT8H" />
     <onOff id="POWIT_LX_BACK_W3" number="185" description="Wandlicht Wohnen" output="OUT3.3" autoOff="PT8H" />
     <blind id="BLIND_LX_BACK_J1" number="178" description="Markise nicht genutzt" relay1="OUT1.9" relay2="OUT2.3" relayMode="R1_POWER__R2_DOWN" upTime="PT1M" downTime="PT1M" />
-    <toggleButton id="PUSHB_LX_FRON_B1" number="188" input="IN3.14" targets="SOUND_L0_TECH_AUDIO SIGNL_L1_LVNG_CORNERS SIGNL_L1_KTCH_CORNERS" />
+    <toggleButton id="PUSHB_LX_FRON_B111" number="188" description="Tasterfeld 1 an der Tür" input="IN3.14" targets="SOUND_L0_TECH_AUDIO SIGNL_L1_LVNG_CORNERS SIGNL_L1_KTCH_CORNERS" />
     <lightbarrier id="LIBAR_LX_FRON_B2" number="189" description="Bewegungsmelder" input="IN3.15" activeHigh="false" />
     <onOff id="POWIT_LX_FRON_W1" number="190" description="Außenleuchte" output="OUT3.9" autoOff="PT4H" />
-    <toggleButton id="PUSHB_LX_GARA_B11" number="191" input="IN0.2" targets="POWIT_LX_GARA_C1" />
+    <toggleButton id="PUSHB_LX_GARA_B111" number="191" description="Tasterfeld 1 an der Tür" input="IN0.2" targets="POWIT_LX_GARA_C1" />
     <onOff id="POWIT_LX_GARA_C1" number="193" description="Deckenlicht" output="OUT3.8" autoOff="PT6H" />
     <onOff id="POWIT_LX_LEFT_W1" number="197" description="Außenlicht links" output="OUT3.7" autoOff="PT30M" />
     <onOff id="POWIT_LX_RGHT_W1" number="198" description="Außenlicht rechts" output="OUT3.6" autoOff="PT30M" />
-    <toggleButton id="PUSHB_L1_BATH_B11" number="49" input="IN2.6" targets="RGBW__L1_BATH_W1 PWM___L1_BATH_S" />
-    <blindButtons id="PUSHB_L1_BATH_B12" number="50" inputUp="IN2.5" inputDown="IN2.4" target="BLIND_L1_BATH_J1" />
+    <toggleButton id="PUSHB_L1_BATH_B111" number="49" description="Tasterfeld 1 an der Tür" input="IN2.6" targets="RGBW__L1_BATH_W1 PWM___L1_BATH_S" />
+    <blindButtons id="PUSHB_L1_BATH_B121" number="50" description="Tasterfeld 1 an der Tür" inputUp="IN2.5" inputDown="IN2.4" target="BLIND_L1_BATH_J1" />
     <singlePwm id="PWM___L1_BATH_S" number="53" description="Spots" outputs="OUT0.3" minimalBrightness="0.781" autoOff="PT1H" standbyController="STDBY_L0_TECH_48V" />
-    <blind id="BLIND_L1_BATH_J1" number="52" description="Rolladen" relay1="OUT1.0" relay2="OUT1.10" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L1_BATH_J1" number="52" description="Rollo" relay1="OUT1.0" relay2="OUT1.10" relayMode="R1_POWER__R2_UP" upTime="PT15S" downTime="PT14S" upHalfway="67" />
     <rgbw id="RGBW__L1_BATH_W1" number="54" description="Dekolicht" outputR="OUT0.7" outputG="OUT0.6" outputB="OUT0.5" outputW="NONE" autoOff="PT2H" standbyController="STDBY_L0_TECH_48V" />
-    <dimButton id="PUSHB_L1_CORR_B11" number="60" input="IN1.0" target="PWM___L1_CORR_S" />
-    <dimButton id="PUSHB_L1_CORR_B21" number="61" input="IN2.3" target="PWM___L1_CORR_S" />
-    <dimButton id="PUSHB_L1_CORR_B22" number="62" input="IN2.2" target="PWM___L1_CORR_W1" />
-    <dimButton id="PUSHB_L1_CORR_B23" number="63" input="IN2.1" target="PWM___L1_CORR_S" />
-    <dimButton id="PUSHB_L1_CORR_B24" number="64" input="IN2.0" target="PWM___L1_CORR_W1" />
-    <toggleButton id="PUSHB_L1_CORR_B25" number="65" input="IN1.15" targets="POWIT_LX_FRON_W1" />
-    <toggleButton id="PUSHB_L1_CORR_B26" number="66" input="IN1.14" targets="POWIT_LX_LEFT_W1" />
+    <dimButton id="PUSHB_L1_CORR_B111" number="60" description="Tasterfeld 1 am Arbeitszimmer" input="IN1.0" target="PWM___L1_CORR_S" />
+    <dimButton id="PUSHB_L1_CORR_B211" number="61" description="Tasterfeld 2 am Eingang" input="IN2.3" target="PWM___L1_CORR_S" />
+    <dimButton id="PUSHB_L1_CORR_B212" number="62" description="Tasterfeld 2 am Eingang" input="IN2.2" target="PWM___L1_CORR_W1" />
+    <dimButton id="PUSHB_L1_CORR_B221" number="63" description="Tasterfeld 2 am Eingang" input="IN2.1" target="PWM___L1_CORR_S" />
+    <dimButton id="PUSHB_L1_CORR_B222" number="64" description="Tasterfeld 2 am Eingang" input="IN2.0" target="PWM___L1_CORR_W1" />
+    <toggleButton id="PUSHB_L1_CORR_B231" number="65" description="Tasterfeld 2 am Eingang" input="IN1.15" targets="POWIT_LX_FRON_W1" />
+    <toggleButton id="PUSHB_L1_CORR_B232" number="66" description="Tasterfeld 2 am Eingang" input="IN1.14" targets="POWIT_LX_LEFT_W1" />
     <singlePwm id="PWM___L1_CORR_S" number="69" description="Spots" outputs="OUT0.2 OUT0.1 OUT0.0" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L0_TECH_48V" />
     <singlePwm id="PWM___L1_CORR_W1" number="71" description="Wandlicht" outputs="OUT0.14" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L0_TECH_48V" />
-    <toggleButton id="PUSHB_L1_KTCH_B11" number="76" input="IN1.13" targets="POWIT_L1_KTCH_C1" />
-    <toggleButton id="PUSHB_L1_KTCH_B12" number="77" input="IN1.12" targets="POWIT_LX_BACK_W1" />
-    <dimButton id="PUSHB_L1_KTCH_B31" number="86" input="IN1.11" target="PWM___L1_KTCH_S2" />
-    <dimButton id="PUSHB_L1_KTCH_B32" number="87" input="IN1.10" target="PWM___L1_KTCH_S1" />
+    <toggleButton id="PUSHB_L1_KTCH_B111" number="76" description="Tasterfeld 1 am Terrassenausgang" input="IN1.13" targets="POWIT_L1_KTCH_C1" />
+    <toggleButton id="PUSHB_L1_KTCH_B112" number="77" description="Tasterfeld 1 am Terrassenausgang" input="IN1.12" targets="POWIT_LX_BACK_W1" />
+    <dimButton id="PUSHB_L1_KTCH_B311" number="86" description="Tasterfeld 3 am Fenster zur Garage" input="IN1.11" target="PWM___L1_KTCH_S2" />
+    <dimButton id="PUSHB_L1_KTCH_B312" number="87" description="Tasterfeld 3 am Fenster zur Garage" input="IN1.10" target="PWM___L1_KTCH_S1" />
     <onOff id="POWIT_L1_KTCH_C1" number="88" description="Deckenleuchte" output="OUT3.2" />
-    <blind id="BLIND_L1_KTCH_J1" number="90" description="Rollo Garten" relay1="OUT1.2" relay2="OUT1.12" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <blind id="BLIND_L1_KTCH_J2" number="91" description="Rollo Garage" relay1="OUT1.1" relay2="OUT1.11" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <blindButtons id="PUSHB_L1_LVNG_B11" number="103" inputUp="IN1.9" inputDown="IN1.8" target="BLIND_LX_BACK_J1" />
-    <toggleButton id="PUSHB_L1_LVNG_B13" number="105" input="IN1.7" targets="POWIT_LX_BACK_W2" />
-    <toggleButton id="PUSHB_L1_LVNG_B14" number="106" input="IN1.3" targets="POWIT_LX_BACK_W3" />
-    <toggleButton id="PUSHB_L1_LVNG_B15" number="107" input="IN1.2" targets="POWIT_LX_BACK_P1" />
-    <dimButton id="PUSHB_L1_LVNG_B16" number="108" input="IN1.1" target="PWM___L1_LVNG_S" />
-    <dualDimButtons id="PUSHB_L1_LVNG_B21" number="109" inputUp="IN1.6" inputDown="IN1.5" target="PWM___L1_LVNG_W4" />
-    <toggleButton id="PUSHB_L1_LVNG_B23" number="111" input="IN1.4" targets="POWIT_LX_RGHT_W1" />
-    <dimButton id="PUSHB_L1_LVNG_B51" number="122" input="IN3.13" target="PWM___L1_LVNG_S" />
-    <dimButton id="PUSHB_L1_LVNG_B52" number="123" input="IN3.12" target="PWM___L1_KTCH_S1" />
-    <toggleButton id="PUSHB_L1_LVNG_B53" number="124" input="IN3.11" targets="POWIT_L1_KTCH_C1" />
-    <blind id="BLIND_L1_LVNG_J1" number="127" description="Rollo Kaninchen" relay1="OUT1.3" relay2="OUT1.13" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <blind id="BLIND_L1_LVNG_J2" number="128" description="Rollo Terrasse" relay1="OUT1.4" relay2="OUT1.14" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <blind id="BLIND_L1_LVNG_J3" number="129" description="Rollo Esszimmer" relay1="OUT1.5" relay2="OUT1.15" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L1_KTCH_J1" number="90" description="Rollo Garten" relay1="OUT1.2" relay2="OUT1.12" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
+    <blind id="BLIND_L1_KTCH_J2" number="91" description="Rollo Garage" relay1="OUT1.1" relay2="OUT1.11" relayMode="R1_POWER__R2_UP" upTime="PT15S" downTime="PT14S" upHalfway="67" />
+    <blindButtons id="PUSHB_L1_LVNG_B121" number="103" description="Tasterfeld 1 am Terrassenausgang" inputUp="IN1.9" inputDown="IN1.8" target="BLIND_LX_BACK_J1" />
+    <toggleButton id="PUSHB_L1_LVNG_B131" number="105" description="Tasterfeld 1 am Terrassenausgang" input="IN1.7" targets="POWIT_LX_BACK_W2" />
+    <toggleButton id="PUSHB_L1_LVNG_B111" number="106" description="Tasterfeld 1 am Terrassenausgang" input="IN1.3" targets="POWIT_LX_BACK_W3" />
+    <toggleButton id="PUSHB_L1_LVNG_B132" number="107" description="Tasterfeld 1 am Terrassenausgang" input="IN1.2" targets="POWIT_LX_BACK_P1" />
+    <dimButton id="PUSHB_L1_LVNG_B141" number="108" description="Tasterfeld 1 am Terrassenausgang" input="IN1.1" target="PWM___L1_LVNG_S" />
+    <dualDimButtons id="PUSHB_L1_LVNG_B211" number="109" description="Tasterfeld 2 neben der Wohnwand" inputUp="IN1.6" inputDown="IN1.5" target="PWM___L1_LVNG_W4" />
+    <toggleButton id="PUSHB_L1_LVNG_B221" number="111" description="Tasterfeld 2 neben der Wohnwand" input="IN1.4" targets="POWIT_LX_RGHT_W1" />
+    <dimButton id="PUSHB_L1_LVNG_B511" number="122" description="Tasterfeld 5 an der Tür" input="IN3.13" target="PWM___L1_LVNG_S" />
+    <dimButton id="PUSHB_L1_LVNG_B512" number="123" description="Tasterfeld 5 an der Tür" input="IN3.12" target="PWM___L1_KTCH_S1" />
+    <toggleButton id="PUSHB_L1_LVNG_B521" number="124" description="Tasterfeld 5 an der Tür" input="IN3.11" targets="POWIT_L1_KTCH_C1" />
+    <blind id="BLIND_L1_LVNG_J1" number="127" description="Rollo Kaninchen" relay1="OUT1.3" relay2="OUT1.13" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
+    <blind id="BLIND_L1_LVNG_J2" number="128" description="Rollo Terrasse" relay1="OUT1.4" relay2="OUT1.14" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
+    <blind id="BLIND_L1_LVNG_J3" number="129" description="Rollo Esszimmer" relay1="OUT1.5" relay2="OUT1.15" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
     <onOff id="POWIT_L1_LVNG_C1" number="125" description="Esszimmerlampe" output="OUT2.12" />
     <onOff id="POWIT_L1_LVNG_P4" number="132" description="Phase 4" output="OUT3.12" />
     <onOff id="POWIT_L1_LVNG_P1" number="130" description="Phase 1" output="OUT3.13" />
     <singlePwm id="PWM___L1_LVNG_W4" number="138" description="Wohnzimmerschrank (vorgesehen, nicht angeschlossen)" outputs="OUT0.4" minimalBrightness="0.781" standbyController="STDBY_L0_TECH_48V" />
-    <blindButtons id="PUSHB_L1_UTIL_B11" number="146" inputUp="IN3.10" inputDown="IN3.9" target="BLIND_L1_UTIL_J1" />
-    <dimButton id="PUSHB_L1_UTIL_B13" number="148" input="IN3.8" target="PWM___L1_KTCH_S1" />
-    <toggleButton id="PUSHB_L1_UTIL_B21" number="149" input="IN3.7" targets="POWIT_L1_UTIL_C1" />
-    <toggleButton id="PUSHB_L1_UTIL_B22" number="150" input="IN3.6" targets="POWIT_LX_LEFT_W1" />
+    <blindButtons id="PUSHB_L1_UTIL_B111" number="146" description="Tasterfeld 1 an der Tür" inputUp="IN3.10" inputDown="IN3.9" target="BLIND_L1_UTIL_J1" />
+    <dimButton id="PUSHB_L1_UTIL_B121" number="148" description="Tasterfeld 1 an der Tür" input="IN3.8" target="PWM___L1_KTCH_S1" />
+    <toggleButton id="PUSHB_L1_UTIL_B211" number="149" description="Tasterfeld 2 an der Tür" input="IN3.7" targets="POWIT_L1_UTIL_C1" />
+    <toggleButton id="PUSHB_L1_UTIL_B221" number="150" description="Tasterfeld 2 an der Tür" input="IN3.6" targets="POWIT_LX_LEFT_W1" />
     <onOff id="POWIT_L1_UTIL_C1" number="153" description="Deckenleuchte" output="OUT2.9" />
-    <blind id="BLIND_L1_UTIL_J1" number="154" description="Rollo" relay1="OUT1.6" relay2="OUT2.0" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <toggleButton id="PUSHB_L1_WORK_B11" number="160" input="IN2.9" targets="POWIT_L1_WORK_C1" />
-    <toggleButton id="PUSHB_L1_WORK_B12" number="161" input="IN2.8" targets="POWIT_L1_WORK_C2" />
-    <blindButtons id="PUSHB_L1_WORK_B13" number="162" inputUp="IN2.7" inputDown="IN3.3" target="BLIND_L1_WORK_J1" />
-    <blindButtons id="PUSHB_L1_WORK_B15" number="164" inputUp="IN3.2" inputDown="IN3.1" target="BLIND_L1_WORK_J2" />
-    <toggleButton id="PUSHB_L1_WORK_B17" number="166" input="IN3.0" targets="POWIT_LX_RGHT_W1" />
+    <blind id="BLIND_L1_UTIL_J1" number="154" description="Rollo" relay1="OUT1.6" relay2="OUT2.0" relayMode="R1_POWER__R2_UP" upTime="PT15S" downTime="PT14S" upHalfway="67" />
+    <toggleButton id="PUSHB_L1_WORK_B111" number="160" description="Tasterfeld 1 an der Tür" input="IN2.9" targets="POWIT_L1_WORK_C1" />
+    <toggleButton id="PUSHB_L1_WORK_B112" number="161" description="Tasterfeld 1 an der Tür" input="IN2.8" targets="POWIT_L1_WORK_C2" />
+    <blindButtons id="PUSHB_L1_WORK_B121" number="162" description="Tasterfeld 1 an der Tür" inputUp="IN2.7" inputDown="IN3.3" target="BLIND_L1_WORK_J1" />
+    <blindButtons id="PUSHB_L1_WORK_B131" number="164" description="Tasterfeld 1 an der Tür" inputUp="IN3.2" inputDown="IN3.1" target="BLIND_L1_WORK_J2" />
+    <toggleButton id="PUSHB_L1_WORK_B141" number="166" description="Tasterfeld 1 an der Tür" input="IN3.0" targets="POWIT_LX_RGHT_W1" />
     <onOff id="POWIT_L1_WORK_C1" number="167" description="Deckenleuchte 1" output="OUT2.11" />
     <onOff id="POWIT_L1_WORK_C2" number="168" description="Deckenleuchte 2 (na)" output="OUT2.10" />
-    <blind id="BLIND_L1_WORK_J1" number="169" description="Rollo Stellplatz" relay1="OUT1.7" relay2="OUT2.1" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <blind id="BLIND_L1_WORK_J2" number="170" description="Rollo Straße" relay1="OUT1.8" relay2="OUT2.2" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L1_WORK_J1" number="169" description="Rollo Stellplatz" relay1="OUT1.7" relay2="OUT2.1" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
+    <blind id="BLIND_L1_WORK_J2" number="170" description="Rollo Straße" relay1="OUT1.8" relay2="OUT2.2" relayMode="R1_POWER__R2_UP" upTime="PT15S" downTime="PT14S" upHalfway="67" />
   </station>
   <station id="SNSCT_L3_TECH_HS_1" number="3" board="SensactHs08">
     <extension name="IN0" type="PCA9555" bus="BB" address="0x20" />
@@ -106,77 +106,77 @@
     <extension name="OUT0" type="PCA9685" bus="RB" address="0x40" />
     <extension name="OUT1" type="PCA9685" bus="RB" address="0x41" />
     <extension name="OUT2" type="PCA9685" bus="RB" address="0x42" />
-    <blindButtons id="PUSHB_L2_BATH_B13" number="201" inputUp="BB.1" inputDown="BB.0" target="BLIND_L2_BATH_J1" />
-    <blind id="BLIND_L2_BATH_J1" number="203" description="Rollo" relay1="RB.16" relay2="RB.25" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <toggleButton id="PUSHB_L2_BEDR_B11" number="212" input="BB.3" targets="POWIT_L2_BEDR_P3" />
-    <toggleButton id="PUSHB_L2_BEDR_B12" number="213" input="BB.2" targets="POWIT_L2_BEDR_P1" />
-    <dimButton id="PUSHB_L2_BEDR_B13" number="214" input="BB.6" target="PWM___L2_BEDR_S" />
-    <blindButtons id="PUSHB_L2_BEDR_B14" number="215" inputUp="BB.5" inputDown="BB.4" target="BLIND_L2_BEDR_J1" />
-    <toggleButton id="PUSHB_L2_BEDR_B25" number="221" input="BB.10" targets="POWIT_L2_BEDR_P3" />
-    <toggleButton id="PUSHB_L2_BEDR_B24" number="220" input="BB.11" targets="POWIT_L2_BEDR_P2" />
-    <dimButton id="PUSHB_L2_BEDR_B23" number="219" input="BB.9" target="PWM___L2_BEDR_S" />
-    <blindButtons id="PUSHB_L2_BEDR_B21" number="217" inputUp="BB.8" inputDown="BB.7" target="BLIND_L2_BEDR_J1" />
-    <dualDimButtons id="PUSHB_L2_BEDR_B31" number="222" inputUp="BB.15" inputDown="BB.13" target="PWM___L2_BEDR_S" />
-    <toggleButton id="PUSHB_L2_BEDR_B33" number="224" input="BB.12" targets="POWIT_L2_BEDR_P1" />
-    <toggleButton id="PUSHB_L2_BEDR_B34" number="225" input="BB.17" targets="POWIT_L2_BEDR_P2" />
-    <blindButtons id="PUSHB_L2_BEDR_B35" number="226" inputUp="BB.14" inputDown="BB.16" target="BLIND_L2_BEDR_J1" />
-    <blind id="BLIND_L2_BEDR_J1" number="228" description="Rollo" relay1="RB.17" relay2="RB.26" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blindButtons id="PUSHB_L2_BATH_B131" number="201" description="Tasterfeld 1 an der Tür" inputUp="BB.1" inputDown="BB.0" target="BLIND_L2_BATH_J1" />
+    <blind id="BLIND_L2_BATH_J1" number="203" description="Rollo" relay1="RB.16" relay2="RB.25" relayMode="R1_POWER__R2_UP" upTime="PT15S" downTime="PT14S" upHalfway="67" />
+    <toggleButton id="PUSHB_L2_BEDR_B111" number="212" description="Tasterfeld 1 am Bett Klaus, quer montiert" input="BB.3" targets="POWIT_L2_BEDR_P3" />
+    <toggleButton id="PUSHB_L2_BEDR_B112" number="213" description="Tasterfeld 1 am Bett Klaus, quer montiert" input="BB.2" targets="POWIT_L2_BEDR_P1" />
+    <dimButton id="PUSHB_L2_BEDR_B121" number="214" description="Tasterfeld 1 am Bett Klaus, quer montiert" input="BB.6" target="PWM___L2_BEDR_S" />
+    <blindButtons id="PUSHB_L2_BEDR_B131" number="215" description="Tasterfeld 1 am Bett Klaus, quer montiert" inputUp="BB.5" inputDown="BB.4" target="BLIND_L2_BEDR_J1" />
+    <toggleButton id="PUSHB_L2_BEDR_B231" number="221" description="Tasterfeld 2 am Bett Stefanie, quer montiert" input="BB.10" targets="POWIT_L2_BEDR_P3" />
+    <toggleButton id="PUSHB_L2_BEDR_B222" number="220" description="Tasterfeld 2 am Bett Stefanie, quer montiert" input="BB.11" targets="POWIT_L2_BEDR_P2" />
+    <dimButton id="PUSHB_L2_BEDR_B221" number="219" description="Tasterfeld 2 am Bett Stefanie, quer montiert" input="BB.9" target="PWM___L2_BEDR_S" />
+    <blindButtons id="PUSHB_L2_BEDR_B211" number="217" description="Tasterfeld 2 am Bett Stefanie, quer montiert" inputUp="BB.8" inputDown="BB.7" target="BLIND_L2_BEDR_J1" />
+    <dualDimButtons id="PUSHB_L2_BEDR_B311" number="222" description="Tasterfeld 3 neben der Tür, quer montiert" inputUp="BB.15" inputDown="BB.13" target="PWM___L2_BEDR_S" />
+    <toggleButton id="PUSHB_L2_BEDR_B321" number="224" description="Tasterfeld 3 neben der Tür, quer montiert" input="BB.12" targets="POWIT_L2_BEDR_P1" />
+    <toggleButton id="PUSHB_L2_BEDR_B322" number="225" description="Tasterfeld 3 neben der Tür, quer montiert" input="BB.17" targets="POWIT_L2_BEDR_P2" />
+    <blindButtons id="PUSHB_L2_BEDR_B331" number="226" description="Tasterfeld 3 neben der Tür, quer montiert" inputUp="BB.14" inputDown="BB.16" target="BLIND_L2_BEDR_J1" />
+    <blind id="BLIND_L2_BEDR_J1" number="228" description="Rollo" relay1="RB.17" relay2="RB.26" relayMode="R1_POWER__R2_UP" upTime="PT15S" downTime="PT14S" upHalfway="67" />
     <singlePwm id="PWM___L2_BEDR_S" number="232" description="Spots" outputs="RB.1 RB.2" minimalBrightness="0.781" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="POWIT_L2_BEDR_P1" number="229" description="Phase 1" output="RB.44" />
     <onOff id="POWIT_L2_BEDR_P2" number="230" description="Phase 2" output="RB.45" />
     <onOff id="POWIT_L2_BEDR_P3" number="231" description="Phase 3" output="RB.46" />
-    <dimButton id="PUSHB_L2_CORR_B11" number="237" input="BB.20" target="PWM___L2_CORR_S" />
-    <dimButton id="PUSHB_L2_CORR_B21" number="238" input="BB.19" target="PWM___L2_CORR_S" />
-    <dimButton id="PUSHB_L2_CORR_B31" number="239" input="BB.18" target="PWM___L2_CORR_S" />
-    <dimButton id="PUSHB_L2_CORR_B41" number="240" input="BB.23" target="PWM___L2_CORR_S" />
-    <blindButtons id="PUSHB_L2_CORR_B42" number="241" inputUp="BB.22" inputDown="BB.21" target="BLIND_L2_CORR_J1" />
-    <blind id="BLIND_L2_CORR_J1" number="243" description="Rollo" relay1="RB.18" relay2="RB.27" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <toggleButton id="PUSHB_L2_KLAR_B11" number="251" input="BB.26" targets="POWIT_L2_KLAR_C1" />
-    <blindButtons id="PUSHB_L2_KLAR_B12" number="252" inputUp="BB.25" inputDown="BB.24" target="BLIND_L2_KLAR_J1" />
-    <toggleButton id="PUSHB_L2_KLAR_B21" number="254" input="BB.28" targets="POWIT_L2_KLAR_C1" />
-    <toggleButton id="PUSHB_L2_KLAR_B22" number="255" input="BB.27" targets="POWIT_L2_KLAR_C2" />
+    <dimButton id="PUSHB_L2_CORR_B111" number="237" description="Tasterfeld 1 an der Tür" input="BB.20" target="PWM___L2_CORR_S" />
+    <dimButton id="PUSHB_L2_CORR_B211" number="238" description="Tasterfeld 2 an der Tür" input="BB.19" target="PWM___L2_CORR_S" />
+    <dimButton id="PUSHB_L2_CORR_B311" number="239" description="Tasterfeld 3 an der Tür" input="BB.18" target="PWM___L2_CORR_S" />
+    <dimButton id="PUSHB_L2_CORR_B411" number="240" description="Tasterfeld 4 an der Tür" input="BB.23" target="PWM___L2_CORR_S" />
+    <blindButtons id="PUSHB_L2_CORR_B421" number="241" description="Tasterfeld 4 an der Tür" inputUp="BB.22" inputDown="BB.21" target="BLIND_L2_CORR_J1" />
+    <blind id="BLIND_L2_CORR_J1" number="243" description="Rollo" relay1="RB.18" relay2="RB.27" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
+    <toggleButton id="PUSHB_L2_KLAR_B111" number="251" description="Tasterfeld 1 an der Tür" input="BB.26" targets="POWIT_L2_KLAR_C1" />
+    <blindButtons id="PUSHB_L2_KLAR_B121" number="252" description="Tasterfeld 1 an der Tür" inputUp="BB.25" inputDown="BB.24" target="BLIND_L2_KLAR_J1" />
+    <toggleButton id="PUSHB_L2_KLAR_B211" number="254" description="Tasterfeld 2 am Balkonausgang" input="BB.28" targets="POWIT_L2_KLAR_C1" />
+    <toggleButton id="PUSHB_L2_KLAR_B212" number="255" description="Tasterfeld 2 am Balkonausgang" input="BB.27" targets="POWIT_L2_KLAR_C2" />
     <onOff id="POWIT_L2_KLAR_C1" number="257" description="Deckenleuchte" output="RB.39" autoOff="PT12H" />
     <onOff id="POWIT_L2_KLAR_C2" number="258" description="Deckenleuchte 2" output="RB.40" autoOff="PT12H" />
-    <blind id="BLIND_L2_KLAR_J1" number="259" description="Rollo" relay1="RB.19" relay2="RB.28" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <toggleButton id="PUSHB_L2_SIMO_B11" number="266" input="BB.31" targets="POWIT_L2_SIMO_C1" />
-    <blindButtons id="PUSHB_L2_SIMO_B12" number="267" inputUp="BB.30" inputDown="BB.29" target="BLIND_L2_SIMO_J1" />
+    <blind id="BLIND_L2_KLAR_J1" number="259" description="Rollo" relay1="RB.19" relay2="RB.28" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
+    <toggleButton id="PUSHB_L2_SIMO_B111" number="266" description="Tasterfeld 1 an der Tür" input="BB.31" targets="POWIT_L2_SIMO_C1" />
+    <blindButtons id="PUSHB_L2_SIMO_B121" number="267" description="Tasterfeld 1 an der Tür" inputUp="BB.30" inputDown="BB.29" target="BLIND_L2_SIMO_J1" />
     <onOff id="POWIT_L2_SIMO_C1" number="270" description="Deckenleuchte" output="RB.41" autoOff="PT12H" />
-    <blind id="BLIND_L2_SIMO_J1" number="271" description="Rollo" relay1="RB.20" relay2="RB.29" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
-    <dimButton id="PUSHB_L2_WORK_B11" number="278" input="BB.34" target="PWM___L2_WORK_S" />
-    <blindButtons id="PUSHB_L2_WORK_B12" number="279" inputUp="BB.33" inputDown="BB.32" target="BLIND_L2_WORK_J1" />
-    <blind id="BLIND_L2_WORK_J1" number="281" description="Rollo Garten" relay1="RB.21" relay2="RB.30" relayMode="R1_POWER__R2_UP" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L2_SIMO_J1" number="271" description="Rollo" relay1="RB.20" relay2="RB.29" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
+    <dimButton id="PUSHB_L2_WORK_B111" number="278" description="Tasterfeld 1 an der Tür" input="BB.34" target="PWM___L2_WORK_S" />
+    <blindButtons id="PUSHB_L2_WORK_B121" number="279" description="Tasterfeld 1 an der Tür" inputUp="BB.33" inputDown="BB.32" target="BLIND_L2_WORK_J1" />
+    <blind id="BLIND_L2_WORK_J1" number="281" description="Rollo Garten" relay1="RB.21" relay2="RB.30" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
     <singlePwm id="PWM___L2_WORK_S" number="282" description="Spots Klavier" outputs="RB.3 RB.4" minimalBrightness="0.781" autoOff="PT12H" standbyController="STDBY_L3_TECH_48V" />
-    <toggleButton id="PUSHB_L3_JONA_B11" number="287" input="BB.38" targets="POWIT_L3_JONA_C1" />
-    <dimButton id="PUSHB_L3_JONA_B12" number="288" input="BB.37" target="PWM___LS_STRS_W6" />
-    <blindButtons id="PUSHB_L3_JONA_B13" number="289" inputUp="BB.36" inputDown="BB.35" target="BLIND_L3_JONA_J1" />
+    <toggleButton id="PUSHB_L3_JONA_B111" number="287" description="Tasterfeld 1 an der Tür" input="BB.38" targets="POWIT_L3_JONA_C1" />
+    <dimButton id="PUSHB_L3_JONA_B112" number="288" description="Tasterfeld 1 an der Tür" input="BB.37" target="PWM___LS_STRS_W6" />
+    <blindButtons id="PUSHB_L3_JONA_B121" number="289" description="Tasterfeld 1 an der Tür" inputUp="BB.36" inputDown="BB.35" target="BLIND_L3_JONA_J1" />
     <onOff id="POWIT_L3_JONA_C1" number="291" description="Deckenleuchte" output="RB.42" autoOff="PT2H" />
-    <blind id="BLIND_L3_JONA_J1" number="292" description="Rollo" relay1="RB.23" relay2="RB.32" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <blind id="BLIND_L3_JONA_J1" number="292" description="Rollo" relay1="RB.23" relay2="RB.32" relayMode="R1_POWER__R2_DOWN" upTime="PT15S" downTime="PT14S" upHalfway="67" />
     <singlePwm id="PWM___L3_CORR_S" number="301" description="Spots" outputs="RB.5" minimalBrightness="0.781" autoOff="PT10M" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="STDBY_L3_TECH_48V" number="353" description="Standby Kabuff 48V" output="RB.35" autoOff="PT20S" />
     <onOff id="STDBY_L3_ROOF_48V" number="354" description="Standby Dach 48V" output="RB.34" autoOff="PT20S" />
-    <dimButton id="PUSHB_L3_WORK_B11" number="305" input="BB.41" target="PWM___L3_WORK_C1" />
-    <dimButton id="PUSHB_L3_WORK_B12" number="306" input="BB.40" target="PWM___L3_WORK_S" />
-    <blindButtons id="PUSHB_L3_WORK_B13" number="307" inputUp="BB.39" inputDown="BB.44" target="BLIND_L3_WORK_J1" />
-    <dimButton id="PUSHB_L3_WORK_B15" number="309" input="BB.43" target="PWM___LS_STRS_W6" />
-    <blind id="BLIND_L3_WORK_J1" number="311" description="Rollo" relay1="RB.22" relay2="RB.31" relayMode="R1_POWER__R2_DOWN" upTime="PT40S" downTime="PT40S" upHalfway="67" />
+    <dimButton id="PUSHB_L3_WORK_B111" number="305" description="Tasterfeld 1 an der Tür" input="BB.41" target="PWM___L3_WORK_C1" />
+    <dimButton id="PUSHB_L3_WORK_B112" number="306" description="Tasterfeld 1 an der Tür" input="BB.40" target="PWM___L3_WORK_S" />
+    <blindButtons id="PUSHB_L3_WORK_B121" number="307" description="Tasterfeld 1 an der Tür" inputUp="BB.39" inputDown="BB.44" target="BLIND_L3_WORK_J1" />
+    <dimButton id="PUSHB_L3_WORK_B131" number="309" description="Tasterfeld 1 an der Tür" input="BB.43" target="PWM___LS_STRS_W6" />
+    <blind id="BLIND_L3_WORK_J1" number="311" description="Rollo" relay1="RB.22" relay2="RB.31" relayMode="R1_POWER__R2_DOWN" upTime="PT15S" downTime="PT14S" upHalfway="67" />
     <singlePwm id="PWM___L3_WORK_S" number="315" description="Spots" outputs="RB.6 RB.7 RB.8" minimalBrightness="0.781" standbyController="STDBY_L3_TECH_48V" />
     <onOff id="STDBY_L3_WORK_C1" number="355" description="Deckenleuchte Netzteil" output="RB.43" autoOff="PT20S" />
     <singlePwm id="PWM___L3_WORK_C1" number="310" description="Deckenleuchte" outputs="RB.0" minimalBrightness="0.781" standbyController="STDBY_L3_WORK_C1" />
-    <dimButton id="PUSHB_LS_STRS_B21" number="321" input="BB.48" target="PWM___LS_STRS_W4" />
-    <dimButton id="PUSHB_LS_STRS_B22" number="322" input="BB.47" target="PWM___L1_CORR_S" />
-    <toggleButton id="PUSHB_LS_STRS_B23" number="323" input="BB.46" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W2" />
-    <dimButton id="PUSHB_LS_STRS_B41" number="326" input="BB.55" target="PWM___LS_STRS_W6" />
-    <dimButton id="PUSHB_LS_STRS_B42" number="327" input="BB.54" target="PWM___L2_CORR_S" />
-    <dimButton id="PUSHB_LS_STRS_B43" number="328" input="BB.53" target="PWM___LS_STRS_W4" />
+    <dimButton id="PUSHB_LS_STRS_B211" number="321" description="Tasterfeld 2 an der Stirnseite der Treppenwand" input="BB.48" target="PWM___LS_STRS_W4" />
+    <dimButton id="PUSHB_LS_STRS_B221" number="322" description="Tasterfeld 2 an der Stirnseite der Treppenwand" input="BB.47" target="PWM___L1_CORR_S" />
+    <toggleButton id="PUSHB_LS_STRS_B231" number="323" description="Tasterfeld 2 an der Stirnseite der Treppenwand" input="BB.46" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W2" />
+    <dimButton id="PUSHB_LS_STRS_B411" number="326" description="Tasterfeld 4 an der Stirnseite der Treppenwand" input="BB.55" target="PWM___LS_STRS_W6" />
+    <dimButton id="PUSHB_LS_STRS_B421" number="327" description="Tasterfeld 4 an der Stirnseite der Treppenwand" input="BB.54" target="PWM___L2_CORR_S" />
+    <dimButton id="PUSHB_LS_STRS_B431" number="328" description="Tasterfeld 4 an der Stirnseite der Treppenwand" input="BB.53" target="PWM___LS_STRS_W4" />
   </station>
   <station id="SNSCT_L1_KTCH_UP" number="6" board="SensactUp02">
     <extension name="PCA0" type="PCA9685" bus="BB" address="0x40" />
-    <rotaryEncoder id="ROTAR_L1_KTCH_B21" number="78" encoder="ROTENC0" target="PWM___L1_KTCH_S1" />
-    <toggleButton id="PUSHB_L1_KTCH_B22" number="79" input="INTERNAL.19" targets="POWIT_L1_KTCH_C1" />
-    <dimButton id="PUSHB_L1_KTCH_B23" number="80" input="INTERNAL.16" target="PWM___L1_KTCH_W1" />
-    <dimButton id="PUSHB_L1_KTCH_B24" number="81" input="INTERNAL.17" target="PWM___L1_KTCH_S2" />
-    <blindButtons id="PUSHB_L1_KTCH_B25" number="82" inputUp="INTERNAL.6" inputDown="INTERNAL.7" target="BLIND_L1_KTCH_J1" />
-    <blindButtons id="PUSHB_L1_KTCH_B27" number="84" inputUp="INTERNAL.4" inputDown="INTERNAL.5" target="BLIND_L1_KTCH_J2" />
+    <rotaryEncoder id="ROTAR_L1_KTCH_B211" number="78" description="Tasterfeld 2 an der Tür" encoder="ROTENC0" target="PWM___L1_KTCH_S1" />
+    <toggleButton id="PUSHB_L1_KTCH_B221" number="79" description="Tasterfeld 2 an der Tür" input="INTERNAL.19" targets="POWIT_L1_KTCH_C1" />
+    <dimButton id="PUSHB_L1_KTCH_B231" number="80" description="Tasterfeld 2 an der Tür" input="INTERNAL.16" target="PWM___L1_KTCH_W1" />
+    <dimButton id="PUSHB_L1_KTCH_B232" number="81" description="Tasterfeld 2 an der Tür" input="INTERNAL.17" target="PWM___L1_KTCH_S2" />
+    <blindButtons id="PUSHB_L1_KTCH_B241" number="82" description="Tasterfeld 2 an der Tür" inputUp="INTERNAL.6" inputDown="INTERNAL.7" target="BLIND_L1_KTCH_J1" />
+    <blindButtons id="PUSHB_L1_KTCH_B251" number="84" description="Tasterfeld 2 an der Tür" inputUp="INTERNAL.4" inputDown="INTERNAL.5" target="BLIND_L1_KTCH_J2" />
     <singlePwm id="PWM___L1_KTCH_S1" number="94" description="Spots" outputs="BB.0 BB.1 BB.2 BB.3" minimalBrightness="0.781" standbyController="STDBY_L0_TECH_48V" />
     <singlePwm id="PWM___L1_KTCH_S2" number="95" description="Einzelspot Spüle" outputs="BB.4" minimalBrightness="0.781" standbyController="STDBY_L0_TECH_48V" />
     <singlePwm id="PWM___L1_KTCH_W1" number="97" description="Wandlampen" outputs="BB.5" minimalBrightness="23.047" autoOff="PT6H" standbyController="STDBY_L0_TECH_48V" />
@@ -185,13 +185,13 @@
   <station id="SNSCT_L1_LVNG_UP" number="5" board="SensactUp02">
     <extension name="PCA0" type="PCA9685" bus="BB" address="0x40" />
     <extension name="PCA1" type="PCA9685" bus="BB" address="0x41" />
-    <blindButtons id="PUSHB_L1_LVNG_B31" number="112" inputUp="INTERNAL.16" inputDown="INTERNAL.17" target="BLIND_L1_LVNG_J1" />
-    <blindButtons id="PUSHB_L1_LVNG_B33" number="114" inputUp="INTERNAL.6" inputDown="INTERNAL.7" target="BLIND_L1_LVNG_J2" />
-    <blindButtons id="PUSHB_L1_LVNG_B35" number="116" inputUp="INTERNAL.4" inputDown="INTERNAL.5" target="BLIND_L1_LVNG_J3" />
-    <rotaryEncoder id="ROTAR_L1_LVNG_B41" number="118" encoder="ROTENC0" target="PWM___L1_LVNG_S" />
-    <toggleButton id="PUSHB_L1_LVNG_B42" number="119" input="INTERNAL.19" targets="POWIT_L1_LVNG_C1" />
-    <dimButton id="PUSHB_L1_LVNG_B43" number="120" input="INTERNAL.2" target="PWM___L1_LVNG_W1" />
-    <dimButton id="PUSHB_L1_LVNG_B44" number="121" input="INTERNAL.3" target="PWM___L1_LVNG_C2" />
+    <blindButtons id="PUSHB_L1_LVNG_B311" number="112" description="Tasterfeld 3 am Eingang vom Flur" inputUp="INTERNAL.16" inputDown="INTERNAL.17" target="BLIND_L1_LVNG_J1" />
+    <blindButtons id="PUSHB_L1_LVNG_B321" number="114" description="Tasterfeld 3 am Eingang vom Flur" inputUp="INTERNAL.6" inputDown="INTERNAL.7" target="BLIND_L1_LVNG_J2" />
+    <blindButtons id="PUSHB_L1_LVNG_B331" number="116" description="Tasterfeld 3 am Eingang vom Flur" inputUp="INTERNAL.4" inputDown="INTERNAL.5" target="BLIND_L1_LVNG_J3" />
+    <rotaryEncoder id="ROTAR_L1_LVNG_B411" number="118" description="Tasterfeld 4 am Eingang vom Flur" encoder="ROTENC0" target="PWM___L1_LVNG_S" />
+    <toggleButton id="PUSHB_L1_LVNG_B421" number="119" description="Tasterfeld 4 am Eingang vom Flur" input="INTERNAL.19" targets="POWIT_L1_LVNG_C1" />
+    <dimButton id="PUSHB_L1_LVNG_B431" number="120" description="Tasterfeld 4 am Eingang vom Flur" input="INTERNAL.2" target="PWM___L1_LVNG_W1" />
+    <dimButton id="PUSHB_L1_LVNG_B432" number="121" description="Tasterfeld 4 am Eingang vom Flur" input="INTERNAL.3" target="PWM___L1_LVNG_C2" />
     <singlePwm id="PWM___L1_LVNG_S" number="134" description="Spots" outputs="BB.0 BB.1 BB.2 BB.3 BB.4 BB.5 BB.6 BB.7 BB.8 BB.9 BB.10 BB.11" minimalBrightness="0.781" standbyController="STDBY_L2_CORR_24V" />
     <singlePwm id="PWM___L1_LVNG_W1" number="136" description="Wandleuchten" outputs="BB.12" minimalBrightness="23.047" autoOff="PT6H" standbyController="STDBY_L0_TECH_48V" />
     <singlePwm id="PWM___L1_LVNG_C2" number="126" description="Kaminregal (vorgesehen, nicht angeschlossen)" outputs="BB.13" minimalBrightness="0.781" standbyController="STDBY_L2_CORR_24V" />
@@ -205,8 +205,8 @@
   </station>
   <station id="SNSCT_L3_WORK_HS" number="7" board="SensactUp02">
     <extension name="PCA0" type="PCA9685" bus="BB" address="0x40" />
-    <rotaryEncoder id="ROTAR_L2_BATH_B11" number="199" encoder="ROTENC0" target="PWM___L2_BATH_S" />
-    <rotaryEncoder id="ROTAR_L2_BATH_B12" number="200" encoder="ROTENC1" target="RGBW__L2_BATH_W" />
+    <rotaryEncoder id="ROTAR_L2_BATH_B111" number="199" description="Tasterfeld 1 an der Tür" encoder="ROTENC0" target="PWM___L2_BATH_S" />
+    <rotaryEncoder id="ROTAR_L2_BATH_B121" number="200" description="Tasterfeld 1 an der Tür" encoder="ROTENC1" target="RGBW__L2_BATH_W" />
     <singlePwm id="PWM___L2_BATH_S" number="204" description="Spots" outputs="BB.0 BB.1 BB.2" minimalBrightness="0.781" standbyController="STDBY_L3_ROOF_48V" />
     <rgbw id="RGBW__L2_BATH_W" number="207" description="Dekolicht" outputR="BB.6" outputG="BB.7" outputB="BB.8" outputW="BB.9" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
     <singlePwm id="PWM___L2_CORR_S" number="246" description="Spots" outputs="BB.3 BB.4 BB.5" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
@@ -223,7 +223,7 @@
   </station>
   <reserved id="SNSCT_XX_DUMMY_1" number="8" />
   <reserved id="SCLIM_L0_CORR_AIR" number="13" />
-  <reserved id="PUSHB_L0_PRTY_B12" number="15" />
+  <reserved id="PUSHB_L0_PRTY_B112" number="15" note="ab-Taster von PUSHB_L0_PRTY_B111" />
   <reserved id="POWIT_L0_PRTY_P1" number="16" />
   <reserved id="POWIT_L0_PRTY_P2" number="17" />
   <reserved id="STEMP_L0_PRTY_AIR" number="19" />
@@ -236,14 +236,14 @@
   <reserved id="POWIT_L0_TECH_P2" number="31" />
   <reserved id="SCLIM_L0_TECH_AIR" number="32" />
   <reserved id="VALVE_L0_TECH" number="33" />
-  <reserved id="PUSHB_L0_WELL_B22" number="37" />
+  <reserved id="PUSHB_L0_WELL_B212" number="37" note="Tasterfeld 2 an der Tür" />
   <reserved id="POWIT_L0_WELL_P1" number="39" />
   <reserved id="POWIT_L0_WELL_P2" number="40" />
   <reserved id="SCLIM_L0_WELL_AIR" number="43" />
   <reserved id="VALVE_L0_WELL" number="44" />
   <reserved id="SCLIM_L0_WORK_AIR" number="47" />
   <reserved id="VALVE_L0_WORK" number="48" />
-  <reserved id="PUSHB_L1_BATH_B13" number="51" />
+  <reserved id="PUSHB_L1_BATH_B122" number="51" note="ab-Taster von PUSHB_L1_BATH_B121" />
   <reserved id="SCLIM_L1_BATH_AIR" number="55" />
   <reserved id="STEMP_L1_BATH_FLOOR" number="56" />
   <reserved id="SWIND_L1_BATH_W1" number="57" />
@@ -255,8 +255,8 @@
   <reserved id="STEMP_L1_CORR_FLOOR" number="73" />
   <reserved id="SDOOR_L1_CORR" number="74" />
   <reserved id="VALVE_L1_CORR" number="75" />
-  <reserved id="PUSHB_L1_KTCH_B26" number="83" />
-  <reserved id="PUSHB_L1_KTCH_B28" number="85" />
+  <reserved id="PUSHB_L1_KTCH_B242" number="83" note="ab-Taster von PUSHB_L1_KTCH_B241" />
+  <reserved id="PUSHB_L1_KTCH_B252" number="85" note="ab-Taster von PUSHB_L1_KTCH_B251" />
   <reserved id="PWM___L1_KTCH_C1" number="89" />
   <reserved id="BLIND_L1_KTCH_P1" number="92" />
   <reserved id="BLIND_L1_KTCH_P2" number="93" />
@@ -266,11 +266,11 @@
   <reserved id="SWIND_L1_KTCH_W1" number="100" />
   <reserved id="SWIND_L1_KTCH_W2" number="101" />
   <reserved id="VALVE_L1_KTCH" number="102" />
-  <reserved id="PUSHB_L1_LVNG_B12" number="104" />
-  <reserved id="PUSHB_L1_LVNG_B22" number="110" />
-  <reserved id="PUSHB_L1_LVNG_B32" number="113" />
-  <reserved id="PUSHB_L1_LVNG_B34" number="115" />
-  <reserved id="PUSHB_L1_LVNG_B36" number="117" />
+  <reserved id="PUSHB_L1_LVNG_B122" number="104" note="ab-Taster von PUSHB_L1_LVNG_B121" />
+  <reserved id="PUSHB_L1_LVNG_B212" number="110" note="ab-Taster von PUSHB_L1_LVNG_B211" />
+  <reserved id="PUSHB_L1_LVNG_B312" number="113" note="ab-Taster von PUSHB_L1_LVNG_B311" />
+  <reserved id="PUSHB_L1_LVNG_B322" number="115" note="ab-Taster von PUSHB_L1_LVNG_B321" />
+  <reserved id="PUSHB_L1_LVNG_B332" number="117" note="ab-Taster von PUSHB_L1_LVNG_B331" />
   <reserved id="POWIT_L1_LVNG_P2" number="131" />
   <reserved id="POWIT_L1_LVNG_P5" number="133" />
   <reserved id="POWIT_L1_LVNG_W1" number="135" />
@@ -282,16 +282,16 @@
   <reserved id="SWIND_L1_LVNG_W2" number="143" />
   <reserved id="SWIND_L1_LVNG_W3" number="144" />
   <reserved id="VALVE_L1_LVNG" number="145" />
-  <reserved id="PUSHB_L1_UTIL_B12" number="147" />
-  <reserved id="PUSHB_L1_UTIL_B23" number="151" />
-  <reserved id="PUSHB_L1_UTIL_B24" number="152" />
+  <reserved id="PUSHB_L1_UTIL_B112" number="147" note="ab-Taster von PUSHB_L1_UTIL_B111" />
+  <reserved id="PUSHB_L1_UTIL_B231" number="151" note="Tasterfeld 2 an der Tür" />
+  <reserved id="PUSHB_L1_UTIL_B232" number="152" note="Tasterfeld 2 an der Tür" />
   <reserved id="SCLIM_L1_UTIL_AIR" number="155" />
   <reserved id="STEMP_L1_UTIL_FLOOR" number="156" />
   <reserved id="SWIND_L1_UTIL_W1" number="157" />
   <reserved id="SDOOR_L1_UTIL_D1" number="158" />
   <reserved id="VALVE_L1_UTIL" number="159" />
-  <reserved id="PUSHB_L1_WORK_B14" number="163" />
-  <reserved id="PUSHB_L1_WORK_B16" number="165" />
+  <reserved id="PUSHB_L1_WORK_B122" number="163" note="ab-Taster von PUSHB_L1_WORK_B121" />
+  <reserved id="PUSHB_L1_WORK_B132" number="165" note="ab-Taster von PUSHB_L1_WORK_B131" />
   <reserved id="POWIT_L1_WORK_P1" number="171" />
   <reserved id="POWIT_L1_WORK_P2" number="172" />
   <reserved id="SCLIM_L1_WORK_AIR" number="173" />
@@ -303,33 +303,33 @@
   <reserved id="POWIT_LX_BACK_P4" number="182" />
   <reserved id="POWIT_LX_CARP_P1" number="186" />
   <reserved id="POWIT_LX_CARP_P2" number="187" />
-  <reserved id="PUSHB_LX_GARA_B21" number="192" />
+  <reserved id="PUSHB_LX_GARA_B211" number="192" note="Tasterfeld 2 an der Tür" />
   <reserved id="POWIT_LX_GARA_P1" number="194" />
   <reserved id="POWIT_LX_GARA_P2" number="195" />
   <reserved id="BLIND_LX_GARA_J1" number="196" />
-  <reserved id="PUSHB_L2_BATH_B14" number="202" />
+  <reserved id="PUSHB_L2_BATH_B132" number="202" note="ab-Taster von PUSHB_L2_BATH_B131" />
   <reserved id="POWIT_L2_BATH_P1" number="205" />
   <reserved id="POWIT_L2_BATH_P2" number="206" />
   <reserved id="SCLIM_L2_BATH_AIR" number="208" />
   <reserved id="STEMP_L2_BATH_FLOOR" number="209" />
   <reserved id="SWIND_L2_BATH" number="210" />
   <reserved id="VALVE_L2_BATH" number="211" />
-  <reserved id="PUSHB_L2_BEDR_B15" number="216" />
-  <reserved id="PUSHB_L2_BEDR_B22" number="218" />
-  <reserved id="PUSHB_L2_BEDR_B32" number="223" />
-  <reserved id="PUSHB_L2_BEDR_B36" number="227" />
+  <reserved id="PUSHB_L2_BEDR_B132" number="216" note="ab-Taster von PUSHB_L2_BEDR_B131" />
+  <reserved id="PUSHB_L2_BEDR_B212" number="218" note="ab-Taster von PUSHB_L2_BEDR_B211" />
+  <reserved id="PUSHB_L2_BEDR_B312" number="223" note="ab-Taster von PUSHB_L2_BEDR_B311" />
+  <reserved id="PUSHB_L2_BEDR_B332" number="227" note="ab-Taster von PUSHB_L2_BEDR_B331" />
   <reserved id="SCLIM_L2_BEDR_AIR" number="233" />
   <reserved id="STEMP_L2_BEDR_FLOOR" number="234" />
   <reserved id="SWIND_L2_BEDR" number="235" />
   <reserved id="VALVE_L2_BEDR" number="236" />
-  <reserved id="PUSHB_L2_CORR_B43" number="242" />
+  <reserved id="PUSHB_L2_CORR_B422" number="242" note="ab-Taster von PUSHB_L2_CORR_B421" />
   <reserved id="POWIT_L2_CORR_P1" number="244" />
   <reserved id="POWIT_L2_CORR_P2" number="245" />
   <reserved id="SCLIM_L2_CORR_AIR" number="247" />
   <reserved id="STEMP_L2_CORR_FLOOR" number="248" />
   <reserved id="SWIND_L2_CORR" number="249" />
   <reserved id="VALVE_L2_CORR" number="250" />
-  <reserved id="PUSHB_L2_KLAR_B13" number="253" />
+  <reserved id="PUSHB_L2_KLAR_B122" number="253" note="ab-Taster von PUSHB_L2_KLAR_B121" />
   <reserved id="PWM___L2_KLAR_C1" number="256" />
   <reserved id="POWIT_L2_KLAR_P1" number="260" />
   <reserved id="POWIT_L2_KLAR_P2" number="261" />
@@ -337,7 +337,7 @@
   <reserved id="STEMP_L2_KLAR_FLOOR" number="263" />
   <reserved id="SWIND_L2_KLAR" number="264" />
   <reserved id="VALVE_L2_KLAR" number="265" />
-  <reserved id="PUSHB_L2_SIMO_B13" number="268" />
+  <reserved id="PUSHB_L2_SIMO_B122" number="268" note="ab-Taster von PUSHB_L2_SIMO_B121" />
   <reserved id="PWM___L2_SIMO_C1" number="269" />
   <reserved id="POWIT_L2_SIMO_P1" number="272" />
   <reserved id="POWIT_L2_SIMO_P2" number="273" />
@@ -345,12 +345,12 @@
   <reserved id="STEMP_L2_SIMO_FLOOR" number="275" />
   <reserved id="SWIND_L2_SIMO" number="276" />
   <reserved id="VALVE_L2_SIMO" number="277" />
-  <reserved id="PUSHB_L2_WORK_B13" number="280" />
+  <reserved id="PUSHB_L2_WORK_B122" number="280" note="ab-Taster von PUSHB_L2_WORK_B121" />
   <reserved id="SCLIM_L2_WORK_AIR" number="283" />
   <reserved id="STEMP_L2_WORK_FLOOR" number="284" />
   <reserved id="SWIND_L2_WORK" number="285" />
   <reserved id="VALVE_L2_WORK" number="286" />
-  <reserved id="PUSHB_L3_JONA_B14" number="290" />
+  <reserved id="PUSHB_L3_JONA_B122" number="290" note="ab-Taster von PUSHB_L3_JONA_B121" />
   <reserved id="SCLIM_L3_JONA_AIR" number="293" />
   <reserved id="POWIT_L3_JONA_P1" number="294" />
   <reserved id="POWIT_L3_JONA_P2" number="295" />
@@ -362,7 +362,7 @@
   <reserved id="DEVCE_L3_TECH_VENT" number="302" />
   <reserved id="DEVCE_L3_TECH_SATI" number="303" />
   <reserved id="DEVCE_L3_TECH_DUMMY" number="304" />
-  <reserved id="PUSHB_L3_WORK_B14" number="308" />
+  <reserved id="PUSHB_L3_WORK_B122" number="308" note="ab-Taster von PUSHB_L3_WORK_B121" />
   <reserved id="BLIND_L3_WORK_J2" number="312" />
   <reserved id="POWIT_L3_WORK_P1" number="313" />
   <reserved id="POWIT_L3_WORK_P2" number="314" />
