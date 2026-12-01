@@ -356,7 +356,7 @@ internal static class Program
 	[BuildStep]
 	public static void RunHostTests(IBuildContextEsp32 ctx)
 	{
-		var dir = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!, "..", "..", "espidf-components", "sensact-applicationmodel", "host_test"));
+		var dir = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!, "..", "espidf-components", "sensact-applicationmodel", "host_test"));
 		var build = Path.Combine(dir, "build");
 		if (!File.Exists(Path.Combine(build, "CMakeCache.txt")))
 		{

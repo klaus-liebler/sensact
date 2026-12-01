@@ -126,12 +126,23 @@ ErrorCode cApplicationHost::OnApplicationCommand(sensact::apps::cApplication *ap
             size_t len = WsProtocol::sensact::NotifyStatus::Encode(notify, buf, sizeof(buf));
             if (len > 0) (void)webmanager_callback->SendRawAsync(buf, len);
         }
+        OfferStatusToLocalApps(sourceApp, payload);
         CANMessage m;
         if(canMBP->BuildApplicationStatusMessage((u16)sourceApp, (u8)statusType, byteArray, 8, m)==ErrorCode::OK){
             hostCtx->PublishOnMessageBus(m, true);
         }
         this->lastSentMessageOnMessageBus =  hal->GetMillisS64();
         return ErrorCode::OK;
+    }
+
+    // Status einer App an die lokalen Apps, die andere beobachten (cApplication::OnStatusOf)
+    void cApplicationHost::OfferStatusToLocalApps(eApplicationID sourceApp, const std::array<uint16_t, 4> &status)
+    {
+        for (u16 id : this->localAppIds)
+        {
+            if (id == (u16)sourceApp) continue;
+            sensact::apps::cApplications::Get(id)->OnStatusOf(sourceApp, status, this);
+        }
     }
 
     void cApplicationHost::SendApplicationCommandToMessageBus(eApplicationID destinationApp, eCommandType commmandType, uint8_t *payload, uint8_t payloadLength)
@@ -364,8 +375,8 @@ ErrorCode cApplicationHost::OnApplicationCommand(sensact::apps::cApplication *ap
                 sprintf(&dataHex[3 * i], "%02X ", m.Data[i]);
             }
             dataHex[3 * (m.DataLen < sizeof(m.Data) ? m.DataLen : sizeof(m.Data))] = '\0';
-            RTOS_LOG_ERROR("canMBP->ParseCanMessageType(m, type) raised error %s (USE_NEW_CAN_ID=%d); m.Id=0x%08" PRIX32 " (type-mask-byte=0x%02X) m.DataLen=%u m.Data=[%s]",
-                 ErrorCodeStr[(int)err], (int)sensact::config::USE_NEW_CAN_ID, m.Id, (unsigned)((m.Id & MessageTypeMask) >> 24), (unsigned)m.DataLen, dataHex);
+            RTOS_LOG_ERROR("canMBP->ParseCanMessageType(m, type) raised error %s; m.Id=0x%08" PRIX32 " (type-mask-byte=0x%02X) m.DataLen=%u m.Data=[%s]",
+                 ErrorCodeStr[(int)err], m.Id, (unsigned)((m.Id & MessageTypeMask) >> 24), (unsigned)m.DataLen, dataHex);
             return err;
         }
 
@@ -405,6 +416,31 @@ ErrorCode cApplicationHost::OnApplicationCommand(sensact::apps::cApplication *ap
                 //app->OnEvent((eApplicationID)appId, (eEventType)commandOrEventId, rcvMessage.Data, rcvMessage.Length);
             }
             return ErrorCode::OK;
+        case eCanMessageType::ApplicationStatus:
+        {
+            // Status einer App einer anderen Station (nur im neuen CAN-ID-Schema): merken, damit die
+            // Weboberflaeche den Zustand ALLER Apps zeigt, und an beobachtende lokale Apps weitergeben.
+            uint8_t statusType;
+            canMBP->ParseApplicationStatusMessageId(m, appId, statusType);
+            if (appId >= this->statusBuffer.size() || m.DataLen < 8)
+                return ErrorCode::OK_BUT_NOT_NEEDED;
+            if (sensact::apps::cApplications::Get(appId) != nullptr)
+                return ErrorCode::OK; // eine lokale App: deren Status kennen wir selbst
+            auto &st = this->statusBuffer[appId];
+            for (size_t k = 0; k < 4; k++)
+                st[k] = (uint16_t)(m.Data[2 * k] | (m.Data[2 * k + 1] << 8));
+            if (this->webmanager_callback != nullptr && statusType != (uint8_t)eApplicationStatus::REGULAR_STATUS)
+            {
+                WsProtocol::sensact::NotifyStatus::Payload notify{};
+                notify.id = appId;
+                for (size_t k = 0; k < 4; k++) notify.status.data[k] = st[k];
+                uint8_t buf[32];
+                size_t len = WsProtocol::sensact::NotifyStatus::Encode(notify, buf, sizeof(buf));
+                if (len > 0) (void)webmanager_callback->SendRawAsync(buf, len);
+            }
+            OfferStatusToLocalApps((eApplicationID)appId, st);
+            return ErrorCode::OK;
+        }
         default:
             return ErrorCode::OK_BUT_NOT_NEEDED;
         }

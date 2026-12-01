@@ -11,9 +11,12 @@ namespace Klli.Sensact.Model.Common.Applications
     public class RgbIndicatorApplication : ActorApplication
     {
         public RgbIndicatorApplication(ushort ApplicationId, string ApplicationName, string ApplicationDescription,
-            IReadOnlyList<byte> leds, uint color, ushort toggleSignal, uint autoOffMsecs)
+            IReadOnlyList<byte> leds, uint color, ushort toggleSignal, uint autoOffMsecs,
+            IReadOnlyList<ushort>? watch = null, uint watchColor = 0x806000)
             : base(ApplicationId, ApplicationName, ApplicationDescription)
         {
+            Watch = watch ?? [];
+            WatchColor = watchColor;
             Leds = leds;
             Color = color;
             ToggleSignal = toggleSignal;
@@ -27,6 +30,9 @@ namespace Klli.Sensact.Model.Common.Applications
         /// <summary>Was TOGGLE tut: 0 Dauerlicht an/aus, sonst dieses Signalmuster.</summary>
         public ushort ToggleSignal { get; }
         public uint AutoOffMsecs { get; }
+        /// <summary>Beobachtete Apps: solange eine an ist, leuchtet watchColor.</summary>
+        public IReadOnlyList<ushort> Watch { get; }
+        public uint WatchColor { get; }
 
         [SensactCommandMethod]
         public override void OnONCommand(uint autoReturnToOffMsecs) { base.OnONCommand(autoReturnToOffMsecs); }

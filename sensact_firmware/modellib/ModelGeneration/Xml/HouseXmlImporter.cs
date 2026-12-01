@@ -75,6 +75,7 @@ public sealed class HouseXmlImporter
 
 		var location = house.Element("location");
 		var model = new Common.Model((string)house.Attribute("name")!);
+		model.SendNewCanIds = ((string?)house.Attribute("canIds") ?? "old") == "new";
 		foreach (var s in house.Elements("station"))
 		{
 			string board = (string)s.Attribute("board")!;
@@ -130,7 +131,8 @@ public sealed class HouseXmlImporter
 			"sound" => new SoundApplication(id, name, desc, U16("initialVolume", ushort.MaxValue), U16("defaultSignalOnToggle", 0)),
 			"rgbIndicator" => new RgbIndicatorApplication(id, name, desc,
 				S("leds").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(byte.Parse).ToList(),
-				Units.ColorToRgb((string?)a.Attribute("color") ?? "#FFB060"), U16("toggleSignal", 0), Ms("autoOff", 0)),
+				Units.ColorToRgb((string?)a.Attribute("color") ?? "#FFB060"), U16("toggleSignal", 0), Ms("autoOff", 0),
+				Refs("watch"), Units.ColorToRgb((string?)a.Attribute("watchColor") ?? "#806000")),
 			"pump" => new PumpApplication(id, name, desc, Out("output"), Ms("onInterval", 0), Ms("offInterval", 0)),
 			"toggleButton" => new PushButtonSingle2ToggleApplication(id, name, In("input"), new HashSet<ushort>(Refs("targets"))),
 			"dimButton" => new PushButtonSingle2PwmSingleApplication(id, name, In("input"), Ref("target")),

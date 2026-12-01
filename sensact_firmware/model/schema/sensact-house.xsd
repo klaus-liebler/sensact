@@ -45,6 +45,18 @@
       </xs:sequence>
       <xs:attribute name="name" type="xs:string" use="required" />
       <xs:attribute name="schemaVersion" type="xs:positiveInteger" use="required" />
+      <!-- CAN-ID-Schema, in dem alle Stationen senden (empfangen wird immer beides, s.
+           docs/konzepte/04-kommunikation.md): old = nur Kommandos (Stand bis 2026), new = Kommandos,
+           Status und Events. Erst auf new stellen, wenn ALLE Stationen eine Firmware haben, die beide
+           Schemata empfaengt. -->
+      <xs:attribute name="canIds" default="old">
+        <xs:simpleType>
+          <xs:restriction base="xs:token">
+            <xs:enumeration value="old" />
+            <xs:enumeration value="new" />
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
     </xs:complexType>
     <!-- App-/Stationsnummern sind die IDs auf dem CAN-Bus: hausweit eindeutig, einmal vergeben
          und danach nicht mehr veraendert. -->
@@ -335,6 +347,17 @@
         <!-- Was TOGGLE tut: 0 Dauerlicht an/aus, sonst dieses Signalmuster (Tuerklingel am Taster: 1) -->
         <xs:attribute name="toggleSignal" type="xs:unsignedShort" default="0" />
         <xs:attribute name="autoOff" type="Duration" />
+        <!-- Beobachtete Apps (hoechstens 16, Schaltausgaenge oder Dimmer, auch auf anderen Stationen):
+             solange eine davon an ist, leuchten die LEDs in watchColor (z. B. "Aussenlicht noch an").
+             Status anderer Stationen kommt nur im neuen CAN-ID-Schema (house canIds="new"). -->
+        <xs:attribute name="watch" type="AppRefList" />
+        <xs:attribute name="watchColor" default="#806000">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="#[0-9A-Fa-f]{6}" />
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>

@@ -161,12 +161,10 @@ extern "C" void app_main(void)
     UsersettingsPlugin* usersettingsPlugin = new UsersettingsPlugin(NVS_PARTITION_NAME);
     plugins.push_back(usersettingsPlugin);
 
-    aCANMessageBuilderParser* canMBP;
-    if(sensact::config::USE_NEW_CAN_ID){
-        canMBP = new cCANMessageBuilderParserNew();
-    } else{
-        canMBP = new cCANMessageBuilderParserOld();
-    }
+    // Empfaengt beide CAN-ID-Schemata; in welchem gesendet wird, steht in der Stationskonfiguration
+    // (Hausmodell, Attribut canIds; s. docs/konzepte/04-kommunikation.md)
+    auto* canDual = new cCANMessageBuilderParserDual();
+    aCANMessageBuilderParser* canMBP = canDual;
 
     // Stationskonfiguration (Busse, Apps) aus dem Stationspaket im LittleFS -- datengetriebene Basis,
     // s. docs/concept-modular-firmware.md. Ohne gueltige Konfiguration: Sicherheitsmodus (keine Apps,
@@ -189,6 +187,8 @@ extern "C" void app_main(void)
         else
         {
             sensact::model::node::ApplyStationConfig();
+            canDual->SetSendNew(sensact::config::Station.sendNewCanIds);
+            RTOS_LOG_INFO("CAN: receiving old and new CAN-ID scheme, sending %s", canDual->SendsNew() ? "new" : "old");
             RTOS_LOG_INFO("Station configuration loaded: %s, %u apps (house \"%s\", created %s)", sensact::config::Station.nodeName.c_str(),
                      (unsigned)sensact::apps::cApplications::Local().size(), sensact::config::Station.houseName.c_str(), sensact::config::Station.created.c_str());
         }

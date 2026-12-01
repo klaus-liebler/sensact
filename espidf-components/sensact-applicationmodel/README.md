@@ -158,7 +158,14 @@ Modell: `<rgbIndicator leds="1 2 3 4" color="#FFB060" toggleSignal="0" autoOff="
 | `SET_VERTICAL_TARGET(level)` | Helligkeit 0..65535 und an; 0 = aus (Orientierungslicht) |
 | `SET_SIGNAL(n)` | Muster über dem Dauerlicht: 1 Türklingel (weiß, 3 × 200 ms), 2 Alarm (rot 2 Hz, bis `OFF`, höchstens 60 s), 3 Hinweis (blau, 3 × an- und abschwellend), 4 OK (grün 1 s), 5 Fehler (rot 1 s); 0 beendet; danach wieder das Dauerlicht |
 
-Status: `[0]` 1 = Dauerlicht an, `[1]` Helligkeit, `[2]` laufendes Muster, `[3]` Farbe als RGB565.
+**Beobachten** (`watch="APP APP …" watchColor="#806000"`, höchstens 16 Apps): solange eine der Apps an
+ist, leuchten die LEDs in `watchColor` – über dem Dauerlicht, unter den Mustern. Der Status kommt über
+`cApplication::OnStatusOf` (lokale Apps, andere Stationen nur im neuen CAN-ID-Schema); „an“ heißt
+Statuswort `[1]` bei `cOnOff`, `[0]` bei `cSinglePWM` (der Builder trägt das je App ein). Ein Status, der
+15 min nicht wiederholt wurde, zählt als aus.
+
+Status: `[0]` Bit 0 = Dauerlicht an, Bit 1 = eine beobachtete App ist an; `[1]` Helligkeit, `[2]`
+laufendes Muster, `[3]` Farbe als RGB565.
 
 ### Knoten-App `cSensactNode` – `node.cc`
 

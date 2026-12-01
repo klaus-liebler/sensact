@@ -152,3 +152,47 @@ TEST(SensactNode, ResetAndStartIapRestartTheStation)
     EXPECT_FALSE(ctx.rebootCalls[0]) << "RESET: normaler Neustart";
     EXPECT_TRUE(ctx.rebootCalls[1]) << "START_IAP: in den Bootloader";
 }
+
+// ---------------------------------------------------------------- watch: "Aussenlicht noch an"
+TEST_F(RgbIndicatorTest, WatchedAppOnShowsWatchColorUntilItIsOff)
+{
+    constexpr uint32_t YELLOW = 0x806000;
+    app.Watch({ID::POWIT_X1_XX1_42, ID::PWM___X1_XX1_42}, {1, 0}, YELLOW);
+    Boot();
+    ExpectAll(0);
+    app.OnStatusOf(ID::POWIT_X1_XX1_42, {0, 1, 0, 0}, &ctx); // cOnOff: [1] = an
+    RunFor(app, ctx, 100);
+    ExpectAll(YELLOW);
+    EXPECT_EQ(Status(app, ctx)[0] & 2, 2);
+    app.OnStatusOf(ID::PWM___X1_XX1_42, {1, 40000, 0, 40000}, &ctx); // cSinglePWM: [0] = an
+    app.OnStatusOf(ID::POWIT_X1_XX1_42, {0, 0, 0, 0}, &ctx);
+    RunFor(app, ctx, 100);
+    ExpectAll(YELLOW);
+    app.OnStatusOf(ID::PWM___X1_XX1_42, {0, 40000, 0, 0}, &ctx); // Dimmer aus, Helligkeit gemerkt
+    RunFor(app, ctx, 100);
+    ExpectAll(0);
+}
+
+TEST_F(RgbIndicatorTest, WatchedStatusThatIsNotRepeatedExpires)
+{
+    app.Watch({ID::POWIT_X1_XX1_42}, {1}, 0x806000);
+    Boot();
+    app.OnStatusOf(ID::POWIT_X1_XX1_42, {0, 1, 0, 0}, &ctx);
+    RunFor(app, ctx, 100);
+    ExpectAll(0x806000);
+    ctx.now += cRgbIndicator::WATCH_STALE_MS;
+    RunFor(app, ctx, 100);
+    ExpectAll(0);
+}
+
+TEST_F(RgbIndicatorTest, SignalPatternWinsOverWatchColor)
+{
+    app.Watch({ID::POWIT_X1_XX1_42}, {1}, 0x806000);
+    Boot();
+    app.OnStatusOf(ID::POWIT_X1_XX1_42, {0, 1, 0, 0}, &ctx);
+    app.OnSET_SIGNALCommand(cRgbIndicator::SIG_OK, &ctx);
+    RunFor(app, ctx, 100);
+    ExpectAll(0x00FF00);
+    RunFor(app, ctx, 1200);
+    ExpectAll(0x806000);
+}

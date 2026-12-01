@@ -30,6 +30,16 @@ namespace sensact::apps
         /// `autoOffMs`: Dauerlicht aus nach (0: nie).
         cRgbIndicator(eApplicationID id, std::vector<uint8_t> leds, uint32_t color, uint16_t toggleSignal, uint32_t autoOffMs);
 
+        /// Beobachtete Apps (watch): solange mindestens eine davon "an" ist, leuchten die LEDs in
+        /// watchColor (ueber dem Dauerlicht, unter den Mustern). "An" heisst: Statuswort watchWord[i]
+        /// ungleich 0 (cOnOff: 1, cSinglePWM: 0). Ein Status, der laenger als WATCH_STALE_MS nicht
+        /// kam (Station aus, Nachricht verloren), zaehlt als aus.
+        void Watch(std::vector<eApplicationID> apps, std::vector<uint8_t> words, uint32_t watchColor);
+        static constexpr tms_t WATCH_STALE_MS = 15 * 60 * 1000;
+        void OnStatusOf(eApplicationID source, const std::array<uint16_t, 4> &status, iSensactContext *ctx) override;
+        /// Anzahl der beobachteten Apps, die gerade "an" sind (fuer Tests und Status).
+        size_t WatchedOn(tms_t now) const;
+
         eAppType GetAppType() override { return eAppType::SIGNL; }
         eAppCallResult Setup(iSensactContext *ctx) override;
         eAppCallResult Loop(iSensactContext *ctx) override;
@@ -63,5 +73,16 @@ namespace sensact::apps
         tms_t autoOffAt{0}; // 0: kein Auto-Off
         uint32_t shown{0xFFFFFFFF}; // zuletzt geschrieben (ungueltig: erzwingt das erste Schreiben)
         bool changed{false};
+
+        struct Watched
+        {
+            eApplicationID app;
+            uint8_t word;
+            bool on;
+            tms_t seen;
+        };
+        std::vector<Watched> watched;
+        uint32_t watchColor{0};
+        bool watchShown{false};
     };
 }

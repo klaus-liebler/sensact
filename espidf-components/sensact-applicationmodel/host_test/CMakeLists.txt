@@ -108,6 +108,7 @@ target_include_directories(sensact_apps PUBLIC
     "${_model_out}"
     "${SENSACT_REPO_DIR}/espidf-components/sensactcommon"
     "${SENSACT_REPO_DIR}/espidf-components/sensact-hal"
+    "${SENSACT_REPO_DIR}/espidf-components/sensact-middleware"
     "${ESPIDF_COMPONENTS_DIR}/common/include"
     "${ESPIDF_COMPONENTS_DIR}/errorcodes/include"
     "${ESPIDF_COMPONENTS_DIR}/led")

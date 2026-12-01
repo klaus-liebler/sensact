@@ -19,8 +19,8 @@ Das Haus funktioniert vollständig ohne WLAN: Taster, Lampen, Rollläden und Aut
 
 ### Nachrichtenformat im Betrieb („altes CAN-ID-Schema“)
 
-Alle Stationen im Haus sprechen heute dieses Schema (`USE_NEW_CAN_ID = false`). Es kennt **nur
-Kommandos an Apps**:
+Bis zur Umstellung senden alle Stationen in diesem Schema (Hausmodell `<house canIds="old">`, Standard).
+Es kennt **nur Kommandos an Apps**:
 
 ```
  CAN-ID (29 bit)                         Daten (1..8 Byte)
@@ -49,9 +49,8 @@ der Station, auf der sie läuft.
 
 ### Erweitertes Schema („neues CAN-ID-Schema“)
 
-Vorbereitet in der Middleware (`espidf-components/sensact-middleware/can_message_builder_parser.hh`),
-im Haus noch nicht eingeschaltet: Der Nachrichtentyp steht in der ID, das Kommando ebenfalls, die Daten
-sind volle 8 Byte Parameter.
+Eingeschaltet mit `<house canIds="new">` im Hausmodell: Der Nachrichtentyp steht in der ID, das
+Kommando ebenfalls, die Daten sind volle 8 Byte Parameter.
 
 ```
  Bits 28..24        Bits 23..8                 Bits 7..0
@@ -71,11 +70,28 @@ sind volle 8 Byte Parameter.
 | `CommandAcknowledge` | 0x05 | Quittung eines App-Kommandos |
 | `ApplicationStatus` | 0x06 | Status einer App |
 
-Damit würden Status und Events hausweit sichtbar. `NodeCommand` und `NodeCommandAcknowledge` (0x02/0x03,
-in beiden Schemata gleich) nutzt schon heute der
-[CAN-Bootloader der STM32F103-Stationen](06-konfiguration-und-auslieferung.md#stm32f103-firmware-und-modell-als-ein-paket-über-can).
-Umgestellt werden kann nur das ganze Haus auf einmal (oder mit einer Übergangsphase, in der Kommandos in
-beiden Schemata verstanden werden).
+Damit werden Status und Events hausweit sichtbar: Jede Station sendet den Status ihrer Apps bei jeder
+Änderung und reihum eine App pro Sekunde; die ESP32-Stationen merken sich den Status **aller** Apps
+des Hauses (Weboberfläche), und Apps können andere beobachten (`cRgbIndicator` mit `watch`, z. B.
+gelbe Eck-LEDs im Wohnzimmer, solange ein Außenlicht an ist). `NodeCommand` und
+`NodeCommandAcknowledge` (0x02/0x03, in beiden Schemata gleich) nutzt der
+[CAN-Bootloader der STM32-Stationen](06-konfiguration-und-auslieferung.md#stm32f103-firmware-und-modell-als-ein-paket-über-can);
+der Bootloader braucht für die Umstellung deshalb **keine Änderung**.
+
+### Umstellung: empfangen in beiden Schemata, senden nach Hausmodell
+
+Alle Stationen mit aktueller Firmware **empfangen beide Schemata**
+(`cCANMessageBuilderParserDual`) und **senden** in dem, das `canIds` im Hausmodell vorgibt. Die
+Unterscheidung ist eindeutig: Ein altes Kommando hat nur in den unteren 10 Bit der ID etwas stehen;
+jede Nachricht des neuen Schemas hat darüber mindestens ein Bit gesetzt (Typ 0x01..0x1F oder, beim
+NodeEvent, die Stationsnummer 1..255). Ablauf:
+
+1. Alle Stationen bekommen die aktuelle Firmware, `canIds="old"` bleibt. Alles läuft wie bisher, egal
+   in welcher Reihenfolge geflasht wird.
+2. Erst wenn **jede** Station am Bus diese Firmware hat (auch Seitentür und Terrasse, falls sie
+   Kommandos empfangen sollen): `canIds="new"` setzen, Pakete bauen und verteilen. Auch während der
+   Verteilung verstehen sich alle, weil jede Station beides empfängt.
+3. Zurück geht es genauso (`canIds="old"`).
 
 ### Diagnose
 

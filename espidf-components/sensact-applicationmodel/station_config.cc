@@ -117,7 +117,15 @@ namespace sensact::config
                 uint8_t v{};
                 if (cfg::DecodeRgbIndicatorAppLedsElementAt(a.ledsData, i, v)) leds.push_back(v);
             }
-            return new cRgbIndicator(Id(a.id), std::move(leds), a.color, a.toggleSignal, a.autoOffMs);
+            auto *ind = new cRgbIndicator(Id(a.id), std::move(leds), a.color, a.toggleSignal, a.autoOffMs);
+            std::vector<uint8_t> words;
+            for (size_t i = 0; i < a.watchWordCount; i++)
+            {
+                uint8_t v{};
+                if (cfg::DecodeRgbIndicatorAppWatchWordElementAt(a.watchWordData, i, v)) words.push_back(v);
+            }
+            ind->Watch(AppIds(a.watchData, a.watchCount, cfg::DecodeRgbIndicatorAppWatchElementAt), std::move(words), a.watchColor);
+            return ind;
         }
         else if constexpr (std::is_same_v<T, cfg::SoundApp::Payload>)
 #ifndef SENSACT_WITHOUT_SOUND
@@ -255,6 +263,7 @@ namespace sensact::config
         Station.nodeName = c.nodeName;
         Station.houseName = c.houseName;
         Station.created = c.created;
+        Station.sendNewCanIds = c.sendNewCanIds;
         Station.buses = std::move(buses);
         return true;
     }

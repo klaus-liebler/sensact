@@ -52,9 +52,12 @@ public static class StationConfigWriter
 		}
 
 		var apps = new List<object> { C("NodeApp", ("Id", node.NodeId)) };
+		// Welches Statuswort einer beobachteten App "an" bedeutet (s. FillStatus der Apps): cOnOff [1], sonst [0]
+		// (cSinglePWM, cRgbIndicator).
+		byte StatusWordForOn(ushort appId) => model.Nodes.SelectMany(n => n.Applications).FirstOrDefault(x => x.ApplicationId == appId) is OnOffApplication ? (byte)1 : (byte)0;
 		foreach (var app in node.Applications)
 		{
-			if (Map(app) is { } cfg) apps.Add(cfg);
+			if (Map(app, StatusWordForOn) is { } cfg) apps.Add(cfg);
 		}
 
 		ushort appIdCount = (ushort)(ids.Entries.Where(e => e.Number != Klli.Sensact.Model.Common.Model.NO_APPLICATION_ID).Max(e => e.Number) + 1);
@@ -70,6 +73,7 @@ public static class StationConfigWriter
 			["HouseName"] = model.Name,
 			["Created"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
 			["AppIdCount"] = appIdCount,
+			["SendNewCanIds"] = model.SendNewCanIds,
 			["Buses"] = buses,
 			["Apps"] = apps,
 			["Names"] = names,
@@ -87,7 +91,7 @@ public static class StationConfigWriter
 	private static int MicroDeg(double deg) => (int)Math.Round(deg * 1e6);
 
 	/// <summary>Modellobjekt -> Konfigurationselement; null fuer Apps ohne Laufzeitobjekt (Platzhalter).</summary>
-	private static Dictionary<string, object?>? Map(SensactApplication app) => app switch
+	private static Dictionary<string, object?>? Map(SensactApplication app, Func<ushort, byte> StatusWordForOn) => app switch
 	{
 		PlaceholderApplication => null,
 		BlindApplication a => C("BlindApp", ("Id", a.ApplicationId), ("Relay1", a.OutputResource1), ("Relay2", a.OutputResource2),
@@ -101,7 +105,8 @@ public static class StationConfigWriter
 			("OutputB", a.OutputRessourceB), ("OutputW", a.OutputRessourceW), ("AutoOffMs", a.AutoOffIntervalMsecs), ("StandbyController", a.IdOfStandbyController)),
 		SoundApplication a => C("SoundApp", ("Id", a.ApplicationId), ("InitialVolume", a.DefaultVolume), ("DefaultSignalOnToggle", a.defaultSignalOnToggle)),
 		RgbIndicatorApplication a => C("RgbIndicatorApp", ("Id", a.ApplicationId), ("Leds", a.Leds.ToArray()), ("Color", a.Color),
-			("ToggleSignal", a.ToggleSignal), ("AutoOffMs", a.AutoOffMsecs)),
+			("ToggleSignal", a.ToggleSignal), ("AutoOffMs", a.AutoOffMsecs), ("Watch", a.Watch.ToArray()),
+			("WatchWord", a.Watch.Select(w => StatusWordForOn(w)).ToArray()), ("WatchColor", a.WatchColor)),
 		PumpApplication a => C("PumpApp", ("Id", a.ApplicationId), ("Output", a.OutputRessource), ("OnIntervalMs", a.OnIntervalMsecs), ("OffIntervalMs", a.OffIntervalMsecs)),
 		PushButtonSingle2ToggleApplication a => C("ToggleButtonApp", ("Id", a.ApplicationId), ("Input", a.InputResource), ("Targets", a.TargetApplicationIds.ToArray())),
 		PushButtonSingle2PwmSingleApplication a => C("DimButtonApp", ("Id", a.ApplicationId), ("Input", a.InputResource), ("Target", a.TargetApplicationId)),

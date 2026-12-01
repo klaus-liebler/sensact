@@ -141,6 +141,11 @@ public class RgbIndicatorApp : IApp
 	/// TOGGLE: 0 Dauerlicht an/aus, sonst dieses Signalmuster
 	public ushort ToggleSignal;
 	public uint AutoOffMs;
+	/// Beobachtete Apps; solange eine davon an ist, leuchtet WatchColor
+	[BinaryMaxItemCount(16)] public ushort[] Watch;
+	/// je beobachtete App: welches Statuswort "an" bedeutet (cOnOff 1, cSinglePWM 0)
+	[BinaryMaxItemCount(16)] public byte[] WatchWord;
+	public uint WatchColor;
 }
 
 [BinaryType]
@@ -269,6 +274,9 @@ public class StationConfig
 	[BinaryMaxEncodedByteLength(31)] public string Created;
 	/// groesste App-Nummer des Hauses + 1 (Groesse der App-Tabellen)
 	public ushort AppIdCount;
+	/// true: Kommandos, Status und Events im neuen CAN-ID-Schema senden; false: altes Schema (nur Kommandos).
+	/// Empfangen wird immer beides.
+	public bool SendNewCanIds;
 	[BinaryMaxItemCount(4)] public IBus[] Buses;
 	[BinaryMaxItemCount(192)] public IApp[] Apps;
 	[BinaryMaxItemCount(1024)] public IAppName[] Names;

@@ -201,7 +201,7 @@
     <singlePwm id="PWM___LS_STRS_W1" number="332" description="Wand L0-L1" outputs="BB.19" minimalBrightness="0.781" autoOff="PT6H" standbyController="STDBY_L2_CORR_24V" />
     <singlePwm id="PWM___LS_STRS_W3" number="334" description="Wand L1-L2" outputs="BB.20" minimalBrightness="0.781" autoOff="PT2M" standbyController="STDBY_L2_CORR_24V" />
     <singlePwm id="PWM___LS_STRS_W5" number="336" description="Wand L2-L3" outputs="BB.21" minimalBrightness="0.781" autoOff="PT2M" standbyController="STDBY_L2_CORR_24V" />
-    <rgbIndicator id="SIGNL_L1_LVNG_CORNERS" number="363" description="Eck-LEDs (Signal, Orientierungslicht)" leds="1 2 3 4" toggleSignal="1" />
+    <rgbIndicator id="SIGNL_L1_LVNG_CORNERS" number="363" description="Eck-LEDs (Signal, Orientierungslicht; gelb: Außenlicht noch an)" leds="1 2 3 4" toggleSignal="1" watch="POWIT_LX_LEFT_W1 POWIT_LX_RGHT_W1 POWIT_LX_FRON_W1 POWIT_LX_BACK_P1 POWIT_LX_BACK_P3 POWIT_LX_BACK_W1 POWIT_LX_BACK_W2 POWIT_LX_BACK_W3 PWM___LX_BACK_C1" watchColor="#806000" />
   </station>
   <station id="SNSCT_L3_WORK_HS" number="7" board="SensactUp02">
     <extension name="PCA0" type="PCA9685" bus="BB" address="0x40" />

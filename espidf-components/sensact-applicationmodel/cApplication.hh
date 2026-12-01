@@ -35,5 +35,9 @@ namespace sensact::apps
         // (z.B. eine PWM-App waehrend eines Fades). Default false: die meisten Apps sind
         // ereignisgetrieben und brauchen keine schnellere Taktung als der normale Zyklus.
         virtual bool NeedsFastLoop() { return false; }
+        // Status einer ANDEREN App: von einer anderen Station (CAN, nur im neuen CAN-ID-Schema) oder
+        // von einer App derselben Station. Fuer Apps, die andere beobachten (z. B. cRgbIndicator mit
+        // watch). Default: nichts.
+        virtual void OnStatusOf(eApplicationID source, const std::array<uint16_t, 4> &status, iSensactContext *ctx) {}
     };
 }

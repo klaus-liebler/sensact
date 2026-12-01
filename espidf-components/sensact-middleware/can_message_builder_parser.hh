@@ -325,4 +325,62 @@ namespace sensact
             RTOS_LOG_INFO("ApplicationEvent from id:%s; command:%d; len:%u; payload: 0x%s", sensact::AppName(appId), eventId, (unsigned)m.DataLen, charbuf);
 		}
 	};
+
+	// Empfaengt BEIDE CAN-ID-Schemata und sendet in dem, das die Stationskonfiguration vorgibt
+	// (SetSendNew, Attribut canIds des Hausmodells). Damit laesst sich das Haus Station fuer Station
+	// umstellen: erst bekommen alle Stationen diese Firmware (senden noch alt), dann wird canIds="new"
+	// gesetzt und die Pakete werden verteilt -- in jeder Mischung verstehen sich alle.
+	//
+	// Unterscheidung beim Empfang: Ein Kommando im alten Schema hat nur in den unteren 10 Bit etwas
+	// stehen (Typ 0, Ziel-App 0..1023). Jede Nachricht im neuen Schema hat dort, wo das alte Schema
+	// Nullen hat, mindestens ein Bit gesetzt: Typ 0x01..0x1F in Bit 24..28, oder beim NodeEvent (Typ 0)
+	// die Stationsnummer 1..255 in Bit 16..23. NodeCommand/NodeCommandAcknowledge (Bootloader) sind in
+	// beiden Schemata gleich.
+	class cCANMessageBuilderParserDual : public aCANMessageBuilderParser
+	{
+	public:
+		static constexpr uint32_t OLD_SCHEME_ZERO_BITS{0x1FFFFC00U};
+		static bool IsOldSchemeCommand(const CANMessage &m) { return (m.Id & OLD_SCHEME_ZERO_BITS) == 0; }
+
+		void SetSendNew(bool sendNew) { this->sendNew = sendNew; }
+		bool SendsNew() const { return sendNew; }
+
+		ErrorCode BuildNodeCommandMessage(uint8_t destinationNodeId, uint8_t commandId, CANMessage &m) override { return n().BuildNodeCommandMessage(destinationNodeId, commandId, m); }
+		ErrorCode BuildNodeEventMessage(uint8_t sourceNodeId, uint8_t eventId, uint8_t *payload, uint8_t payloadLength, CANMessage &m) override { return tx().BuildNodeEventMessage(sourceNodeId, eventId, payload, payloadLength, m); }
+		ErrorCode BuildNodeCommandAcknowledgeMessage(uint8_t acknowledgingNodeId, uint8_t commandId, CANMessage &m) override { return n().BuildNodeCommandAcknowledgeMessage(acknowledgingNodeId, commandId, m); }
+		ErrorCode BuildApplicationEventMessage(uint16_t sourceAppId, uint8_t eventId, const uint8_t *const payload, uint8_t payloadLength, CANMessage &m) override { return tx().BuildApplicationEventMessage(sourceAppId, eventId, payload, payloadLength, m); }
+		ErrorCode BuildApplicationStatusMessage(uint16_t sourceAppId, uint8_t statusId, const uint8_t *const payload, uint8_t payloadLength, CANMessage &m) override { return tx().BuildApplicationStatusMessage(sourceAppId, statusId, payload, payloadLength, m); }
+		ErrorCode BuildApplicationCommandMessage(uint16_t destinationAppId, uint8_t commandId, const uint8_t *const payload, uint8_t payloadLength, CANMessage &m) override { return tx().BuildApplicationCommandMessage(destinationAppId, commandId, payload, payloadLength, m); }
+		ErrorCode BuildCommandAcknowledgeMessage(uint16_t acknowledgingdestinationAppId, uint8_t commandId, CANMessage &m) override { return tx().BuildCommandAcknowledgeMessage(acknowledgingdestinationAppId, commandId, m); }
+
+		ErrorCode ParseCanMessageType(CANMessage &m, eCanMessageType &type) override
+		{
+			if (IsOldSchemeCommand(m))
+			{
+				type = eCanMessageType::ApplicationCommand;
+				return ErrorCode::OK;
+			}
+			return n().ParseCanMessageType(m, type);
+		}
+		ErrorCode ParseApplicationCommandMessageId(CANMessage &m, uint16_t &destinationAppId, uint8_t &commandId) override { return rx(m).ParseApplicationCommandMessageId(m, destinationAppId, commandId); }
+		ErrorCode ParseApplicationStatusMessageId(CANMessage &m, uint16_t &sourceAppId, uint8_t &statusType) override { return n().ParseApplicationStatusMessageId(m, sourceAppId, statusType); }
+		ErrorCode ParseNodeEventMessageId(CANMessage &m, uint8_t &sourceNodeId, uint8_t &eventId) override { return n().ParseNodeEventMessageId(m, sourceNodeId, eventId); }
+		ErrorCode ParseNodeCommandMessageId(CANMessage &m, uint8_t &destinationNodeId, uint8_t &commandId) override { return n().ParseNodeCommandMessageId(m, destinationNodeId, commandId); }
+		ErrorCode ParseNodeCommandAcknowledgeMessageId(CANMessage &m, uint8_t &acknowledgingNodeId, uint8_t &commandId) override { return n().ParseNodeCommandAcknowledgeMessageId(m, acknowledgingNodeId, commandId); }
+		ErrorCode ParseApplicationEventMessageId(CANMessage &m, uint16_t &sourceAppId, uint8_t &eventId) override { return n().ParseApplicationEventMessageId(m, sourceAppId, eventId); }
+		void TraceCommandMessage(CANMessage &m) override { rx(m).TraceCommandMessage(m); }
+		void TraceEventMessage(CANMessage &m) override { n().TraceEventMessage(m); }
+		uint8_t *GetPayloadStart(CANMessage &m) override { return rx(m).GetPayloadStart(m); }
+		uint8_t GetPayloadLen(CANMessage &m) override { return rx(m).GetPayloadLen(m); }
+
+	private:
+		cCANMessageBuilderParserOld oldScheme;
+		cCANMessageBuilderParserNew newScheme;
+		bool sendNew{false};
+		// ueber die Basis: die Methoden von cCANMessageBuilderParserOld sind privat ueberschrieben
+		aCANMessageBuilderParser &o() { return oldScheme; }
+		aCANMessageBuilderParser &n() { return newScheme; }
+		aCANMessageBuilderParser &tx() { return sendNew ? n() : o(); }
+		aCANMessageBuilderParser &rx(CANMessage &m) { return IsOldSchemeCommand(m) ? o() : n(); }
+	};
 }

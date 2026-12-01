@@ -27,6 +27,8 @@ namespace sensact::config
         std::string nodeName;
         std::string houseName;
         std::string created;
+        // CAN-ID-Schema zum Senden (Attribut canIds des Hauses); empfangen wird immer beides
+        bool sendNewCanIds{false};
         std::vector<BusConfig> buses;
     };
 

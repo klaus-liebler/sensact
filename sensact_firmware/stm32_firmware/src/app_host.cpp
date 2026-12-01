@@ -1,5 +1,6 @@
 #include <rtos/log/log.hpp>
 #include "app_host.hpp"
+#include "station_config.hh"
 
 #include <sensact_commons.hh>
 
@@ -27,6 +28,8 @@ void cApplicationHost::Setup() {
         }
     }
     statusBuffer.assign(localAppIds.size(), std::array<uint16_t, 4>{0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF});
+    canDual.SetSendNew(config::Station.sendNewCanIds);
+    RTOS_LOG_INFO("CAN: receiving old and new CAN-ID scheme, sending %s", canDual.SendsNew() ? "new" : "old");
     appNeedsFastLoop.assign(localAppIds.size(), false);
     RTOS_LOG_INFO("%u local applications", (unsigned)localAppIds.size());
 }
@@ -44,6 +47,14 @@ void cApplicationHost::Loop() {
         const eAppCallResult r = app->Loop(this);
         appNeedsFastLoop[i] = app->NeedsFastLoop();
         if (r == eAppCallResult::OK) {
+            // reihum eine App pro Sekunde (nur im neuen Schema geht das auf den Bus)
+            if (canDual.SendsNew() && i == nextRegularStatus && nowForCurrentLoop - lastStatusSent >= 1000) {
+                nextRegularStatus = (nextRegularStatus + 1) % localAppIds.size();
+                const eFillStatusResult f = app->FillStatus(*this, statusBuffer[i]);
+                if ((uint8_t)f < (uint8_t)eFillStatusResult::GENERIC_ERROR && f != eFillStatusResult::NO_STATUS) {
+                    PublishStatus((eApplicationID)appId, eApplicationStatus::REGULAR_STATUS, statusBuffer[i]);
+                }
+            }
             continue;
         }
         const eFillStatusResult f = app->FillStatus(*this, statusBuffer[i]);
@@ -63,7 +74,23 @@ void cApplicationHost::Loop() {
 
 void cApplicationHost::OfferMessage(CANMessage& m) {
     eCanMessageType type;
-    if (canMBP.ParseCanMessageType(m, type) != ErrorCode::OK || type != eCanMessageType::ApplicationCommand) {
+    if (canMBP.ParseCanMessageType(m, type) != ErrorCode::OK) {
+        return;
+    }
+    if (type == eCanMessageType::ApplicationStatus) {
+        uint16_t source;
+        uint8_t statusType;
+        canMBP.ParseApplicationStatusMessageId(m, source, statusType);
+        if (m.DataLen < 8 || source >= cApplications::AppIdCount() || cApplications::Get(source) != nullptr) {
+            return;
+        }
+        std::array<uint16_t, 4> st;
+        for (std::size_t k = 0; k < 4; k++) st[k] = (uint16_t)(m.Data[2 * k] | (m.Data[2 * k + 1] << 8));
+        nowForCurrentLoop = io.Now();
+        OfferStatusToLocalApps((eApplicationID)source, st);
+        return;
+    }
+    if (type != eCanMessageType::ApplicationCommand) {
         return;
     }
     uint16_t appId;
@@ -138,8 +165,15 @@ void cApplicationHost::PublishApplicationEventToMessageBus(eApplicationID source
     }
 }
 
+void cApplicationHost::OfferStatusToLocalApps(eApplicationID source, const std::array<uint16_t, 4>& status) {
+    for (const u16 id : localAppIds) {
+        if (id != (u16)source) cApplications::Get(id)->OnStatusOf(source, status, this);
+    }
+}
+
 void cApplicationHost::PublishStatus(eApplicationID app, eApplicationStatus statusType,
                                      const std::array<uint16_t, 4>& status) {
+    OfferStatusToLocalApps(app, status);
     uint8_t bytes[8];
     for (std::size_t i = 0; i < 4; ++i) {
         bytes[2 * i] = (uint8_t)(status[i] & 0xFF);
@@ -148,6 +182,7 @@ void cApplicationHost::PublishStatus(eApplicationID app, eApplicationStatus stat
     CANMessage m;
     if (canMBP.BuildApplicationStatusMessage((u16)app, (u8)statusType, bytes, 8, m) == ErrorCode::OK) {
         (void)io.SendCan(m);  // nur mit dem neuen CAN-ID-Schema
+        lastStatusSent = nowForCurrentLoop;
     }
 }
 

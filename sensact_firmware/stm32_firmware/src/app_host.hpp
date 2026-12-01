@@ -3,12 +3,13 @@
 // main/node_applicationhost.cc), ohne Webmanager und Uhrzeit - Kommandos kommen nur ueber CAN.
 //
 //   * Kommando an eine lokale App (aus CAN oder von einer lokalen App): direkt an die App.
-//   * Kommando an eine App einer anderen Station: als CAN-Nachricht (altes CAN-ID-Schema wie die
-//     ESP32-Stationen, sensact::config::USE_NEW_CAN_ID = false).
+//   * Kommando an eine App einer anderen Station: als CAN-Nachricht. Empfangen werden beide CAN-ID-
+//     Schemata, gesendet wird in dem der Stationskonfiguration (Hausmodell, Attribut canIds).
 //   * Takt: Loop() alle 20 ms; jede App per Bucket-Rotation spaetestens alle 100 ms, eine App mit
 //     NeedsFastLoop() (Dimmen, Fade) in jedem Takt.
-//   * Status: im alten CAN-ID-Schema gibt es keine Statusnachrichten (der ESP32-Host sendet dann auch
-//     keine); FillStatus() wird fuer das Log und spaetere Statusnachrichten trotzdem aufgerufen.
+//   * Status: nur im neuen CAN-ID-Schema als CAN-Nachricht - bei jeder Aenderung und reihum eine App
+//     pro Sekunde (REGULAR_STATUS), damit die Weboberflaeche der ESP32-Stationen alle Apps kennt.
+//     Empfangene Statusmeldungen anderer Stationen gehen an die lokalen Apps (OnStatusOf).
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -91,8 +92,12 @@ private:
     static bool IsOperatorCommand(eCommandType c);
 
     iHostIo& io;
-    cCANMessageBuilderParserOld canOld;
-    aCANMessageBuilderParser& canMBP{canOld};  // seine Methoden sind nur ueber die Basis oeffentlich
+    void OfferStatusToLocalApps(eApplicationID source, const std::array<uint16_t, 4>& status);
+
+    cCANMessageBuilderParserDual canDual;
+    aCANMessageBuilderParser& canMBP{canDual};
+    std::size_t nextRegularStatus{0};
+    tms_t lastStatusSent{0};
     std::vector<u16> localAppIds;
     std::vector<std::array<uint16_t, 4>> statusBuffer;  // je lokale App
     std::vector<bool> appNeedsFastLoop;

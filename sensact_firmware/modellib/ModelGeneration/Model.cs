@@ -9,6 +9,10 @@ namespace Klli.Sensact.Model.Common
         
         public string Name { get; }=name;
 
+        /// <summary>CAN-ID-Schema, in dem die Stationen SENDEN (Attribut canIds des Hauses): false = altes
+        /// Schema (nur Kommandos), true = neues Schema (Kommandos, Status, Events). Empfangen wird immer beides.</summary>
+        public bool SendNewCanIds { get; set; }
+
         public const ushort NO_APPLICATION_ID=0xFFFF;
         public const ushort MASTER_APPLICATION_ID=0x0000;
     }

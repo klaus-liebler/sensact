@@ -19,6 +19,41 @@ namespace sensact::apps
     {
     }
 
+    void cRgbIndicator::Watch(std::vector<eApplicationID> apps, std::vector<uint8_t> words, uint32_t watchColor)
+    {
+        watched.clear();
+        for (size_t i = 0; i < apps.size(); i++)
+        {
+            watched.push_back({apps[i], (uint8_t)(i < words.size() && words[i] < 4 ? words[i] : 1), false, 0});
+        }
+        this->watchColor = watchColor & 0xFFFFFF;
+    }
+
+    void cRgbIndicator::OnStatusOf(eApplicationID source, const std::array<uint16_t, 4> &status, iSensactContext *ctx)
+    {
+        for (auto &w : watched)
+        {
+            if (w.app != source) continue;
+            const bool on = status[w.word] != 0;
+            if (on != w.on)
+            {
+                RTOS_LOG_INFO("%s: %s is %s", N(), sensact::AppName((uint16_t)source), on ? "on" : "off");
+            }
+            w.on = on;
+            w.seen = ctx->Now();
+        }
+    }
+
+    size_t cRgbIndicator::WatchedOn(tms_t now) const
+    {
+        size_t n = 0;
+        for (const auto &w : watched)
+        {
+            if (w.on && w.seen != 0 && now - w.seen < WATCH_STALE_MS) n++;
+        }
+        return n;
+    }
+
     eAppCallResult cRgbIndicator::Setup(iSensactContext *ctx)
     {
         Show(ctx, 0);
@@ -89,6 +124,16 @@ namespace sensact::apps
             changed = true;
         }
         uint32_t rgb = on ? Scale(color, level) : 0;
+        const bool watchOn = !watched.empty() && WatchedOn(now) > 0;
+        if (watchOn != watchShown)
+        {
+            watchShown = watchOn;
+            changed = true;
+        }
+        if (watchOn)
+        {
+            rgb = watchColor;
+        }
         if (signal != SIG_NONE)
         {
             uint32_t p;
@@ -113,7 +158,7 @@ namespace sensact::apps
 
     eFillStatusResult cRgbIndicator::FillStatus(iSensactContext &ctx, std::array<uint16_t, 4> &buf)
     {
-        buf[0] = on ? 1 : 0;
+        buf[0] = (on ? 1 : 0) | (watchShown ? 2 : 0); // Bit 1: eine beobachtete App ist an
         buf[1] = level;
         buf[2] = signal;
         // Farbe als RGB565
