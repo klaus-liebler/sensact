@@ -106,9 +106,18 @@ public:
 
 private:
     // Hoymiles-Wechselrichter ueber den nRF24 der Platine (SPI2), wenn die Station eine pvInverter-App hat
+    // Voruebergehend aus: die Hoymiles-Abfrage erreicht den HM-1500 an der Seitentuer nicht (keine
+    // Antwort, vermutlich Funkreichweite) -- wieder einschalten, sobald das geklaert ist.
+    static constexpr bool HOYMILES_ENABLED{false};
+
     void StartPvInverter(IInitializationContext& ctx)
     {
         using namespace sensact::hal::SensactUpControl;
+        if (!HOYMILES_ENABLED)
+        {
+            RTOS_LOG_INFO("Hoymiles/nRF24 deactivated (HOYMILES_ENABLED=false in board_init.hh)");
+            return;
+        }
         // static_cast genuegt: nur cPvInverter meldet GetAppType() == PVINV
         auto* pv = static_cast<sensact::apps::cPvInverter*>(sensact::apps::cApplications::FindFirst(sensact::eAppType::PVINV));
         if (pv == nullptr)
