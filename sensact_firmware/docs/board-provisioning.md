@@ -86,8 +86,11 @@ ein board-spezifisches `sensact.json` (`<boardsDir>\<mac-dir>\sensact.json`):
 }
 ```
 
-`node_id` wird als HAL-Include-Verzeichnisname *und* (sofern nicht per `board_settings.overrideHostname`
-überschrieben) als Hostname verwendet. `board_settings.web`/`board_settings.firmware` sind sensact-
+`node_id` wird als HAL-Include-Verzeichnisname verwendet; der Hostname wird daraus abgeleitet (sofern
+nicht per `board_settings.overrideHostname` überschrieben): klein, ohne `SNSCT_`/`NODE_`, Bindestriche
+statt Unterstrichen, `snsct-` davor (`SNSCT_L0` → `snsct-l0`, s. `SensactBuildContext.HostnameFromNodeId`).
+Das Standard-Kennwort der Weboberfläche bleibt an der Stationskennung (`<node_id klein>_admin`); ein
+Board-Zertifikat, das nicht auf den Hostnamen lautet, stellt `GenerateCertificates` neu aus. `board_settings.web`/`board_settings.firmware` sind sensact-
 spezifische Key-Value-Overrides (App-/Web-Defines) – nicht Teil des projektübergreifenden
 `board_info.json`-Vertrags. Muss beim erstmaligen Anlegen eines Boards von Hand angelegt werden.
 

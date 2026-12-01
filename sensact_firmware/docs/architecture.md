@@ -79,7 +79,7 @@ MCPWM, Temperatursensor). Board-spezifische Ableitungen:
 Ein `BoardInit::CreateHalAndBusmasters()` instanziiert genau eine dieser HAL-Klassen
 und die Busmaster: `DirectGPIOBusmaster` (Bus 0) und – falls das Board einen I2C-Bus hat –
 einen `I2CBusmaster` mit den PCA9555/PCA9685 aus der Stationskonfiguration (z. B. für
-`SNSCT_L0_TECH_HS_1` vier `PCA9555` + vier `PCA9685`).
+`SNSCT_L0` vier `PCA9555` + vier `PCA9685`).
 
 ## Sensact-Apps
 

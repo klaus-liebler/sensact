@@ -54,8 +54,8 @@ public class ResponseCommand
 [BinaryMessage(MessageKind.Request)]
 public class RequestStatus
 {
-	// 128: groesster aktuell generierter Knoten (SNSCT_L0_TECH_HS_1) hat 89 Applikationen, s.
-	// generated/sensact_model/SNSCT_L0_TECH_HS_1/applicationInitializers.inc -- Rundung mit Puffer.
+	// 128: groesster aktuell generierter Knoten (SNSCT_L0) hat 89 Applikationen, s.
+	// generated/sensact_model/SNSCT_L0/applicationInitializers.inc -- Rundung mit Puffer.
 	[BinaryMaxItemCount(128)] public ApplicationIdValue[] Ids;
 }
 

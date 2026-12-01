@@ -63,7 +63,7 @@ flowchart LR
 
    Ohne Editor, auf der Kommandozeile:
    ```
-   dotnet run --project builder -- BuildPackageFor --nodeId SNSCT_L0_TECH_HS_1 --model Sattlerstrasse16
+   dotnet run --project builder -- BuildPackageFor --nodeId SNSCT_L0 --model Sattlerstrasse16
    ```
 
 5. **Hochladen** – Weboberfläche der Station → **System** → *Stationspaket* → Datei auswählen →
@@ -102,13 +102,13 @@ Nötig, wenn sich der Code geändert hat (Fehlerbehebung, neuer App-Typ, neues K
 
 1. Station als aktives Board wählen (sie muss einmal per USB angeschlossen gewesen sein):
    ```
-   dotnet run --project builder -- SelectBoard --nodeId SNSCT_L0_TECH_HS_1
+   dotnet run --project builder -- SelectBoard --nodeId SNSCT_L0
    ```
 2. Firmware und Paket bauen (führt vorher die Tests aus):
    ```
    dotnet run --project builder -- BuildForOta --model Sattlerstrasse16
    ```
-   Ergebnis in `deploy/SNSCT_L0_TECH_HS_1/`: `sensact_firmware.bin`, `SNSCT_L0_TECH_HS_1.pkg`, `README.txt`.
+   Ergebnis in `deploy/SNSCT_L0/`: `sensact_firmware.bin`, `SNSCT_L0.pkg`, `README.txt`.
 3. Weboberfläche → **System** → *Firmware-Update*: Datei auswählen → *Firmware-Update starten*, Neustart abwarten.
 4. Passt das bisherige Paket nicht mehr zur neuen Firmware, zeigt die Station die **Wartungsseite**
    (Sicherheitsmodus, Geräte außer Betrieb). Dort das neue Paket hochladen.

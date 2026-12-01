@@ -81,7 +81,18 @@ public sealed class SensactBuildContext : Esp32BuildContextBase
 	// ISensactContext.BoardName, das intern bereits genau dasselbe tat).
 	public override string Hostname => BoardSettings.GetValueOrDefault(BoardSettingsKeys.OverrideHostname) is { Length: > 0 } name
 		? name
-		: SensactContextLoader.Load(BoardArchiveDir).NodeId;
+		: HostnameFromNodeId(SensactContextLoader.Load(BoardArchiveDir).NodeId);
+
+	// Hostname aus der Stationskennung: klein, ohne "SNSCT_" und "NODE_", Bindestriche statt Unterstrichen
+	// (Unterstriche sind in Hostnamen nicht erlaubt), einheitlich mit "snsct-" davor.
+	// SNSCT_L0 -> snsct-l0, SNSCT_NODE_SIDEDOOR -> snsct-sidedoor, MONITORING -> snsct-monitoring
+	public static string HostnameFromNodeId(string nodeId)
+	{
+		var n = nodeId.ToUpperInvariant();
+		if (n.StartsWith("SNSCT_")) n = n[6..];
+		if (n.StartsWith("NODE_")) n = n[5..];
+		return "snsct-" + n.ToLowerInvariant().Replace('_', '-');
+	}
 
 	// --- Board-Archiv vorbereiten (genutzt von PrepareContextWithRealHardware/
 	// PrepareContextWithCommandLineArguments in Program.cs) ---

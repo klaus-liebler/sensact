@@ -39,7 +39,7 @@ Konfigurationen und Weboberflächen der Stationen.
 
 | Begriff | Bedeutung |
 |---|---|
-| **Station** (auch Knoten, Node) | ein Gerät am CAN-Bus, z. B. `SNSCT_L0_TECH_HS_1`; hat eine feste Stationsnummer |
+| **Station** (auch Knoten, Node) | ein Gerät am CAN-Bus, z. B. `SNSCT_L0`; hat eine feste Stationsnummer |
 | **Board-Typ** | die Platine einer Station (`SensactHsNano3`, `SensactUp02` …), beschrieben im Katalog |
 | **Erweiterung** | ein Chip an einem Bus der Station, z. B. PCA9555 (16 Eingänge) oder PCA9685 (16 PWM-Ausgänge) |
 | **App** | kleinste adressierbare Einheit: ein Taster, eine Lampe, ein Rollladen; feste Nummer im ganzen Haus |

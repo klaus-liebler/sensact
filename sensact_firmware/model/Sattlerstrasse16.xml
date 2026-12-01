@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <house name="Sattlerstraße 16" schemaVersion="2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schema/sensact-house.xsd">
-  <station id="SNSCT_L0_TECH_HS_1" number="1" board="SensactHsNano3">
+  <station id="SNSCT_L0" number="1" board="SensactHsNano3">
     <extension name="IN0" type="PCA9555" bus="SensactBus" address="0x20" />
     <extension name="IN1" type="PCA9555" bus="SensactBus" address="0x21" />
     <extension name="IN2" type="PCA9555" bus="SensactBus" address="0x22" />

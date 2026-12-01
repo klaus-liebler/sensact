@@ -404,7 +404,7 @@ Abweichend vom ersten Entwurf ist die App-Konfiguration vorerst **handgeschriebe
 nachziehen, wenn der C#-Generator für BestBinaryBuffers existiert.
 
 Beim Export aufgefallen: Die C#-Node-Klassen stimmen nicht mit der realen Hardware überein
-(`SNSCT_L0_TECH_HS_1` ist `SensactHs08`, läuft aber auf `SensactHsNano3`; `SNSCT_L3_WORK_HS`
+(`SNSCT_L0` ist `SensactHs08`, läuft aber auf `SensactHsNano3`; `SNSCT_L3_WORK_HS`
 ist `SensactUp02`, läuft auf `SensactUpHs`). Das XML nimmt den Board-Typ aus
 `NodeIdBoardTypeCatalog` (also die reale Hardware); die C#-Klassen sind für die Codegenerierung
 ohne Bedeutung.

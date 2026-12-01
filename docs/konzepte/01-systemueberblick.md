@@ -17,7 +17,7 @@
 ```mermaid
 flowchart LR
     subgraph L0["Keller · Technik"]
-        T1["SNSCT_L0_TECH_HS_1<br/>ESP32-S3 · Hutschiene<br/>4× PCA9555, 4× PCA9685<br/>88 Apps"]
+        T1["SNSCT_L0<br/>ESP32-S3 · Hutschiene<br/>4× PCA9555, 4× PCA9685<br/>88 Apps"]
     end
     subgraph L1["Erdgeschoss"]
         LV["SNSCT_L1_LVNG_UP<br/>STM32F103 · Unterputz<br/>Wohnzimmer"]

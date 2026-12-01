@@ -117,7 +117,7 @@ internal static class Program
 
 		defines["WEBMANAGER_AUTH_USERNAME"] = "admin";
 		defines["WEBMANAGER_AUTH_PASSWORD"] = string.IsNullOrEmpty(ctx.WebAdminPassword)
-			? $"{ctx.Hostname}_admin".ToLowerInvariant()
+			? $"{nodeId}_admin".ToLowerInvariant() // an der Stationskennung, nicht am Hostnamen (der darf sich aendern)
 			: ctx.WebAdminPassword;
 
 		SetShared("NODE_ID", nodeId);
@@ -156,11 +156,25 @@ internal static class Program
 		Console.WriteLine($"{defines.Count} Defines -> {SensactBuildContext.GeneratedRuntimeConfigCppDir}, {SensactBuildContext.GeneratedCMakeDir}; {clientDefines.Count} Defines -> {SensactBuildContext.GeneratedRuntimeConfigTsDir}");
 	}
 
+	// Das Zertifikat wird nur einmal erzeugt (lazy) -- passt sein Name nicht mehr zum Hostnamen (z. B. nach
+	// dem Wechsel auf das Hostnamensschema snsct-<station>), wird es neu ausgestellt.
 	[BuildStep]
-	public static void GenerateCertificates(IBuildContextEsp32 ctx) => BoardCertificateService.EnsureBoardCertificate(
-		ctx,
-		hostname: ctx.Hostname,
-		outputFileBaseName: "esp32");
+	public static void GenerateCertificates(IBuildContextEsp32 ctx)
+	{
+		var crtPath = Path.Combine(ctx.BoardArchiveDir, "certificates", "esp32.pem.crt");
+		bool force = false;
+		if (File.Exists(crtPath))
+		{
+			var crt = System.Security.Cryptography.X509Certificates.X509Certificate2.CreateFromPem(File.ReadAllText(crtPath));
+			var cn = crt.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false);
+			if (!string.Equals(cn, ctx.Hostname, StringComparison.OrdinalIgnoreCase))
+			{
+				Console.WriteLine($"Board-Zertifikat lautet auf '{cn}', Hostname ist '{ctx.Hostname}' -- neu ausstellen.");
+				force = true;
+			}
+		}
+		BoardCertificateService.EnsureBoardCertificate(ctx, hostname: ctx.Hostname, outputFileBaseName: "esp32", force: force);
+	}
 
 	// Hausmodell aus model/<Modell>.xml (s. model/README.md): Stationen, Apps und App-IDs.
 	private static (ModelContainer Mc, AppIdTable Ids) LoadModel(string modelName)
@@ -466,7 +480,7 @@ internal static class Program
 	// (sensact.json), laesst synthetische (PrepareContextWithCommandLineArguments, "locally
 	// administered"-MAC) weg und nimmt bei mehreren das zuletzt angeschlossene. Voraussetzung: das
 	// Board war mindestens einmal per USB angeschlossen (Pipeline/PrepareContextWithRealHardware).
-	// Beispiel: SelectBoard --nodeId SNSCT_L0_TECH_HS_1
+	// Beispiel: SelectBoard --nodeId SNSCT_L0
 	[BuildStep]
 	public static void SelectBoard(IBuildContextEsp32 ctx)
 	{
@@ -506,7 +520,7 @@ internal static class Program
 	// Fuer den Editor: Board der Station waehlen und ihr Stationspaket bauen. Das vorher aktive Board
 	// wird danach wiederhergestellt -- ein spaeterer BuildForOta auf der Kommandozeile baut also nicht
 	// ueberraschend fuer die zuletzt im Editor gebaute Station.
-	// Beispiel: BuildPackageFor --nodeId SNSCT_L0_TECH_HS_1 --model Sattlerstrasse16
+	// Beispiel: BuildPackageFor --nodeId SNSCT_L0 --model Sattlerstrasse16
 	[BuildStep]
 	public static void BuildPackageFor(IBuildContextEsp32 ctx)
 	{

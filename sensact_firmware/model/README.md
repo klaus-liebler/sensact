@@ -56,7 +56,7 @@ Im Editor: Knopf **Stationspaket bauen** bei der Station, danach das Paket herun
 auf der Kommandozeile, nach dem Speichern, für eine beliebige Station:
 
 ```
-dotnet run --project builder -- BuildPackageFor --nodeId SNSCT_L0_TECH_HS_1 --model Sattlerstrasse16
+dotnet run --project builder -- BuildPackageFor --nodeId SNSCT_L0 --model Sattlerstrasse16
 ```
 
 bzw. mit dem Board der Station als aktivem Board:

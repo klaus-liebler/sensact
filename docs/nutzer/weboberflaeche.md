@@ -5,8 +5,10 @@ eigene Weboberfläche im Browser – am PC, Tablet oder Handy im Hausnetz.
 
 ## Verbinden und anmelden
 
-1. Im Browser `https://<Stationsname>/` öffnen, z. B. die Technikstation im Keller unter ihrem Namen
-   `SNSCT_L0_TECH_HS_1` bzw. der IP-Adresse, die der Router ihr zugeteilt hat.
+1. Im Browser `https://<Hostname>/` öffnen, z. B. die Technikstation im Keller unter
+   `https://snsct-l0/` bzw. der IP-Adresse, die der Router ihr zugeteilt hat. Der Hostname ist die
+   Stationskennung klein geschrieben, ohne `SNSCT_`/`NODE_`, mit Bindestrichen und `snsct-` davor
+   (`SNSCT_NODE_SIDEDOOR` → `snsct-sidedoor`).
 2. Ist das Stammzertifikat der Anlage im Browser nicht installiert, warnt der Browser vor dem
    Zertifikat. Das Stammzertifikat bekommt man vom Betreuer; einmal installiert, verschwindet die Warnung.
 3. Mit Benutzername und Kennwort der Station anmelden (vom Betreuer).
