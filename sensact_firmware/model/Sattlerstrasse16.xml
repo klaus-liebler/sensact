@@ -31,19 +31,19 @@
     <singlePwm id="PWM___L0_WELL_S2" number="42" description="Spot WC" outputs="OUT0.8" minimalBrightness="0.781" autoOff="PT30M" standbyController="STDBY_L0_TECH_48V" />
     <toggleButton id="PUSHB_L0_WORK_B11" number="45" input="IN0.3" targets="POWIT_L0_WORK_C1" />
     <onOff id="POWIT_L0_WORK_C1" number="46" description="Deckenlicht" output="OUT2.4" autoOff="PT4H" />
-    <onOff id="POWIT_LX_BACK_P1" number="179" description="Phase1" output="OUT3.11" autoOff="PT6H" />
-    <onOff id="POWIT_LX_BACK_P3" number="181" description="Phase3" output="OUT3.10" autoOff="PT6H" />
-    <onOff id="POWIT_LX_BACK_W1" number="183" description="Wandlicht Küche" output="OUT3.5" autoOff="PT6H" />
-    <onOff id="POWIT_LX_BACK_W2" number="184" description="Wandlicht mitte" output="OUT3.4" autoOff="PT6H" />
-    <onOff id="POWIT_LX_BACK_W3" number="185" description="Wandlicht Wohnen" output="OUT3.3" autoOff="PT6H" />
+    <onOff id="POWIT_LX_BACK_P1" number="179" description="Phase1" output="OUT3.11" autoOff="PT8H" />
+    <onOff id="POWIT_LX_BACK_P3" number="181" description="Phase3" output="OUT3.10" autoOff="PT8H" />
+    <onOff id="POWIT_LX_BACK_W1" number="183" description="Wandlicht Küche" output="OUT3.5" autoOff="PT8H" />
+    <onOff id="POWIT_LX_BACK_W2" number="184" description="Wandlicht mitte" output="OUT3.4" autoOff="PT8H" />
+    <onOff id="POWIT_LX_BACK_W3" number="185" description="Wandlicht Wohnen" output="OUT3.3" autoOff="PT8H" />
     <blind id="BLIND_LX_BACK_J1" number="178" description="Markise nicht genutzt" relay1="OUT1.9" relay2="OUT2.3" relayMode="R1_POWER__R2_DOWN" upTime="PT1M" downTime="PT1M" />
     <toggleButton id="PUSHB_LX_FRON_B1" number="188" input="IN3.14" targets="SOUND_L0_TECH_AUDIO SIGNL_L1_LVNG_CORNERS SIGNL_L1_KTCH_CORNERS" />
     <lightbarrier id="LIBAR_LX_FRON_B2" number="189" description="Bewegungsmelder" input="IN3.15" activeHigh="false" />
-    <onOff id="POWIT_LX_FRON_W1" number="190" description="Außenleuchte" output="OUT3.9" autoOff="PT2M" />
+    <onOff id="POWIT_LX_FRON_W1" number="190" description="Außenleuchte" output="OUT3.9" autoOff="PT4H" />
     <toggleButton id="PUSHB_LX_GARA_B11" number="191" input="IN0.2" targets="POWIT_LX_GARA_C1" />
     <onOff id="POWIT_LX_GARA_C1" number="193" description="Deckenlicht" output="OUT3.8" autoOff="PT6H" />
-    <onOff id="POWIT_LX_LEFT_W1" number="197" description="Außenlicht links" output="OUT3.7" autoOff="PT6H" />
-    <onOff id="POWIT_LX_RGHT_W1" number="198" description="Außenlicht rechts" output="OUT3.6" autoOff="PT6H" />
+    <onOff id="POWIT_LX_LEFT_W1" number="197" description="Außenlicht links" output="OUT3.7" autoOff="PT30M" />
+    <onOff id="POWIT_LX_RGHT_W1" number="198" description="Außenlicht rechts" output="OUT3.6" autoOff="PT30M" />
     <toggleButton id="PUSHB_L1_BATH_B11" number="49" input="IN2.6" targets="RGBW__L1_BATH_W1 PWM___L1_BATH_S" />
     <blindButtons id="PUSHB_L1_BATH_B12" number="50" inputUp="IN2.5" inputDown="IN2.4" target="BLIND_L1_BATH_J1" />
     <singlePwm id="PWM___L1_BATH_S" number="53" description="Spots" outputs="OUT0.3" minimalBrightness="0.781" autoOff="PT1H" standbyController="STDBY_L0_TECH_48V" />
@@ -217,7 +217,7 @@
   </station>
   <station id="SNSCT_NODE_TERRASSE" number="4" board="SensactOutdoor">
     <milightController id="REMOT_LX_BACK_1" number="360" description="Milight Controller" light="PWM___LX_BACK_C1" blinds="BLIND_LX_BACK_J2 BLIND_LX_BACK_J3" />
-    <singlePwm id="PWM___LX_BACK_C1" number="358" description="Spots Terrassendach" outputs="POWER_LED" minimalBrightness="0" autoOff="PT12H" />
+    <singlePwm id="PWM___LX_BACK_C1" number="358" description="Spots Terrassendach" outputs="POWER_LED" minimalBrightness="0" autoOff="PT8H" />
     <blind id="BLIND_LX_BACK_J2" number="356" description="Markise Horizontal" relay1="K1" relay2="K2" relayMode="R1_DOWN__R2_UP" upTime="PT1M" downTime="PT1M" />
     <blind id="BLIND_LX_BACK_J3" number="357" description="Markise Vertikal" relay1="K3" relay2="K4" relayMode="R1_DOWN__R2_UP" upTime="PT1M" downTime="PT1M" />
   </station>
