@@ -1,0 +1,5 @@
+# KiCad-Arbeitsdateien: lokale Historie, Sperrdateien, Backups
+.history/
+~*.lck
+*-backups/
+fp-info-cache
