@@ -73,3 +73,26 @@ TEST(Fingerprint, DetectedFingerSwitchesMappedTargetOnForOneSecond)
     RunFor(app, ctx, 1000);
     EXPECT_EQ(ctx.sentCommands.size(), 1u);
 }
+
+// ---------------------------------------------------------------- cPvInverter (Hoymiles)
+#include "pvinverter.hh"
+
+TEST(PvInverter, ReportsOnlyRealChanges)
+{
+    FakeSensactContext ctx;
+    apps::cPvInverter app{ID::POWIT_X1_XX3_9, 0x116173409521ULL, 5000};
+    app.Setup(&ctx);
+    EXPECT_EQ(app.Loop(&ctx), eAppCallResult::OK) << "ohne Daten nichts";
+    app.Update(true, true, 812.4f, 2345.0f, 1234.5f, 41.7f);
+    EXPECT_EQ(app.Loop(&ctx), eAppCallResult::OK_CHANGED);
+    auto s = Status(app, ctx);
+    EXPECT_EQ(s[0], 3);
+    EXPECT_EQ(s[1], 812);
+    EXPECT_EQ(s[2], 2345);
+    EXPECT_EQ((int16_t)s[3], 417);
+    app.Update(true, true, 814.0f, 2346.0f, 1234.5f, 41.8f); // < 5 W: kein OK_CHANGED
+    EXPECT_EQ(app.Loop(&ctx), eAppCallResult::OK);
+    app.Update(false, false, 814.0f, 2346.0f, 1234.5f, 41.8f); // nicht erreichbar
+    EXPECT_EQ(app.Loop(&ctx), eAppCallResult::OK_CHANGED);
+    EXPECT_EQ(Status(app, ctx)[0], 0);
+}

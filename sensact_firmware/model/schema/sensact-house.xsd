@@ -220,6 +220,7 @@
       <xs:element name="brightnessSensor" type="BrightnessSensor" />
       <xs:element name="fingerprint" type="Fingerprint" />
       <xs:element name="milightController" type="MilightController" />
+      <xs:element name="pvInverter" type="PvInverter" />
       <xs:element name="blindsTimer" type="BlindsTimer" />
       <xs:element name="forwarder" type="Forwarder" />
       <xs:element name="placeholder" type="App" />
@@ -452,6 +453,25 @@
         <xs:attribute name="target1" type="xs:IDREF" use="optional" />
         <xs:attribute name="target2" type="xs:IDREF" use="optional" />
         <xs:attribute name="target3" type="xs:IDREF" use="optional" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <!-- Photovoltaik-Wechselrichter (Hoymiles HM-xxx, Abfrage per nRF24 wie OpenDTU); braucht
+       Board-Feature "hoymiles". Status: erreichbar/speist ein, AC-Leistung, Tagesertrag, Temperatur -->
+  <xs:complexType name="PvInverter">
+    <xs:complexContent>
+      <xs:extension base="App">
+        <!-- Seriennummer vom Typenschild, 12 Ziffern (z. B. 116173409521) -->
+        <xs:attribute name="serial" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="[0-9A-Fa-f]{12}" />
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+        <!-- Abfrageintervall -->
+        <xs:attribute name="poll" type="Duration" default="PT5S" />
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>

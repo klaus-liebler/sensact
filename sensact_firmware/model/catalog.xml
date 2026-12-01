@@ -62,6 +62,7 @@
     <feature kind="wifi" />
     <feature kind="fingerprint" />
     <feature kind="rgbLed" count="1" />
+    <feature kind="hoymiles" />
   </board>
 
   <board type="SensactOutdoor" mcu="ESP32-S3" firmware="esp32">

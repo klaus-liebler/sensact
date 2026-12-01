@@ -219,6 +219,16 @@ public class FingerprintApp : IApp
 	public ushort Target3;
 }
 
+/// Photovoltaik-Wechselrichter (Hoymiles, nRF24; cPvInverter). Braucht Board-Feature "hoymiles".
+[BinaryType]
+public class PvInverterApp : IApp
+{
+	public ushort Id;
+	/// Seriennummer vom Typenschild, als Hex gelesen (wie OpenDTU): "116173409521" -> 0x116173409521
+	public ulong Serial;
+	public uint PollMs;
+}
+
 [BinaryType]
 public class MilightControllerApp : IApp
 {

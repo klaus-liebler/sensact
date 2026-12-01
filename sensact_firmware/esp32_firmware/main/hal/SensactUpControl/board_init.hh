@@ -8,7 +8,12 @@
 #include <timeseries.hh>
 #include <scheduler.hh>
 #include <apps/fingerprint.hh>
+#include <apps/pvinverter.hh>
 #include <cApplications.hh>
+#include <nrf24.hh>
+#include <hoymiles_manager.hh>
+#include <hoymiles_webmanager_plugin.hh>
+#include <esp_mac.h>
 
 // Echter globaler (nicht namespace-gebundener) Scope noetig: fingerprint_webmanager_sensact_
 // adapter.hh referenziert diese Konstante unqualifiziert, genau wie main.ccs eigenes
@@ -22,6 +27,32 @@ constexpr const char* NVS_SCHEDULER_NAMESPACE{"scheduler"};
 #include <journal_plugin.hh>
 
 namespace sensact {
+
+// Verteilt jede Abfrage des Hoymiles-Wechselrichters an Konsole, Web-Plugin und die App (cPvInverter
+// kennt kein ESP-IDF, s. sensact-applicationmodel/host_test).
+class HoymilesFanOut : public hoymiles::iHoymilesListener {
+    sensact::apps::cPvInverter* app;
+    hoymiles::WebmanagerPlugin* web;
+    bool lastReachable{false};
+public:
+    HoymilesFanOut(sensact::apps::cPvInverter* app, hoymiles::WebmanagerPlugin* web) : app(app), web(web) {}
+    void OnLiveDataUpdated(const hoymiles::HoymilesLiveData& d) override
+    {
+        if (d.Reachable)
+        {
+            RTOS_LOG_INFO("PV: %.0f W AC (%.0f W DC: %.0f/%.0f/%.0f/%.0f W), %.0f Wh heute, %.1f kWh gesamt, %.1f C, %.1f V %.2f Hz",
+                          d.Ac.PacW, d.Totals.PdcW, d.Dc[0].PdcW, d.Dc[1].PdcW, d.Dc[2].PdcW, d.Dc[3].PdcW,
+                          d.Totals.YieldDayWh, d.Totals.YieldTotalKwh, d.Totals.TemperatureC, d.Ac.UacV, d.Ac.FrequencyHz);
+        }
+        else if (lastReachable)
+        {
+            RTOS_LOG_WARN("PV: Wechselrichter antwortet nicht mehr (letzte Daten vor %lu ms)", (unsigned long)d.DataAgeMs);
+        }
+        lastReachable = d.Reachable;
+        app->Update(d.Reachable, d.Producing, d.Ac.PacW, d.Totals.YieldDayWh, d.Totals.YieldTotalKwh, d.Totals.TemperatureC);
+        web->OnLiveDataUpdated(d);
+    }
+};
 
 class BoardInit : public IBoardInit {
 private:
@@ -70,6 +101,34 @@ public:
         auto* applicationHost = new cApplicationHost(this->hal, hostCtx, ctx.CanMBP, ctx.Usersettings);
         outHosts.push_back(applicationHost);
         ctx.Plugins->push_back(applicationHost);
+        StartPvInverter(ctx);
+    }
+
+private:
+    // Hoymiles-Wechselrichter ueber den nRF24 der Platine (SPI2), wenn die Station eine pvInverter-App hat
+    void StartPvInverter(IInitializationContext& ctx)
+    {
+        using namespace sensact::hal::SensactUpControl;
+        // static_cast genuegt: nur cPvInverter meldet GetAppType() == PVINV
+        auto* pv = static_cast<sensact::apps::cPvInverter*>(sensact::apps::cApplications::FindFirst(sensact::eAppType::PVINV));
+        if (pv == nullptr)
+        {
+            RTOS_LOG_INFO("No pvInverter app in the station configuration -- nRF24/Hoymiles not started");
+            return;
+        }
+        // DTU-Seriennummer (Absender): wie bei OpenDTU frei waehlbar, hier aus der MAC dieser Station
+        uint8_t mac[6]{};
+        esp_efuse_mac_get_default(mac);
+        const uint64_t dtuSerial = 0x199900000000ULL | ((uint64_t)mac[2] << 24) | ((uint64_t)mac[3] << 16) | ((uint64_t)mac[4] << 8) | mac[5];
+        constexpr uint8_t CONFIG_CRC16{0b00001100}; // EN_CRC, CRCO (2 Byte CRC) wie OpenDTU
+        auto* radio = new Nrf24Receiver(CONFIG_CRC16, P::NRF_CE, P::NRF_IRQ);
+        radio->SetupSpi(SPI2_HOST, P::NRF_MISO, P::NRF_MOSI, P::NRF_SCLK, P::NRF_CS);
+        auto* web = new hoymiles::WebmanagerPlugin();
+        ctx.Plugins->push_back(web);
+        auto* manager = new hoymiles::Manager(radio, dtuSerial, pv->serial, pv->pollMs);
+        RTOS_LOG_INFO("PV: polling Hoymiles %04lX%08lX every %lu ms (DTU %04lX%08lX)", (unsigned long)(pv->serial >> 32), (unsigned long)(pv->serial & 0xFFFFFFFF),
+                      (unsigned long)pv->pollMs, (unsigned long)(dtuSerial >> 32), (unsigned long)(dtuSerial & 0xFFFFFFFF));
+        manager->Begin(new HoymilesFanOut(pv, web));
     }
 };
 

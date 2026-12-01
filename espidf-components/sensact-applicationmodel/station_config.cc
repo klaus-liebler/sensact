@@ -27,6 +27,9 @@
 #ifndef SENSACT_WITHOUT_MILIGHT
 #include "apps/milightcontroller.hh"
 #endif
+#ifndef SENSACT_WITHOUT_PVINVERTER
+#include "apps/pvinverter.hh"
+#endif
 #ifndef SENSACT_WITHOUT_BLINDSTIMER
 #include <sunsetsunrise.hh>
 #include "apps/blindstimer.hh"
@@ -163,6 +166,12 @@ namespace sensact::config
         else if constexpr (std::is_same_v<T, cfg::MilightControllerApp::Payload>)
 #ifndef SENSACT_WITHOUT_MILIGHT
             return new cMilightController(Id(a.id), Id(a.light), AppIds(a.blindsData, a.blindsCount, cfg::DecodeMilightControllerAppBlindsElementAt), a.lightOnMs);
+#else
+            return NotInThisFirmware(error);
+#endif
+        else if constexpr (std::is_same_v<T, cfg::PvInverterApp::Payload>)
+#ifndef SENSACT_WITHOUT_PVINVERTER
+            return new cPvInverter(Id(a.id), a.serial, a.pollMs);
 #else
             return NotInThisFirmware(error);
 #endif

@@ -46,6 +46,7 @@ namespace
             {"cRotaryEncoder2PWM", eAppType::ROTAR}, {"cRgbw", eAppType::RGBW}, {"cSound", eAppType::SOUND},
             {"cSensactNode", eAppType::SNSCT}, {"cPump", eAppType::PUMP}, {"cBlindsTimer", eAppType::BLITIM},
             {"cFingerprint", eAppType::FINGR}, {"cMilightController", eAppType::REMOT}, {"cLightbarrier", eAppType::LIBAR},
+            {"cPvInverter", eAppType::PVINV},
         };
         auto it = m.find(cls);
         return it == m.end() ? eAppType::UNDEFINED : it->second;

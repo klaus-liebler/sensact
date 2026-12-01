@@ -116,6 +116,7 @@ public static class StationConfigWriter
 		LightbarrierApplication a => C("LightbarrierApp", ("Id", a.ApplicationId), ("Input", a.InputRessource), ("ActiveHigh", a.ActiveSignalLevel),
 			("BrightnessSensor", a.BrightnessSensor), ("Target", a.FinalTarget)),
 		FingerprintApplication a => C("FingerprintApp", ("Id", a.ApplicationId), ("Target1", a.Target1), ("Target2", a.Target2), ("Target3", a.Target3)),
+		PvInverterApplication a => C("PvInverterApp", ("Id", a.ApplicationId), ("Serial", a.Serial), ("PollMs", a.PollMsecs)),
 		MilightControllerApplication a => C("MilightControllerApp", ("Id", a.ApplicationId), ("Light", a.Light), ("Blinds", a.Blinds.ToArray()), ("LightOnMs", a.LightOnMsecs)),
 		BlindsTimerApplication a => C("BlindsTimerApp", ("Id", a.ApplicationId), ("Blinds", a.BlindTargets.ToArray()),
 			("LatitudeMicroDeg", MicroDeg(a.LatitudeDeg)), ("LongitudeMicroDeg", MicroDeg(a.LongitudeDeg)), ("Dawn", a.Dawn.ToString()),

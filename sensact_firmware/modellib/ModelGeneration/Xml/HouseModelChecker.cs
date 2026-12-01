@@ -22,6 +22,7 @@ public static class HouseModelChecker
 		["rotaryEncoder"] = "rotaryEncoder",
 		["fingerprint"] = "fingerprint",
 		["milightController"] = "milight",
+		["pvInverter"] = "hoymiles",
 		["rgbIndicator"] = "rgbLed",
 	};
 
@@ -126,7 +127,7 @@ public static class HouseModelChecker
 					{
 						switch (attr.Name.LocalName)
 						{
-							case "autoOff" or "onInterval" or "offInterval" or "lightOn": Units.DurationToMs(attr.Value); break;
+							case "autoOff" or "onInterval" or "offInterval" or "lightOn" or "poll": Units.DurationToMs(attr.Value); break;
 							case "upTime" or "downTime": Units.DurationToWholeSeconds(attr.Value); break;
 						}
 					}

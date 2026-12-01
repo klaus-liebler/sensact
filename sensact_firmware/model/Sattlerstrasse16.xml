@@ -214,6 +214,7 @@
   <station id="SNSCT_NODE_SIDEDOOR" number="2" board="SensactUpControl">
     <fingerprint id="FINGR_L1_UTIL_1" number="361" description="Fingerprint Seiteneingang" target1="POWIT_L1_UTIL_DOOR" target2="POWIT_L1_UTIL_DOOR" target3="POWIT_L1_UTIL_DOOR" />
     <onOff id="POWIT_L1_UTIL_DOOR" number="362" description="Seiteneingang Öffner" output="MOTOR" autoOff="PT1S" />
+    <pvInverter id="PVINV_LX_ROOF_1" number="365" description="Wechselrichter HM-1500" serial="116173409521" poll="PT5S" />
   </station>
   <station id="SNSCT_NODE_TERRASSE" number="4" board="SensactOutdoor">
     <milightController id="REMOT_LX_BACK_1" number="360" description="Milight Controller" light="PWM___LX_BACK_C1" blinds="BLIND_LX_BACK_J2 BLIND_LX_BACK_J3" />

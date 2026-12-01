@@ -37,7 +37,7 @@ svc.Save();
 Check(File.ReadAllText(path) == original, "Speichern ohne inhaltliche Aenderung ist byte-gleich");
 
 // 2) Schema-Typen
-Check(svc.Schema.Types.Count == 19, $"19 App-Typen aus dem XSD (gefunden {svc.Schema.Types.Count})");
+Check(svc.Schema.Types.Count == 20, $"20 App-Typen aus dem XSD (gefunden {svc.Schema.Types.Count})");
 Check(svc.Schema.Types.ContainsKey("rgbIndicator"), "Signal-App rgbIndicator im Schema");
 var blind = svc.Schema.Types["blind"];
 Check(blind.Fields.Select(f => f.Name).SequenceEqual(["id", "number", "description", "relay1", "relay2", "relayMode", "upTime", "downTime", "upHalfway"]), "Feldreihenfolge blind");

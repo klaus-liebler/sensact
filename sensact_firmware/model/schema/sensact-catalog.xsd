@@ -126,6 +126,8 @@
           <xs:enumeration value="rgbLed" />
           <xs:enumeration value="fingerprint" />
           <xs:enumeration value="milight" />
+          <!-- nRF24L01+ fuer Hoymiles-Wechselrichter (pvInverter) -->
+          <xs:enumeration value="hoymiles" />
           <xs:enumeration value="display" />
         </xs:restriction>
       </xs:simpleType>

@@ -13,6 +13,7 @@ import * as CFG from "@generated/runtimeconfig_ts"
 import * as CONST from "@klaus-liebler/web-components/typescript/utils/constants";
 import { NodemasterController } from "./nodemaster_controller";
 import { CanFlashController } from "./canflash_controller";
+import { PvController } from "./pv_controller";
 import { IsMobilePath, StartMobileApp } from "./mobile/mobile_app";
 import { MobileLinkController } from "./mobile/mobile_link_controller";
 
@@ -58,6 +59,10 @@ document.addEventListener("DOMContentLoaded", (_) => {
   if(CFG.NODE_ID=="SNSCT_NODE_SIDEDOOR")
     app.AddScreenController("finger", new RegExp("^/finger$"), html`<span>Fingerabdruck</span>`, new FingerprintScreenController(app),
       { title: "Fingerabdruck", icon: "key", group: "Haus", description: "Fingerabdrücke anlernen und verwalten" })
+  // @ts-ignore
+  if(CFG.NODE_ID=="SNSCT_NODE_SIDEDOOR")
+    app.AddScreenController("pv", new RegExp("^/pv$"), html`<span>Photovoltaik</span>`, new PvController(app),
+      { title: "Photovoltaik", icon: "power", group: "Haus", description: "Leistung und Ertrag des Wechselrichters" })
   app.AddScreenController("nodemaster", new RegExp("^/nodemaster$"), html`<span>Ein-/Ausgänge</span>`, new NodemasterController(app),
     { title: "Ein-/Ausgänge", icon: "registers", group: "Diagnose", description: "Ein- und Ausgänge des Knotens direkt lesen und schalten" })
   app.AddScreenController("canmon", new RegExp("^/canmon$"), html`<span>CAN-Monitor</span>`, new CanMonitorScreenController(app),

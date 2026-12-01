@@ -142,6 +142,7 @@ public sealed class HouseXmlImporter
 			"lightbarrier" => new LightbarrierApplication(id, name, desc, In("input"), Ref("target"), Ref("brightnessSensor"), Bool("activeHigh", false)),
 			"brightnessSensor" => new BrightnessSensorApplication(id, name, desc, S("sensorName"), Ref("toggleTarget"), I32("limitForPassingToggle", 0)),
 			"fingerprint" => new FingerprintApplication(id, name, desc, Ref("target1"), Ref("target2"), Ref("target3")),
+			"pvInverter" => new PvInverterApplication(id, name, desc, Convert.ToUInt64(S("serial"), 16), Ms("poll", 5000)),
 			"milightController" => new MilightControllerApplication(id, name, desc, Ref("light"), Refs("blinds"), Ms("lightOn", 12u * 60 * 60 * 1000)),
 			"blindsTimer" => new BlindsTimerApplication(id, name, desc, new HashSet<ushort>(Refs("blinds")),
 				Dbl("latitudeDeg", houseLat), Dbl("longitudeDeg", houseLon), Enum("dawn", Dawn.CIVIL),

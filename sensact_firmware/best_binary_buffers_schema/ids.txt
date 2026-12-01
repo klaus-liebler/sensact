@@ -131,6 +131,7 @@ message firmwarelog.RequestSetLogLevel 4
 message firmwarelog.ResponseSetLogLevel 5
 namespace firmwarelog 17
 class sensactcfg.RgbIndicatorApp 34
+class sensactcfg.PvInverterApp 35
 message canflash.RequestFlash 1
 message canflash.ResponseFlash 2
 message canflash.RequestCancel 3
