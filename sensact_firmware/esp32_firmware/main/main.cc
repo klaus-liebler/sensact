@@ -219,7 +219,9 @@ extern "C" void app_main(void)
     if (cfg::WIFI_ENABLED)
     {
         auto* wifiWm = webmanager::M::GetSingleton();
-        ESP_ERROR_CHECK(wifiWm->Begin(cfg::NODE_ID, "sensact1", cfg::NODE_ID, false, &plugins, true, false, ESP_LOG_WARN,
+        // AP-SSID = Stationskennung, Hostname (DHCP/mDNS) = cfg::HOSTNAME: nur der ist ein gueltiger
+        // DNS-Name (keine Unterstriche) und steht im Zertifikat der Station (s. GenerateCertificates).
+        ESP_ERROR_CHECK(wifiWm->Begin(cfg::NODE_ID, "sensact1", cfg::HOSTNAME, false, &plugins, true, false, ESP_LOG_WARN,
 #ifdef __WEBMANAGER_AUTH_USERNAME__
             cfg::WEBMANAGER_AUTH_USERNAME,
 #else
@@ -244,7 +246,7 @@ extern "C" void app_main(void)
         // esp_netif_init()/Event-Loop, s. Kommentar bei initETH_W5500 in den hal_*.hh-Dateien) --
         // init_netif_and_create_event_loop bleibt deshalb false (Default).
         auto* ethWm = webmanager_eth_only::M::GetSingleton();
-        ESP_ERROR_CHECK(ethWm->Begin(cfg::NODE_ID, &plugins, false,
+        ESP_ERROR_CHECK(ethWm->Begin(cfg::HOSTNAME, &plugins, false,
 #ifdef __WEBMANAGER_AUTH_USERNAME__
             cfg::WEBMANAGER_AUTH_USERNAME,
 #else
