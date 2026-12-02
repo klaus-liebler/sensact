@@ -34,5 +34,31 @@ string(JSON BOARD_DIRECTORY GET "${config_json}" BOARD_DIRECTORY)
 
 message(STATUS "Build for BOARD:${BOARD_NAME}, SENSACT_NODE_NAME:${SENSACT_NODE_NAME}, MAC:${BOARD_MAC}")
 
+# Chip, Flash-Groesse und PSRAM-Anbindung kommen vom physischen Board (board_info.json im
+# Board-Archiv), der Builder schreibt sie vor jedem Firmware-Build nach generated/cmake/sdkconfig.board
+# (s. WriteBoardSdkconfig in builder/Program.cs). sdkconfig.defaults enthaelt sie deshalb nicht.
+set(BOARD_SDKCONFIG "${GENERATED_DIR}/cmake/sdkconfig.board")
+if(NOT EXISTS "${BOARD_SDKCONFIG}")
+    message(FATAL_ERROR "${BOARD_SDKCONFIG} fehlt -- die Firmware ueber den Builder bauen (BuildFirmware), er schreibt Chip, Flash und PSRAM des Boards dorthin.")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${BOARD_SDKCONFIG}")
+set(SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.defaults;${BOARD_SDKCONFIG}")
+file(STRINGS "${BOARD_SDKCONFIG}" board_sdkconfig_lines REGEX "^(CONFIG_|# CONFIG_.* is not set$)")
+string(REGEX MATCH "CONFIG_IDF_TARGET=\"([a-z0-9]+)\"" _ "${board_sdkconfig_lines}")
+set(IDF_TARGET "${CMAKE_MATCH_1}")
+# Defaults wirken nur fuer Werte, die in der vorhandenen sdkconfig noch fehlen. Widerspricht sie dem
+# Board (anderer PSRAM-Modus, andere Flash-Groesse, anderer Chip), wird sie aus den Defaults neu erzeugt.
+set(SDKCONFIG_FILE "${CMAKE_CURRENT_LIST_DIR}/sdkconfig")
+if(EXISTS "${SDKCONFIG_FILE}")
+    file(STRINGS "${SDKCONFIG_FILE}" current_sdkconfig_lines)
+    foreach(line IN LISTS board_sdkconfig_lines)
+        if(NOT line IN_LIST current_sdkconfig_lines)
+            message(WARNING "sdkconfig passt nicht zum Board (fehlt: \"${line}\") -- wird aus sdkconfig.defaults und ${BOARD_SDKCONFIG} neu erzeugt.")
+            file(REMOVE "${SDKCONFIG_FILE}")
+            break()
+        endif()
+    endforeach()
+endif()
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(sensact_firmware)

@@ -9,7 +9,8 @@ cd builder
 dotnet run -- PrepareContextWithRealHardware
 ```
 
-Liest Chip-Typ und MAC-Adresse vom per USB verbundenen Board aus (über `esptool`)
+Liest Chip-Typ, MAC-Adresse, Flash-Größe und PSRAM-Anbindung vom per USB verbundenen Board aus
+(`esptool flash-id`)
 und legt/aktualisiert die board-spezifische `board_info.json` unter
 `%USERPROFILE%\OneDrive - HSOS\esp32_boards\<mac-dir>\board_info.json` an. Diese
 Datei wird außerdem als "aktuell verbundenes Board" in den Projekt-Root kopiert
@@ -35,9 +36,25 @@ camelCase-Feldnamen:
   "boardTypeVersion": null,
   "mac": 57746244706752,
   "boardVersion": 0,
-  "flashEncryptionKeyBurnedAndActivated": false
+  "flashEncryptionKeyBurnedAndActivated": false,
+  "flashSizeMiB": 8,
+  "psram": "quad",
+  "chipFeatures": "Wi-Fi, BT 5 (LE), Dual Core + LP Core, 240MHz, Embedded PSRAM 2MB (AP_3v3)",
+  "hardwareInfoSource": "esptool 2026-12-02"
 }
 ```
+
+**Chip, Flash und PSRAM kommen vom physischen Board, nicht aus der Konfiguration.** `mcuType`
+(z. B. `ESP32-S3`), `flashSizeMiB` und `psram` (`none`, `quad`, `octal`) schreibt der
+Provisionierungsschritt bei jedem USB-Anschluss neu; ein abweichender Handeintrag wird mit Warnung
+ersetzt. PSRAM leitet er aus der eFuse-Angabe ab (ESP32-S3: 2/4 MB eingebaut = Quad, 8/16 MB =
+Octal, keine Angabe = keins); wo das nicht sicher geht (ESP32/S2 mit externem PSRAM), bleibt
+`psram` leer. Vor jedem Firmware-Build schreibt der Builder daraus `generated/cmake/sdkconfig.board`
+(`CONFIG_IDF_TARGET`, `CONFIG_ESPTOOLPY_FLASHSIZE_*`, `CONFIG_SPIRAM*`); `esp32_firmware/CMakeLists.txt`
+hängt es an `SDKCONFIG_DEFAULTS` und erzeugt eine nicht passende `sdkconfig` neu. **Fehlt einer der
+drei Werte, bricht der Firmware-Build ab** – Board einmal per USB anschließen oder den Wert von Hand
+eintragen, mit Begründung in `hardwareInfoSource`. Reine Stationspakete (`BuildPackage`) brauchen
+die Werte nicht. Die System-Seite der Weboberfläche zeigt Flash, internen RAM und PSRAM zur Laufzeit.
 
 `boardSettings` ist ein flaches String-Dictionary (generische Overrides, projekt-
 übergreifend). Wohlbekannte Schlüssel (`FirmwareBuilder.Common.BoardSettingsKeys`):

@@ -1,8 +1,6 @@
 # This file was generated using idf.py save-defconfig. It can be edited manually.
 # Espressif IoT Development Framework (ESP-IDF) 5.4.0 Project Minimal Configuration
 #
-CONFIG_IDF_TARGET="esp32s3"
-CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_COMPILER_ORPHAN_SECTIONS_PLACE=y
 # IDF 6.0 default-libc ist Picolibc; in Kombination mit dem xtensa-esp-elf-gcc
@@ -16,10 +14,9 @@ CONFIG_TINYUSB_CDC_ENABLED=y
 CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
 CONFIG_HTTPD_WS_SUPPORT=y
 CONFIG_ESP_HTTPS_SERVER_ENABLE=y
-CONFIG_SPIRAM=y
-# Module mit ESP32-S3R8 (Embedded PSRAM 8MB, AP_3v3) -> Octal-PSRAM; mit dem Default
-# QUAD bricht der Start mit "quad_psram: PSRAM chip is not connected" ab.
-CONFIG_SPIRAM_MODE_OCT=y
+# Chip (CONFIG_IDF_TARGET), Flash-Groesse und PSRAM (CONFIG_SPIRAM, Quad/Octal) stehen hier NICHT:
+# sie kommen je physischem Board aus board_info.json (s. generated/cmake/sdkconfig.board und
+# CMakeLists.txt). Falscher PSRAM-Modus -> "quad_psram: PSRAM chip is not connected" beim Start.
 CONFIG_LOG_COLORS=y
 CONFIG_LWIP_HOOK_IP6_INPUT_NONE=y
 CONFIG_MBEDTLS_ECP_FIXED_POINT_OPTIM=y

@@ -466,7 +466,65 @@ internal static class Program
 		{
 			brotli.Write(html);
 		}
+		WriteBoardSdkconfig(ctx);
 		Esp32FirmwareBuildService.Run(ctx);
+	}
+
+	// Chip, Flash-Groesse und PSRAM-Anbindung des PHYSISCHEN Boards (board_info.json im Board-Archiv,
+	// beim USB-Anschluss von esptool gelesen, s. Esp32BoardProvisioningService) als sdkconfig-Fragment
+	// nach generated/cmake/sdkconfig.board. esp32_firmware/CMakeLists.txt haengt es an
+	// SDKCONFIG_DEFAULTS und erzeugt die sdkconfig neu, wenn sie einem dieser Werte widerspricht.
+	// Fehlt ein Wert, bricht der Build ab -- geraten wird nicht.
+	private static void WriteBoardSdkconfig(IBuildContextEsp32 ctx)
+	{
+		var board = SensactBuildContext.LoadBoardRecord(ctx.BoardArchiveDir);
+		var recordPath = Path.Combine(ctx.BoardArchiveDir, "board_info.json");
+		string Missing(string field) =>
+			$"{recordPath}: \"{field}\" fehlt. Das Board einmal per USB anschliessen (Pipeline bzw. " +
+			$"PrepareContextWithRealHardware liest es mit esptool aus) oder den Wert von Hand eintragen " +
+			"(mit Vermerk in \"hardwareInfoSource\").";
+		var mcu = board.McuType ?? throw new InvalidOperationException(Missing("mcuType"));
+		var flashMiB = board.FlashSizeMiB ?? throw new InvalidOperationException(Missing("flashSizeMiB"));
+		var psram = board.Psram ?? throw new InvalidOperationException(Missing("psram"));
+		if (!Esp32ChipInfo.PsramModes.Contains(psram))
+		{
+			throw new InvalidOperationException($"{recordPath}: psram \"{psram}\" ist keiner von {string.Join(", ", Esp32ChipInfo.PsramModes)}.");
+		}
+		if (flashMiB is not (1 or 2 or 4 or 8 or 16 or 32 or 64 or 128))
+		{
+			throw new InvalidOperationException($"{recordPath}: flashSizeMiB {flashMiB} ist keine Flash-Groesse der ESP-IDF.");
+		}
+
+		var target = Esp32ChipInfo.IdfTarget(mcu);
+		var lines = new List<string>
+		{
+			$"# Erzeugt vom Builder aus {recordPath} ({board.HardwareInfoSource ?? "ohne Quellenangabe"}) -- nicht von Hand aendern.",
+			$"CONFIG_IDF_TARGET=\"{target}\"",
+			$"CONFIG_ESPTOOLPY_FLASHSIZE_{flashMiB}MB=y",
+		};
+		switch (psram)
+		{
+			case Esp32ChipInfo.PsramNone:
+				lines.Add("# CONFIG_SPIRAM is not set");
+				break;
+			case Esp32ChipInfo.PsramQuad:
+				lines.Add("CONFIG_SPIRAM=y");
+				lines.Add("CONFIG_SPIRAM_MODE_QUAD=y");
+				break;
+			case Esp32ChipInfo.PsramOctal:
+				lines.Add("CONFIG_SPIRAM=y");
+				lines.Add("CONFIG_SPIRAM_MODE_OCT=y");
+				break;
+		}
+		var path = Path.Combine(SensactBuildContext.GeneratedCMakeDir, "sdkconfig.board");
+		Directory.CreateDirectory(SensactBuildContext.GeneratedCMakeDir);
+		var content = string.Join("\n", lines) + "\n";
+		// nur bei Aenderung schreiben: die Datei ist CMAKE_CONFIGURE_DEPENDS, jedes Schreiben konfiguriert neu
+		if (!File.Exists(path) || File.ReadAllText(path) != content)
+		{
+			File.WriteAllText(path, content);
+		}
+		Console.WriteLine($"Board-Hardware: {mcu} ({target}), Flash {flashMiB} MiB, PSRAM {psram} -> {path}");
 	}
 
 	[BuildStep]
