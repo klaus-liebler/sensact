@@ -9,6 +9,9 @@ namespace Builder;
 
 internal static class Program
 {
+	/// <summary>Login der Weboberflaeche aller ESP32-Stationen abgeschaltet (s. GenerateRuntimeConfig).</summary>
+	private const bool WebAuthDisabledDefault = true;
+
 	public static void Main(string[] args) =>
 		BuildStepRunner.Run(args, a => Esp32Toolchain.CreateBuildContext(a, x => new SensactBuildContext(x)), typeof(Program));
 
@@ -115,6 +118,12 @@ internal static class Program
 			clientDefines[key] = value;
 		}
 
+		// Login der Weboberflaeche: VORERST fuer alle Stationen aus (Klaus, 2026-12-08). Zum Wiedereinschalten
+		// WebAuthDisabledDefault auf false setzen und die Stationen neu bauen; die auf den Stationen gespeicherten
+		// Kennwoerter (Dialog "Kennwort aendern") gelten dann wieder. Einzelne Boards koennen per
+		// sensact.json board_settings.firmware.WEBMANAGER_AUTH_DISABLED abweichen.
+		if (!defines.ContainsKey("WEBMANAGER_AUTH_DISABLED"))
+			defines["WEBMANAGER_AUTH_DISABLED"] = WebAuthDisabledDefault;
 		defines["WEBMANAGER_AUTH_USERNAME"] = "admin";
 		defines["WEBMANAGER_AUTH_PASSWORD"] = string.IsNullOrEmpty(ctx.WebAdminPassword)
 			? $"{nodeId}_admin".ToLowerInvariant() // an der Stationskennung, nicht am Hostnamen (der darf sich aendern)

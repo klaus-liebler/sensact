@@ -263,7 +263,9 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
       proxy: {
         "/labathome": {
           target: "https://localhost:3001",
-        }
+        },
+        // Dialog "Kennwort ändern" (POST /account/password) gegen den Testserver
+        ...(mode === 'testserver' ? { "/account": { target: `https://${TESTSERVER_HOST}`, secure: false } } : {}),
       }
     }
   }
