@@ -5,9 +5,12 @@ sensact hat zwei Kommunikationswege mit klar getrennten Aufgaben:
 | Weg | Zwischen | Wofür | Eigenschaften |
 |---|---|---|---|
 | **CAN-Bus** | Stationen untereinander | Kommandos von App zu App | robust, echtzeitfähig, keine Zentrale, funktioniert ohne Netzwerk |
+| **UDP-Brücke** (WLAN/Ethernet) | ESP32-Stationen ohne CAN ↔ Gateway am CAN-Bus | dieselben CAN-Frames wie auf dem Bus | signiert, Whitelist, nur bei `messageBus="udp"` |
 | **WebSocket** (HTTPS, WLAN/Ethernet) | Browser ↔ ESP32-Station | Bedienen, Status, Diagnose, Updates | nur ESP32-Stationen, Login nötig |
 
 Das Haus funktioniert vollständig ohne WLAN: Taster, Lampen, Rollläden und Automatiken laufen über CAN.
+Nur die Stationen, die nicht am CAN-Bus hängen (Seitentür, Terrasse), brauchen für den Austausch mit dem
+Rest des Hauses das Netz (s. [UDP-Brücke](#udp-brücke)).
 
 ## CAN-Bus
 
@@ -99,6 +102,90 @@ NodeEvent, die Stationsnummer 1..255). Ablauf:
 - F103-Stationen: Konsole (USART, 115200 Baud) mit Fehlerzählern von CAN, I2C und PCA9685; die LED am
   Knopf blinkt zweimal rot, wenn CAN gestört ist.
 - `runware/udpmonitor`: älteres PC-Werkzeug zum Mitlesen.
+
+## UDP-Brücke
+
+ESP32-Stationen ohne CAN-Anschluss (Seitentür `SNSCT_NODE_SIDEDOOR`, Terrasse `SNSCT_NODE_TERRASSE`, später
+z. B. ein Garagentor) tauschen ihre CAN-Frames per WLAN mit **einem Gateway** am CAN-Bus aus
+(`SNSCT_L0`, Ethernet). Für die Apps ändert sich nichts: Sie senden und empfangen dieselben Frames wie
+am Bus, in beiden CAN-ID-Schemata; die Brücke reicht `CAN-Id`, Länge und Daten unverändert durch.
+
+```mermaid
+flowchart LR
+    S[Seitentür<br/>messageBus=udp] -- UDP 47110 --> G
+    T[Terrasse<br/>messageBus=udp] -- UDP 47110 --> G
+    G[SNSCT_L0<br/>udpGateway=true] -- CAN --> B[(CAN-Bus:<br/>alle anderen Stationen)]
+```
+
+### Hausmodell
+
+| Attribut | Wo | Bedeutung |
+|---|---|---|
+| `messageBus="udp"` | `<station>` | Station spricht über die Brücke statt über CAN (Standard `can`). Nur ESP32 mit WLAN/Ethernet. |
+| `udpGateway="true"` | `<station>` | diese Station ist das Gateway. Genau eine, sobald es eine `udp`-Station gibt; ESP32 am CAN-Bus mit Netz. |
+| `bridgeCommands="deny"` | jede App | **kein Kommando an diese App geht über die Brücke**, in keiner Richtung (Standard `allow`). Für sicherheitsrelevante Aktoren, z. B. den Türöffner `POWIT_L1_UTIL_DOOR`: den schaltet nur der Fingerabdruckleser auf derselben Station; vom CAN-Bus, aus der Weboberfläche einer anderen Station oder von einem anderen Blatt aus geht es nicht. Nennt eine App über die Brücke hinweg eine solche App als Ziel, bricht der Builder ab. |
+
+Eine neue WLAN-Station braucht keinen neuen Code: `messageBus="udp"` setzen, Paket der neuen Station und
+**neues Paket des Gateways** bauen (es enthält Schlüssel und Whitelist aller Blätter).
+
+### Ablauf
+
+- **Stern, Unicast, ein Port (47110):** Blätter sprechen nur mit dem Gateway. Das Blatt findet es über
+  den Hostnamen (`snsct-l0`: DNS, dann `snsct-l0.local`, dann mDNS) und löst bei Ausfall neu auf.
+  Das Gateway lernt die Adressen der Blätter aus deren signierten Paketen. Jedes Blatt sendet
+  mindestens jede Sekunde ein Paket (Lebenszeichen ohne Frames), das Gateway antwortet ebenso; nach 10 s
+  Stille gilt die Gegenstelle als weg (Journal).
+- **Gateway** (`cNodemaster` + `udp_bridge.hh`): alles, was es vom CAN-Bus empfängt, und alles, was es
+  selbst sendet (auch Events, die nicht lokal verteilt werden), geht an die Blätter. Was von einem Blatt
+  kommt und erlaubt ist, geht auf den CAN-Bus, an die eigenen Apps und an die **anderen** Blätter – nie
+  zurück an die Quelle.
+- **Blatt:** Der Nodemaster sendet statt über TWAI über die Brücke und behandelt deren Frames wie
+  CAN-Empfang. WLAN-Stromsparen ist auf Blättern aus (`WIFI_PS_NONE`).
+- Frames eines Tick-Ausschnitts (≈10 ms) gehen gebündelt in einem Paket (bis 32 Frames).
+- Der Socket läuft in einer eigenen Task, verbunden über zwei Queues mit dem Nodemaster: das Netz kann den
+  20-ms-Tick nie aufhalten. Ohne Netz verwirft die Brücke, statt alte Kommandos aufzustauen.
+
+### Paket
+
+```
+'S' 'B' | Version 1 | Flags 0 | Quelle u16 | Ziel u16 | bootCounter u32 | seq u32 | Anzahl u8 |
+  je Frame: CAN-Id u32, Länge u8, Daten[Länge] | HMAC-SHA256 (16 Byte) über alles davor
+```
+
+Little endian; Stationen sind die Stationsnummern (Nummer der Node-App). Code und Tests:
+`espidf-components/sensact-middleware/udp_bridge_protocol.hh`,
+`sensact-applicationmodel/host_test/tests/test_udp_bridge.cc`.
+
+### Sicherheit
+
+| Bedrohung | Schutz |
+|---|---|
+| Gefälschte Pakete im WLAN/LAN | HMAC-SHA256 mit einem Schlüssel je Blatt: `K_s = HMAC-SHA256(Hausschlüssel, "sensact-udp" ‖ Station u16)`. Ohne `K_s` kein gültiges Paket. |
+| Mitgeschnittene Pakete wiederholen | Empfänger merkt sich je Gegenstelle das letzte `(bootCounter, seq)` und nimmt nur streng Größeres an. `bootCounter` steht im NVS und steigt bei jedem Start. Doppelte Pakete werden verworfen (`TOGGLE` ist nicht idempotent). |
+| Kompromittiertes Blatt | Whitelist im Gateway, vom Builder aus dem Modell abgeleitet: Status/Events/Quittungen nur für Apps **auf** dem Blatt, Node-Events nur mit dessen Stationsnummer, Kommandos nur an Apps, die eine App des Blattes als Ziel nennt (ohne `deny`). `NodeCommand`/`-Ack` und Bootloader-Frames kreuzen die Brücke nie. Token-Bucket je Blatt (50 Frames/s, Burst 20). Ein Blatt kennt nur seinen eigenen Schlüssel. |
+| Türöffner aus dem Haus/Netz schalten | `bridgeCommands="deny"`: Gateway sendet keine Kommandos an die App über die Brücke, und das Blatt verwirft sie zusätzlich selbst. |
+
+**Schlüssel:** Der Builder erzeugt den Hausschlüssel (32 Byte, zufällig) einmalig als
+`sensact-udp-house.key` (Hex) im Geheimnis-Ordner `Certificates.CertsDir` aus `builder/appsettings.json`
+(bei Klaus `%USERPROFILE%\OneDrive - HSOS\certificates\`), **nie im Repo**. Ins Stationspaket kommen nur
+abgeleitete Schlüssel: beim Blatt sein eigenes `K_s`, beim Gateway die `K_s` aller Blätter. Neuer
+Hausschlüssel = Datei löschen, dann Pakete **aller** Brücken-Stationen neu bauen und verteilen.
+
+**Grenzen:** Der Inhalt ist nicht verschlüsselt (wer im Netz mitliest, sieht, welche Lampe geschaltet
+wird). Wer das Stationspaket lesen kann (Weboberfläche, `/files/station.pkg`), hat die Schlüssel darin –
+das ist so viel Macht, wie die Weboberfläche der Station ohnehin gibt; mit abgeschaltetem Login (Stand
+2026-12-08) kann das jeder im Heimnetz. `deny` gilt trotzdem, weil das Blatt selbst filtert.
+
+### Diagnose
+
+Firmware-Log (Terminal) und alle 10 s die Statuszeile des Nodemasters: `UDP gateway: 2/2 leaves up;
+drops auth … replay … filter … rate … queue …` bzw. `UDP leaf: gateway snsct-l0 up, last rx 0s ago, …`.
+Alle 60 s je Gegenstelle Adresse, letzte Antwort und Frame-Zähler. Verworfenes landet höchstens alle 10 s
+im Journal (`UDP_BRIDGE_AUTH_FAIL`, `_REPLAY`, `_WHITELIST`, `_RATE_LIMIT`, `_QUEUE_FULL`, `_PEER_UP`,
+`_PEER_LOST`).
+
+**Status anderer Apps auf einem Blatt** (z. B. Eck-LED, die ein Außenlicht beobachtet) kommt nur mit
+`canIds="new"`: im alten Schema gibt es keine Status-Frames, also auch keine über die Brücke.
 
 ## Browser ↔ Station
 

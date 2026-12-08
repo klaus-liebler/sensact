@@ -182,6 +182,21 @@
     <!-- Board-Typ aus dem Katalog -->
     <xs:attribute name="board" type="Name" use="required" />
     <xs:attribute name="description" type="xs:string" use="optional" />
+    <!-- Wie die Station Nachrichten mit den anderen austauscht (s. docs/konzepte/04-kommunikation.md):
+         can = CAN-Bus; udp = per WLAN/Ethernet ueber die UDP-Bruecke des Gateways (udpGateway), fuer
+         ESP32-Stationen ohne CAN-Anschluss. -->
+    <xs:attribute name="messageBus" default="can">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="can" />
+          <xs:enumeration value="udp" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <!-- true: diese Station verbindet die udp-Stationen mit dem CAN-Bus (UDP-Bruecke). Hoechstens eine
+         Station; Pflicht, sobald es eine udp-Station gibt; muss eine ESP32-Station am CAN-Bus mit
+         Netzwerk sein. -->
+    <xs:attribute name="udpGateway" type="xs:boolean" default="false" />
   </xs:complexType>
 
   <!-- Board-Einstellung, z. B. WIFI_ENABLED; Bedeutung legt die Firmware-Familie fest -->
@@ -231,6 +246,19 @@
     <xs:attribute name="id" type="AppName" use="required" />
     <xs:attribute name="number" type="AppNumber" use="required" />
     <xs:attribute name="description" type="xs:string" use="optional" />
+    <!-- Kommandos an diese App ueber die UDP-Bruecke (s. docs/konzepte/04-kommunikation.md):
+         allow = wie jedes andere Ziel; deny = kein Kommando an diese App geht ueber die Bruecke, in
+         keiner Richtung (CAN -> WLAN-Station und WLAN-Station -> CAN/andere WLAN-Station). Fuer
+         sicherheitsrelevante Aktoren wie Tueroeffner, die nur von Apps derselben Station geschaltet
+         werden sollen. Kommandos innerhalb einer Station und auf dem CAN-Bus betrifft es nicht. -->
+    <xs:attribute name="bridgeCommands" default="allow">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="allow" />
+          <xs:enumeration value="deny" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
 
   <!-- Rollladen/Markise (cBlind). Zwei Relais, Verriegelungsart s. relayMode. -->

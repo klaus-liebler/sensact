@@ -40,7 +40,7 @@ Check(File.ReadAllText(path) == original, "Speichern ohne inhaltliche Aenderung 
 Check(svc.Schema.Types.Count == 20, $"20 App-Typen aus dem XSD (gefunden {svc.Schema.Types.Count})");
 Check(svc.Schema.Types.ContainsKey("rgbIndicator"), "Signal-App rgbIndicator im Schema");
 var blind = svc.Schema.Types["blind"];
-Check(blind.Fields.Select(f => f.Name).SequenceEqual(["id", "number", "description", "relay1", "relay2", "relayMode", "upTime", "downTime", "upHalfway"]), "Feldreihenfolge blind");
+Check(blind.Fields.Select(f => f.Name).SequenceEqual(["id", "number", "description", "bridgeCommands", "relay1", "relay2", "relayMode", "upTime", "downTime", "upHalfway"]), "Feldreihenfolge blind");
 Check(blind.Fields.First(f => f.Name == "relayMode").Choices.Count == 6, "relayMode als Auswahl mit 6 Werten");
 Check(svc.Schema.Types["toggleButton"].Fields.First(f => f.Name == "targets").Kind == FieldKind.AppRefList, "targets = App-Liste");
 Check(svc.Schema.Types["toggleButton"].Fields.First(f => f.Name == "input").Direction == IoDirectionHint.Input, "input = Eingang");
@@ -125,6 +125,46 @@ Check(svc.ReferencesTo("POWIT_X1_XX3_LAMP").Count == 2 && svc.ReferencesTo("POWI
 try { svc.RenameApp(renamed, "SOUND_X2_XX2_0"); Check(false, "vergebener Name abgelehnt"); } catch (ArgumentException) { Check(true, "vergebener Name abgelehnt"); }
 try { svc.RenameApp(svc.Stations.First(), "SNSCT_NEU"); Check(false, "Station nicht umbenennbar"); } catch (InvalidOperationException) { Check(true, "Station nicht umbenennbar"); }
 svc.Reload();
+
+// 9) UDP-Bruecke (modellib UdpBridgePlan, HouseModelChecker): echtes Hausmodell und Fehlerfaelle
+{
+	var catalog = Klli.Sensact.Model.Xml.Catalog.Load(Path.Combine(dir, "catalog.xml"));
+	var importer = new Klli.Sensact.Model.Xml.HouseXmlImporter(catalog);
+	var xsd = Path.Combine(dir, "schema", "sensact-house.xsd");
+	var house = importer.Import(Path.Combine(dir, "Sattlerstrasse16.xml"), xsd).Model;
+	var plan = Klli.Sensact.Model.Xml.UdpBridgePlan.Create(house);
+	Check(plan.IsActive && plan.Gateway?.NodeName == "SNSCT_L0", "Sattlerstrasse16: Gateway SNSCT_L0");
+	Check(plan.Leaves.Select(l => l.StationObj.NodeName).OrderBy(n => n).SequenceEqual(["SNSCT_NODE_SIDEDOOR", "SNSCT_NODE_TERRASSE"]), "Blaetter Seitentuer und Terrasse");
+	var side = plan.Leaves.First(l => l.Station == 2);
+	Check(side.SourceApps.SequenceEqual(new ushort[] { 2, 361, 362, 365 }), "Seitentuer darf Status ihrer Apps senden: " + string.Join(",", side.SourceApps));
+	Check(side.TargetApps.Count == 0, "Seitentuer schaltet keine fremden Apps");
+	Check(plan.DeniedApps.SequenceEqual(new ushort[] { 362 }), "Tueroeffner 362 bridgeCommands=deny");
+	Check(side.NodeIndex == house.Nodes.FindIndex(n => n.NodeName == "SNSCT_NODE_SIDEDOOR"), "NodeIndex = Position in der Stationsliste");
+	Check(Klli.Sensact.Model.Xml.UdpBridgePlan.HostnameOf("SNSCT_L0") == "snsct-l0", "Gateway-Hostname snsct-l0");
+	// gleicher Testvektor wie host_test/tests/test_udp_bridge.cc (StationKeyDerivation)
+	var k = Klli.Sensact.Model.Xml.UdpBridgePlan.DeriveStationKey(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray(), 2);
+	Check(Convert.ToHexString(k).ToLowerInvariant() == "428113e43654e1945d38261d65d56ec17367dca1c80426000cbe3210584734a4", "K_s wie in der Firmware");
+	var keyFile = Path.Combine(dir, "house.key");
+	var key1 = Klli.Sensact.Model.Xml.UdpBridgePlan.LoadOrCreateHouseKey(keyFile);
+	var key2 = Klli.Sensact.Model.Xml.UdpBridgePlan.LoadOrCreateHouseKey(keyFile);
+	Check(key1.Length == 32 && key1.SequenceEqual(key2), "Hausschluessel einmal erzeugt, danach gelesen");
+
+	List<string> Errors(Func<string, string> edit)
+	{
+		var xml = edit(File.ReadAllText(Path.Combine(dir, "Sattlerstrasse16.xml")));
+		var doc = XDocument.Parse(xml, LoadOptions.SetLineInfo);
+		return Klli.Sensact.Model.Xml.HouseModelChecker.Check(doc, catalog);
+	}
+	Check(Errors(x => x).Count == 0, "Sattlerstrasse16 ohne Bruecken-Fehler");
+	Check(Errors(x => x.Replace(" udpGateway=\"true\"", "")).Any(e => e.Contains("udpGateway")), "udp-Station ohne Gateway wird gemeldet");
+	Check(Errors(x => x.Replace("board=\"SensactUpControl\" messageBus=\"udp\"", "board=\"SensactUpControl\" udpGateway=\"true\"")).Any(e => e.Contains("Mehrere")), "zwei Gateways werden gemeldet");
+	Check(Errors(x => x.Replace("id=\"SNSCT_L1_LVNG_UP\" number=\"5\" board=\"SensactUp02\"", "id=\"SNSCT_L1_LVNG_UP\" number=\"5\" board=\"SensactUp02\" messageBus=\"udp\"")).Any(e => e.Contains("ESP32")), "udp auf einer F103-Station wird gemeldet");
+	// Kommando ueber die Bruecke an eine gesperrte App: Builder bricht ab
+	var doc2 = XDocument.Parse(File.ReadAllText(Path.Combine(dir, "Sattlerstrasse16.xml")).Replace("targets=\"POWIT_L0_CORR_C1 PWM___LS_STRS_W1 PWM___LS_STRS_W2\" />", "targets=\"POWIT_L0_CORR_C1 PWM___LS_STRS_W1 PWM___LS_STRS_W2 POWIT_L1_UTIL_DOOR\" />"));
+	var model2 = importer.Import(doc2).Model;
+	try { Klli.Sensact.Model.Xml.UdpBridgePlan.Create(model2); Check(false, "Taster auf L0 -> Tueroeffner (deny) abgelehnt"); }
+	catch (InvalidOperationException e) { Check(e.Message.Contains("deny"), "Taster auf L0 -> Tueroeffner (deny) abgelehnt: " + e.Message.Split('\n')[1]); }
+}
 
 Console.WriteLine(fails == 0 ? "ALLE TESTS OK" : $"{fails} FEHLGESCHLAGEN");
 return fails;

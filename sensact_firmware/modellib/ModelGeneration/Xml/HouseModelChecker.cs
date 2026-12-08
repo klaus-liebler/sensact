@@ -170,6 +170,49 @@ public static class HouseModelChecker
 				}
 			}
 		}
+		CheckUdpBridge(house, catalog, Err);
 		return errors;
+	}
+
+	/// <summary>UDP-Bruecke (Attribute messageBus/udpGateway, s. UdpBridgePlan): udp-Stationen sind
+	/// ESP32-Stationen mit Netzwerk; gibt es eine, dann genau ein Gateway, und das ist eine
+	/// ESP32-Station am CAN-Bus mit Netzwerk.</summary>
+	private static void CheckUdpBridge(XElement house, Catalog catalog, Action<XObject, string> Err)
+	{
+		var stations = house.Elements("station").ToList();
+		bool IsUdp(XElement s) => ((string?)s.Attribute("messageBus") ?? "can") == "udp";
+		bool IsGateway(XElement s) => (bool?)s.Attribute("udpGateway") ?? false;
+		bool HasNetwork(Catalog.Board b) => b.Features.ContainsKey("wifi") || b.Features.ContainsKey("ethernet");
+		var gateways = stations.Where(IsGateway).ToList();
+		var udp = stations.Where(IsUdp).ToList();
+		foreach (var s in udp)
+		{
+			string id = (string)s.Attribute("id")!;
+			if (catalog.Boards.TryGetValue((string)s.Attribute("board")!, out var board) && (board.Firmware != "esp32" || !HasNetwork(board)))
+			{
+				Err(s, $"Station {id}: messageBus=\"udp\" geht nur mit einer ESP32-Station mit WLAN oder Ethernet.");
+			}
+		}
+		if (gateways.Count > 1)
+		{
+			Err(gateways[1], $"Mehrere Stationen mit udpGateway=\"true\" ({string.Join(", ", gateways.Select(g => (string)g.Attribute("id")!))}), erlaubt ist eine.");
+		}
+		if (udp.Count > 0 && gateways.Count == 0)
+		{
+			Err(udp[0], $"Station {(string)udp[0].Attribute("id")!} hat messageBus=\"udp\", aber keine Station hat udpGateway=\"true\".");
+		}
+		foreach (var g in gateways)
+		{
+			string id = (string)g.Attribute("id")!;
+			if (IsUdp(g))
+			{
+				Err(g, $"Station {id}: das UDP-Gateway muss selbst am CAN-Bus haengen (messageBus=\"can\").");
+			}
+			if (catalog.Boards.TryGetValue((string)g.Attribute("board")!, out var board)
+				&& (board.Firmware != "esp32" || !board.Features.ContainsKey("can") || !HasNetwork(board)))
+			{
+				Err(g, $"Station {id}: UDP-Gateway geht nur mit einer ESP32-Station mit CAN und WLAN oder Ethernet.");
+			}
+		}
 	}
 }

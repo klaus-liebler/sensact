@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using FirmwareBuilder.Common;
 using FirmwareBuilder.Common.Esp32;
 using Klli.Sensact.Config;
@@ -201,6 +201,22 @@ internal static class Program
 
 	private static string ModelXmlDir() => Path.Combine(Path.GetDirectoryName(SensactBuildContext.GeneratedRoot)!, "model");
 
+	// UDP-Bruecke (s. modellib UdpBridgePlan, docs/konzepte/04-kommunikation.md): Hausschluessel bei den anderen
+	// Geheimnissen (appsettings Certificates.CertsDir), nie im Repo; beim ersten Bedarf zufaellig erzeugt.
+	// Die Stationspakete enthalten nur daraus abgeleitete Schluessel (Blatt: seinen eigenen, Gateway: die der Blaetter).
+	public const string HouseKeyFileName = "sensact-udp-house.key";
+
+	private static byte[]? HouseKeyIfNeeded(Klli.Sensact.Model.Common.Model model)
+	{
+		if (!Klli.Sensact.Model.Xml.UdpBridgePlan.Create(model).IsActive) return null;
+		var certsDir = BuilderOptions.Current.Certificates.CertsDir;
+		if (string.IsNullOrWhiteSpace(certsDir)) throw new InvalidOperationException("Certificates.CertsDir fehlt in appsettings.json -- dort liegt der Hausschluessel der UDP-Bruecke.");
+		return Klli.Sensact.Model.Xml.UdpBridgePlan.LoadOrCreateHouseKey(Path.Combine(certsDir, HouseKeyFileName), Console.WriteLine);
+	}
+
+	// Fester, oeffentlicher Schluessel nur fuer die Stationskonfigurationen der Host-Tests (Build-Verzeichnis der Tests)
+	private static readonly byte[] HostTestHouseKey = Enumerable.Range(0, 32).Select(i => (byte)i).ToArray();
+
 	private static Klli.Sensact.Model.Xml.Catalog LoadCatalog()
 	{
 		var modelDir = ModelXmlDir();
@@ -299,7 +315,7 @@ internal static class Program
 				.Where(s => catalog.Boards.TryGetValue(s.BoardType, out var b) && b.Firmware == "esp32"))
 			{
 				File.WriteAllBytes(Path.Combine(configDir, node.NodeName + ".bin"),
-					StationConfigWriter.Encode(schema, freshMc.Model, freshIds, catalog, node.NodeName));
+					StationConfigWriter.Encode(schema, freshMc.Model, freshIds, catalog, node.NodeName, HostTestHouseKey));
 			}
 		}
 		WriteConfigs("Testmodel", outDir);
@@ -695,7 +711,7 @@ internal static class Program
 		var (mc, ids) = LoadModel(modelName);
 		var schemaDirs = new[] { ctx.BestBinaryBuffersSchemaDir, ctx.WebmanagerBestBinaryBuffersSchemaDir };
 		var idMap = BestBinaryBuffers.IdMap.Load(Path.Combine(ctx.BestBinaryBuffersSchemaDir, "ids.txt"));
-		var config = StationConfigWriter.Encode(StationConfigWriter.ParseSchema(schemaDirs, idMap), mc.Model, ids, LoadCatalog(), nodeId);
+		var config = StationConfigWriter.Encode(StationConfigWriter.ParseSchema(schemaDirs, idMap), mc.Model, ids, LoadCatalog(), nodeId, HouseKeyIfNeeded(mc.Model));
 		var webUiBytes = File.ReadAllBytes(webUi);
 
 		var compatId = StationPackage.ComputeCompatId();

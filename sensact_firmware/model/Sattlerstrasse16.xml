@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <house name="Sattlerstraße 16" schemaVersion="2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schema/sensact-house.xsd">
-  <station id="SNSCT_L0" number="1" board="SensactHsNano3">
+  <station id="SNSCT_L0" number="1" board="SensactHsNano3" udpGateway="true">
     <extension name="IN0" type="PCA9555" bus="SensactBus" address="0x20" />
     <extension name="IN1" type="PCA9555" bus="SensactBus" address="0x21" />
     <extension name="IN2" type="PCA9555" bus="SensactBus" address="0x22" />
@@ -211,12 +211,12 @@
     <rgbw id="RGBW__L2_BATH_W" number="207" description="Dekolicht" outputR="BB.6" outputG="BB.7" outputB="BB.8" outputW="BB.9" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
     <singlePwm id="PWM___L2_CORR_S" number="246" description="Spots" outputs="BB.3 BB.4 BB.5" minimalBrightness="0.781" autoOff="PT2H" standbyController="STDBY_L3_ROOF_48V" />
   </station>
-  <station id="SNSCT_NODE_SIDEDOOR" number="2" board="SensactUpControl">
+  <station id="SNSCT_NODE_SIDEDOOR" number="2" board="SensactUpControl" messageBus="udp">
     <fingerprint id="FINGR_L1_UTIL_1" number="361" description="Fingerprint Seiteneingang" target1="POWIT_L1_UTIL_DOOR" target2="POWIT_L1_UTIL_DOOR" target3="POWIT_L1_UTIL_DOOR" />
-    <onOff id="POWIT_L1_UTIL_DOOR" number="362" description="Seiteneingang Öffner" output="MOTOR" autoOff="PT1S" />
+    <onOff id="POWIT_L1_UTIL_DOOR" number="362" description="Seiteneingang Öffner" output="MOTOR" autoOff="PT1S" bridgeCommands="deny" />
     <pvInverter id="PVINV_LX_ROOF_1" number="365" description="Wechselrichter HM-1500" serial="116173409521" poll="PT5S" />
   </station>
-  <station id="SNSCT_NODE_TERRASSE" number="4" board="SensactOutdoor">
+  <station id="SNSCT_NODE_TERRASSE" number="4" board="SensactOutdoor" messageBus="udp">
     <milightController id="REMOT_LX_BACK_1" number="360" description="Milight Controller" light="PWM___LX_BACK_C1" blinds="BLIND_LX_BACK_J2 BLIND_LX_BACK_J3" />
     <singlePwm id="PWM___LX_BACK_C1" number="358" description="Spots Terrassendach" outputs="POWER_LED" minimalBrightness="0" autoOff="PT8H" />
     <blind id="BLIND_LX_BACK_J2" number="356" description="Markise Horizontal" relay1="K1" relay2="K2" relayMode="R1_DOWN__R2_UP" upTime="PT1M" downTime="PT1M" />

@@ -139,3 +139,4 @@ message canflash.RequestStatus 4
 message canflash.ResponseStatus 5
 message canflash.NotifyStatus 6
 namespace canflash 18
+class sensactcfg.UdpPeer 36

@@ -13,6 +13,10 @@ namespace Klli.Sensact.Model.Common
         /// Schema (nur Kommandos), true = neues Schema (Kommandos, Status, Events). Empfangen wird immer beides.</summary>
         public bool SendNewCanIds { get; set; }
 
+        /// <summary>Apps mit bridgeCommands="deny" (Hausmodell): Kommandos an sie gehen in keiner Richtung ueber die
+        /// UDP-Bruecke (s. Xml/UdpBridgePlan.cs).</summary>
+        public HashSet<ushort> BridgeCommandsDenied { get; } = [];
+
         public const ushort NO_APPLICATION_ID=0xFFFF;
         public const ushort MASTER_APPLICATION_ID=0x0000;
     }

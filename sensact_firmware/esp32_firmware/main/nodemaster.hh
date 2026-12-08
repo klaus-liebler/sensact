@@ -22,6 +22,7 @@
 #include "webmanager_base.hh"
 #include "wsprotocol_cpp/ws_protocol.hh"
 #include "messagecodes.hh"
+#include "udp_bridge.hh"
 
 
 #include <algorithm>
@@ -81,6 +82,24 @@ namespace sensact
 		// einmal auf die Hardware geschrieben, damit nicht manuell gesetzte Werte haengen bleiben (viele
 		// Apps schreiben nur bei Aenderungen). Nur im NodemasterTask benutzt.
 		std::map<u16, u16> appOutputShadow;
+		// UDP-Bruecke (udp_bridge.hh), nullptr ohne. Blatt: Nachrichtenbus ist die Bruecke statt CAN.
+		// Gateway: CAN-Empfang und eigene Nachrichten gehen zusaetzlich an die Blaetter, deren Frames auf
+		// den CAN-Bus und an die lokalen Hosts.
+		cUdpBridge *udpBridge{nullptr};
+
+		// Ein Frame auf den Nachrichtenbus der Station (CAN, beim Blatt die UDP-Bruecke; beim Gateway beides)
+		ErrorCode SendOnMessageBus(CANMessage &m)
+		{
+			if (udpBridge && udpBridge->IsLeaf())
+			{
+				return udpBridge->Enqueue(m) ? ErrorCode::OK : ErrorCode::QUEUE_OVERLOAD;
+			}
+			if (udpBridge)
+			{
+				udpBridge->Enqueue(m);
+			}
+			return hal->TrySendCanMessage(m);
+		}
 
 		void ReplayAppOutputs()
 		{
@@ -100,7 +119,7 @@ namespace sensact
 			{
 				return err;
 			}
-			return hal->TrySendCanMessage(m);
+			return SendOnMessageBus(m);
 		}
 
 		void LogCpuLoadStats(){
@@ -249,6 +268,28 @@ namespace sensact
 				CANMessage message;
 				while (hal->TryReceiveCanMessage(message) == ErrorCode::OK)
 				{
+					// Gateway: alles vom CAN-Bus auch an die Blaetter (Filter in der Bruecke), auch im Handbetrieb
+					if (udpBridge && udpBridge->IsGateway()) udpBridge->Enqueue(message);
+					if (manual) continue;
+					for (auto &rr : hosts)
+					{
+						this->currentHost = rr;
+						rr->OfferMessage(*this, message);
+					}
+				}
+				// UDP-Bruecke: gepruefte Frames der Gegenstellen wie CAN-Empfang behandeln; das Gateway gibt
+				// sie zusaetzlich auf den CAN-Bus (an die anderen Blaetter verteilt die Bruecke selbst)
+				while (udpBridge && udpBridge->TryReceive(message))
+				{
+					if (udpBridge->IsGateway())
+					{
+						ErrorCode err = hal->TrySendCanMessage(message);
+						if (err != ErrorCode::OK)
+						{
+							RTOS_LOG_ERROR("UDP->CAN frame 0x%08lX couldn't be sent out due to %s", (unsigned long)message.Id, ErrorCodeStr[(int)err]);
+							LOGGER::Journal(messagecodes::C::CAN_ERROR, message.Id);
+						}
+					}
 					if (manual) continue;
 					for (auto &rr : hosts)
 					{
@@ -310,9 +351,15 @@ namespace sensact
 			xTaskCreate([](void *p){((cNodemaster*)p)->task(); }, "NodemasterTask", 4096*4, this, 6, nullptr);
 		}
 
+		// Vor Setup() aufrufen, damit schon die Node-Events ueber die Bruecke gehen
+		void SetUdpBridge(cUdpBridge *bridge)
+		{
+			udpBridge = bridge;
+		}
+
 		void PublishOnMessageBus(CANMessage &m, bool distributeLocally) override
 		{
-			ErrorCode err = hal->TrySendCanMessage(m);
+			ErrorCode err = SendOnMessageBus(m);
 			if (err != ErrorCode::OK)
 			{
 				RTOS_LOG_ERROR("CAN Message couln't be sent out due to %s", ErrorCodeStr[(int)err]);
@@ -364,6 +411,12 @@ namespace sensact
 			for (auto &host : hosts)
 			{
 				int size = host->GetStatusMessage(*this, pointer, remainingLen);
+				pointer += size;
+				remainingLen -= size;
+			}
+			if (udpBridge && remainingLen > 1)
+			{
+				int size = udpBridge->StatusLine(pointer, remainingLen);
 				pointer += size;
 				remainingLen -= size;
 			}

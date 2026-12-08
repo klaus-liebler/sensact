@@ -16,6 +16,11 @@ main.cc (app_main)
        – cApplicationHost verteilt die Apps per Bucket-Rotation: jede App spätestens alle 100 ms,
          Apps mit NeedsFastLoop() (z.B. PWM-Fade) in jedem Tick
        – implementiert iHostContext (Services für Hosts) und webmanager::iWebmanagerPlugin
+       – optional cUdpBridge (udp_bridge.hh): CAN<->UDP-Brücke für ESP32-Stationen ohne CAN.
+         Blatt (messageBus="udp"): Nachrichtenbus ist die Brücke statt TWAI; Gateway (udpGateway="true"):
+         CAN-Empfang und eigene Frames gehen auch an die Blätter, geprüfte Blatt-Frames auf CAN und an
+         die Hosts. Eigene Socket-Task, zwei Queues (nie blockierend). Protokoll/Regeln/Tests:
+         sensact-middleware/udp_bridge_protocol.hh, Konzept: docs/konzepte/04-kommunikation.md
        ├─ AbstractBusmaster[] (busmaster.hh)
        │    ├─ I2CBusmaster       – PCA9555/PCA9685 über I2C, eigener FreeRTOS-Task
        │    ├─ DirectGPIOBusmaster – direkt über iHAL

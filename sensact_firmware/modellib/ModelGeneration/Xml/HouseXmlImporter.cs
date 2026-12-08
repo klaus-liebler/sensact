@@ -14,6 +14,10 @@ public sealed class XmlStation(ushort nodeId, string nodeName, string boardType)
 	public string BoardType { get; } = boardType;
 	/// <summary>Verbaute Erweiterungs-Chips (Reihenfolge = Chip-Index je Typ und Bus)</summary>
 	public IReadOnlyList<ExtensionInstance> Extensions { get; init; } = [];
+	/// <summary>Attribut messageBus: "can" (Default) oder "udp" (ueber die UDP-Bruecke, s. UdpBridgePlan)</summary>
+	public string MessageBus { get; init; } = "can";
+	/// <summary>Attribut udpGateway: diese Station verbindet die udp-Stationen mit dem CAN-Bus</summary>
+	public bool UdpGateway { get; init; }
 }
 
 /// <summary>
@@ -82,11 +86,20 @@ public sealed class HouseXmlImporter
 			var extensions = s.Elements("extension").Select(e => new ExtensionInstance(
 				(string)e.Attribute("name")!, (string)e.Attribute("type")!, (string)e.Attribute("bus")!,
 				byte.Parse(((string)e.Attribute("address")!)[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture))).ToList();
-			var station = new XmlStation((ushort)(int)s.Attribute("number")!, (string)s.Attribute("id")!, board) { Extensions = extensions };
+			var station = new XmlStation((ushort)(int)s.Attribute("number")!, (string)s.Attribute("id")!, board)
+			{
+				Extensions = extensions,
+				MessageBus = (string?)s.Attribute("messageBus") ?? "can",
+				UdpGateway = (bool?)s.Attribute("udpGateway") ?? false,
+			};
 			var io = new IoAddressing(catalog, board, extensions);
 			foreach (var a in s.Elements().Where(e => e.Name != "setting" && e.Name != "extension"))
 			{
 				station.Applications.Add(ImportApp(a, io, numbers, location));
+				if ((string?)a.Attribute("bridgeCommands") == "deny")
+				{
+					model.BridgeCommandsDenied.Add((ushort)(int)a.Attribute("number")!);
+				}
 			}
 			model.Nodes.Add(station);
 		}

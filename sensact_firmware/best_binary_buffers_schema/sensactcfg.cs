@@ -267,6 +267,42 @@ public class AppName : IAppName
 	[BinaryMaxEncodedByteLength(31)] public string Name;
 }
 
+// ------------------------------------------------------------------------------- UDP-Bruecke
+// s. docs/konzepte/04-kommunikation.md "UDP-Bruecke" und modellib UdpBridgePlan.cs
+
+/// Rolle der Station an der UDP-Bruecke
+[BinaryType]
+public enum UdpRole : byte
+{
+	/// keine Bruecke (Station am CAN-Bus ohne Gateway-Aufgabe)
+	NONE,
+	/// Blatt: Nachrichtenbus ist die Bruecke statt CAN, Gegenstelle ist das Gateway
+	LEAF,
+	/// Gateway: verbindet die Blaetter mit dem CAN-Bus
+	GATEWAY,
+}
+
+[BinaryUnion]
+public interface IUdpPeer
+{
+}
+
+/// Ein Blatt aus Sicht des Gateways
+[BinaryType]
+public class UdpPeer : IUdpPeer
+{
+	/// Stationsnummer (Node-App) des Blattes
+	public ushort Station;
+	/// eNodeID des Blattes (Node-Events)
+	public byte NodeIndex;
+	/// K_s des Blattes (32 Byte)
+	[BinaryMaxItemCount(32)] public byte[] Key;
+	/// Apps des Blattes: deren Status/Events/Quittungen darf es senden
+	[BinaryMaxItemCount(128)] public ushort[] SourceApps;
+	/// Apps anderer Stationen, an die das Blatt Kommandos senden darf
+	[BinaryMaxItemCount(128)] public ushort[] TargetApps;
+}
+
 // ------------------------------------------------------------------------------- Station
 
 [BinaryMessage(MessageKind.Event)]
@@ -290,4 +326,18 @@ public class StationConfig
 	[BinaryMaxItemCount(4)] public IBus[] Buses;
 	[BinaryMaxItemCount(192)] public IApp[] Apps;
 	[BinaryMaxItemCount(1024)] public IAppName[] Names;
+	/// UDP-Bruecke (Stand 2026-12): Rolle dieser Station
+	public UdpRole UdpRole;
+	/// UDP-Port der Bruecke (Gateway und Blaetter gleich)
+	public ushort UdpPort;
+	/// Blatt: Hostname des Gateways (DNS, dann mDNS)
+	[BinaryMaxEncodedByteLength(63)] public string UdpGatewayHost;
+	/// Blatt: Stationsnummer des Gateways
+	public ushort UdpGatewayStation;
+	/// Blatt: eigener Schluessel K_s (32 Byte); Gateway: leer (Schluessel je Blatt in UdpPeers)
+	[BinaryMaxItemCount(32)] public byte[] UdpKey;
+	/// Apps mit bridgeCommands="deny": Kommandos an sie gehen nie ueber die Bruecke
+	[BinaryMaxItemCount(64)] public ushort[] UdpDeniedApps;
+	/// Gateway: die Blaetter
+	[BinaryMaxItemCount(8)] public IUdpPeer[] UdpPeers;
 }

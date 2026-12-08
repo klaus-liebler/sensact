@@ -165,6 +165,8 @@ extern "C" void app_main(void)
     // (Hausmodell, Attribut canIds; s. docs/konzepte/04-kommunikation.md)
     auto* canDual = new cCANMessageBuilderParserDual();
     aCANMessageBuilderParser* canMBP = canDual;
+    // UDP-Bruecke (udp_bridge.hh): Blatt oder Gateway laut Stationskonfiguration, sonst nullptr
+    cUdpBridge* udpBridge{nullptr};
 
     // Stationskonfiguration (Busse, Apps) aus dem Stationspaket im LittleFS -- datengetriebene Basis,
     // s. docs/concept-modular-firmware.md. Ohne gueltige Konfiguration: Sicherheitsmodus (keine Apps,
@@ -191,6 +193,16 @@ extern "C" void app_main(void)
             RTOS_LOG_INFO("CAN: receiving old and new CAN-ID scheme, sending %s", canDual->SendsNew() ? "new" : "old");
             RTOS_LOG_INFO("Station configuration loaded: %s, %u apps (house \"%s\", created %s)", sensact::config::Station.nodeName.c_str(),
                      (unsigned)sensact::apps::cApplications::Local().size(), sensact::config::Station.houseName.c_str(), sensact::config::Station.created.c_str());
+            UdpBridgeConfig bridgeCfg;
+            std::string bridgeError;
+            if (!LoadUdpBridgeConfig(stationConfigData.data(), stationConfigData.size(), (uint16_t)sensact::config::Station.nodeAppId, bridgeCfg, bridgeError))
+            {
+                RTOS_LOG_ERROR("UDP bridge configuration rejected: %s -- no UDP bridge", bridgeError.c_str());
+            }
+            else if (bridgeCfg.role != eUdpRole::NONE)
+            {
+                udpBridge = new cUdpBridge(std::move(bridgeCfg));
+            }
         }
     }
 
@@ -200,6 +212,7 @@ extern "C" void app_main(void)
     assert(halobj);
 
     cNodemaster* nodemaster = new cNodemaster(halobj, &busmasters, canMBP);
+    nodemaster->SetUdpBridge(udpBridge);
     plugins.push_back(nodemaster);
     std::vector<sensact::iHost *> hosts;
 
@@ -303,7 +316,13 @@ extern "C" void app_main(void)
     sensact::pwa::RegisterRoutes(http_server);
     wm->RegisterHTTPDHandlers(http_server);
     wm->CallMeAfterInitializationToMarkCurrentPartitionAsValid();
-    
+
+    // Socket-Task der UDP-Bruecke erst mit gestartetem Netz (sie wartet selbst, bis es oben ist)
+    if (udpBridge)
+    {
+        udpBridge->Start();
+    }
+
     nodemaster->RunEternalLoopInTask();
     
     int counter{0};

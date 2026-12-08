@@ -26,7 +26,8 @@ public static class StationConfigWriter
 	public static IReadOnlyList<NamespaceDef> ParseSchema(IReadOnlyList<string> schemaDirs, IdMap idMap) =>
 		SchemaCompiler.Parse(schemaDirs.SelectMany(d => Directory.GetFiles(d, "*.cs")).ToList(), idMap);
 
-	public static byte[] Encode(IReadOnlyList<NamespaceDef> schema, Klli.Sensact.Model.Common.Model model, AppIdTable ids, Catalog catalog, string nodeId)
+	/// <param name="houseKey">Hausschluessel der UDP-Bruecke (32 Byte); nur noetig, wenn die Station Blatt oder Gateway ist</param>
+	public static byte[] Encode(IReadOnlyList<NamespaceDef> schema, Klli.Sensact.Model.Common.Model model, AppIdTable ids, Catalog catalog, string nodeId, byte[]? houseKey = null)
 	{
 		int nodeIndex = model.Nodes.FindIndex(n => n.NodeName == nodeId);
 		if (nodeIndex < 0) throw new InvalidOperationException($"Station {nodeId} gibt es im Hausmodell {model.Name} nicht.");
@@ -78,7 +79,31 @@ public static class StationConfigWriter
 			["Apps"] = apps,
 			["Names"] = names,
 		};
+		AddUdpBridge(value, model, station, houseKey);
 		return new BinaryEncoder(schema).EncodeMessage(Ns, "StationConfig", value);
+	}
+
+	/// <summary>UDP-Bruecke (s. UdpBridgePlan): Rolle, Port, beim Blatt Gateway und eigener Schluessel K_s, beim Gateway
+	/// je Blatt Schluessel und erlaubte Apps.</summary>
+	private static void AddUdpBridge(Dictionary<string, object?> value, Klli.Sensact.Model.Common.Model model, XmlStation station, byte[]? houseKey)
+	{
+		var plan = UdpBridgePlan.Create(model);
+		var leaf = plan.Leaves.FirstOrDefault(l => l.StationObj == station);
+		bool isGateway = plan.IsActive && plan.Gateway == station;
+		value["UdpRole"] = leaf != null ? "LEAF" : isGateway ? "GATEWAY" : "NONE";
+		value["UdpPort"] = UdpBridgePlan.DefaultPort;
+		value["UdpGatewayHost"] = leaf != null && plan.Gateway != null ? UdpBridgePlan.HostnameOf(plan.Gateway.NodeName) : "";
+		value["UdpGatewayStation"] = leaf != null && plan.Gateway != null ? plan.Gateway.NodeId : (ushort)0;
+		value["UdpDeniedApps"] = leaf != null || isGateway ? plan.DeniedApps.ToArray() : Array.Empty<ushort>();
+		if ((leaf != null || isGateway) && houseKey == null)
+		{
+			throw new InvalidOperationException($"Station {station.NodeName} haengt an der UDP-Bruecke, aber es wurde kein Hausschluessel uebergeben.");
+		}
+		value["UdpKey"] = leaf != null ? UdpBridgePlan.DeriveStationKey(houseKey!, leaf.Station) : Array.Empty<byte>();
+		value["UdpPeers"] = isGateway
+			? plan.Leaves.Select(l => (object)C("UdpPeer", ("Station", l.Station), ("NodeIndex", l.NodeIndex),
+				("Key", UdpBridgePlan.DeriveStationKey(houseKey!, l.Station)), ("SourceApps", l.SourceApps.ToArray()), ("TargetApps", l.TargetApps.ToArray()))).ToList()
+			: new List<object>();
 	}
 
 	private static Dictionary<string, object?> C(string cls, params (string Key, object? Value)[] fields)
