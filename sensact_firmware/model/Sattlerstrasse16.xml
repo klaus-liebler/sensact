@@ -65,7 +65,7 @@
     <onOff id="POWIT_L1_KTCH_C1" number="88" description="Deckenleuchte" output="OUT3.2" />
     <blind id="BLIND_L1_KTCH_J1" number="90" description="Rollo Garten" relay1="OUT1.2" relay2="OUT1.12" relayMode="R1_POWER__R2_UP" upTime="PT25S" downTime="PT23S" upHalfway="67" />
     <blind id="BLIND_L1_KTCH_J2" number="91" description="Rollo Garage" relay1="OUT1.1" relay2="OUT1.11" relayMode="R1_POWER__R2_UP" upTime="PT15S" downTime="PT14S" upHalfway="67" />
-    <blindButtons id="PUSHB_L1_LVNG_B121" number="103" description="Tasterfeld 1 am Terrassenausgang" inputUp="IN1.9" inputDown="IN1.8" target="BLIND_LX_BACK_J1" />
+    <blindButtons id="PUSHB_L1_LVNG_B121" number="103" description="Tasterfeld 1 am Terrassenausgang" inputUp="IN1.9" inputDown="IN1.8" target="BLIND_LX_BACK_J2" />
     <toggleButton id="PUSHB_L1_LVNG_B131" number="105" description="Tasterfeld 1 am Terrassenausgang" input="IN1.7" targets="POWIT_LX_BACK_W2" />
     <toggleButton id="PUSHB_L1_LVNG_B111" number="106" description="Tasterfeld 1 am Terrassenausgang" input="IN1.3" targets="POWIT_LX_BACK_W3" />
     <toggleButton id="PUSHB_L1_LVNG_B132" number="107" description="Tasterfeld 1 am Terrassenausgang" input="IN1.2" targets="POWIT_LX_BACK_P1" />
