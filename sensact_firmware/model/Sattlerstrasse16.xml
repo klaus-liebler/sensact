@@ -9,9 +9,9 @@
     <extension name="OUT1" type="PCA9685" bus="SensactBus" address="0x41" />
     <extension name="OUT2" type="PCA9685" bus="SensactBus" address="0x42" />
     <extension name="OUT3" type="PCA9685" bus="SensactBus" address="0x43" />
-    <toggleButton id="PUSHB_L0_CORR_B111" number="9" description="Tasterfeld 1 an der Treppe" input="IN0.13" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
-    <toggleButton id="PUSHB_L0_CORR_B211" number="10" description="Tasterfeld 2 vor dem Technikraum" input="IN0.12" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
-    <toggleButton id="PUSHB_L0_CORR_B311" number="11" description="Tasterfeld 3 vor dem Saunaraum" input="IN0.11" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1" />
+    <toggleButton id="PUSHB_L0_CORR_B111" number="9" description="Tasterfeld 1 an der Treppe" input="IN0.13" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1 PWM___LS_STRS_W2" />
+    <toggleButton id="PUSHB_L0_CORR_B211" number="10" description="Tasterfeld 2 vor dem Technikraum" input="IN0.12" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1 PWM___LS_STRS_W2" />
+    <toggleButton id="PUSHB_L0_CORR_B311" number="11" description="Tasterfeld 3 vor dem Saunaraum" input="IN0.11" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1 PWM___LS_STRS_W2" />
     <onOff id="POWIT_L0_CORR_C1" number="12" description="Deckenlicht" output="OUT2.8" />
     <dualDimButtons id="PUSHB_L0_PRTY_B111" number="14" description="Tasterfeld 1 an der Tür" inputUp="IN0.10" inputDown="IN0.9" target="PWM___L0_PRTY_S" />
     <singlePwm id="PWM___L0_PRTY_S" number="18" description="Spots" outputs="OUT0.13 OUT0.12 OUT0.11 OUT0.10" minimalBrightness="0.781" autoOff="PT12H" standbyController="STDBY_L0_TECH_48V" />
@@ -164,7 +164,7 @@
     <singlePwm id="PWM___L3_WORK_C1" number="310" description="Deckenleuchte" outputs="RB.0" minimalBrightness="0.781" standbyController="STDBY_L3_WORK_C1" />
     <dimButton id="PUSHB_LS_STRS_B211" number="321" description="Tasterfeld 2 an der Stirnseite der Treppenwand" input="BB.48" target="PWM___LS_STRS_W4" />
     <dimButton id="PUSHB_LS_STRS_B221" number="322" description="Tasterfeld 2 an der Stirnseite der Treppenwand" input="BB.47" target="PWM___L1_CORR_S" />
-    <toggleButton id="PUSHB_LS_STRS_B231" number="323" description="Tasterfeld 2 an der Stirnseite der Treppenwand" input="BB.46" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W2" />
+    <toggleButton id="PUSHB_LS_STRS_B231" number="323" description="Tasterfeld 2 an der Stirnseite der Treppenwand" input="BB.46" targets="POWIT_L0_CORR_C1 PWM___LS_STRS_W1 PWM___LS_STRS_W2" />
     <dimButton id="PUSHB_LS_STRS_B411" number="326" description="Tasterfeld 4 an der Stirnseite der Treppenwand" input="BB.55" target="PWM___LS_STRS_W6" />
     <dimButton id="PUSHB_LS_STRS_B421" number="327" description="Tasterfeld 4 an der Stirnseite der Treppenwand" input="BB.54" target="PWM___L2_CORR_S" />
     <dimButton id="PUSHB_LS_STRS_B431" number="328" description="Tasterfeld 4 an der Stirnseite der Treppenwand" input="BB.53" target="PWM___LS_STRS_W4" />
