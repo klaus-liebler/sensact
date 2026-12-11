@@ -16,6 +16,7 @@ import { CanFlashController } from "./canflash_controller";
 import { PvController } from "./pv_controller";
 import { IsMobilePath, StartMobileApp } from "./mobile/mobile_app";
 import { MobileLinkController } from "./mobile/mobile_link_controller";
+import "@klaus-liebler/ui-shell/ui/look-hmi.css"; // the shell look this app uses (look: "hmi" below)
 
 let app: AppController;
 document.addEventListener("DOMContentLoaded", (_) => {
