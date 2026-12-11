@@ -3,7 +3,7 @@
 Jede Station mit Netzwerkanschluss (Technik im Keller, Arbeitszimmer, Seitentür, Terrasse) hat eine
 eigene Weboberfläche im Browser – am PC, Tablet oder Handy im Hausnetz.
 
-## Verbinden und anmelden
+## Verbinden
 
 1. Im Browser `https://<Hostname>/` öffnen, z. B. die Technikstation im Keller unter
    `https://snsct-l0/` bzw. der IP-Adresse, die der Router ihr zugeteilt hat. Der Hostname ist die
@@ -11,9 +11,9 @@ eigene Weboberfläche im Browser – am PC, Tablet oder Handy im Hausnetz.
    (`SNSCT_NODE_SIDEDOOR` → `snsct-sidedoor`).
 2. Ist das Stammzertifikat der Anlage im Browser nicht installiert, warnt der Browser vor dem
    Zertifikat. Das Stammzertifikat bekommt man vom Betreuer; einmal installiert, verschwindet die Warnung.
-3. Mit Benutzername und Kennwort der Station anmelden (vom Betreuer).
-
-Abmelden über das Symbol ganz rechts in der Titelleiste.
+3. Eine Anmeldung ist derzeit nicht nötig: Der Login ist bis auf Weiteres für alle Stationen abgeschaltet
+   (seit 2026-12-08). Wird er wieder eingeschaltet, meldet man sich mit Benutzername und Kennwort der
+   Station an (vom Betreuer) und über das Symbol ganz rechts in der Titelleiste wieder ab.
 
 ## Die Startseite
 
@@ -66,8 +66,8 @@ im Browser „Zum Startbildschirm hinzufügen“, dann startet sie wie eine App.
 | Alle Lampen eines Raums aus | **Alle aus** an der Raumkarte |
 
 Der Ring um einen Dimmer zeigt die Helligkeit. Gestrichelt = die Station kennt den Zustand (noch) nicht.
-Hinweis: Ist man nicht angemeldet, landet man nach dem Login auf der Startseite – dann `/mobil` erneut
-aufrufen (die Anmeldung bleibt danach lange erhalten).
+Hinweis (nur bei eingeschaltetem Login): Ist man nicht angemeldet, landet man nach dem Login auf der
+Startseite – dann `/mobil` erneut aufrufen (die Anmeldung bleibt danach lange erhalten).
 
 ## Diagnose
 

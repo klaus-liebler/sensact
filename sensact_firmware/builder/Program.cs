@@ -9,7 +9,7 @@ namespace Builder;
 
 internal static class Program
 {
-	/// <summary>Login der Weboberflaeche aller ESP32-Stationen abgeschaltet (s. GenerateRuntimeConfig).</summary>
+	/// <summary>Login der Weboberflaeche aller ESP32-Stationen abgeschaltet, ohne Board-Ausnahme (s. GenerateRuntimeConfig).</summary>
 	private const bool WebAuthDisabledDefault = true;
 
 	public static void Main(string[] args) =>
@@ -118,11 +118,12 @@ internal static class Program
 			clientDefines[key] = value;
 		}
 
-		// Login der Weboberflaeche: VORERST fuer alle Stationen aus (Klaus, 2026-12-08). Zum Wiedereinschalten
-		// WebAuthDisabledDefault auf false setzen und die Stationen neu bauen; die auf den Stationen gespeicherten
-		// Kennwoerter (Dialog "Kennwort aendern") gelten dann wieder. Einzelne Boards koennen per
-		// sensact.json board_settings.firmware.WEBMANAGER_AUTH_DISABLED abweichen.
-		if (!defines.ContainsKey("WEBMANAGER_AUTH_DISABLED"))
+		// Login der Weboberflaeche: bis auf Widerruf fuer ALLE Stationen aus, ohne Ausnahme (Klaus, 2026-12-08,
+		// bekraeftigt 2026-12-11). Solange WebAuthDisabledDefault true ist, wird ein abweichender Eintrag
+		// board_settings.firmware.WEBMANAGER_AUTH_DISABLED in einer sensact.json ignoriert. Zum Wiedereinschalten
+		// WebAuthDisabledDefault auf false setzen und die Stationen neu bauen; dann gilt wieder der Board-Eintrag
+		// (sonst Login an), und die auf den Stationen gespeicherten Kennwoerter (Dialog "Kennwort aendern") gelten.
+		if (WebAuthDisabledDefault || !defines.ContainsKey("WEBMANAGER_AUTH_DISABLED"))
 			defines["WEBMANAGER_AUTH_DISABLED"] = WebAuthDisabledDefault;
 		defines["WEBMANAGER_AUTH_USERNAME"] = "admin";
 		defines["WEBMANAGER_AUTH_PASSWORD"] = string.IsNullOrEmpty(ctx.WebAdminPassword)

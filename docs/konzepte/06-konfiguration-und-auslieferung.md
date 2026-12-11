@@ -47,7 +47,7 @@ Stationspaket. Es gibt keinen Zustand „neue Konfiguration, alte Oberfläche“
 sequenceDiagram
     participant B as Browser (System → Stationspaket)
     participant S as Station
-    B->>S: POST /package (Login nötig)
+    B->>S: POST /package (Login, falls eingeschaltet)
     S->>S: in package.tmp schreiben
     S->>S: Kopf prüfen: Station? compatId?
     S->>S: SHA-256 jedes Abschnitts prüfen

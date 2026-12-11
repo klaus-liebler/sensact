@@ -6,7 +6,7 @@ sensact hat zwei Kommunikationswege mit klar getrennten Aufgaben:
 |---|---|---|---|
 | **CAN-Bus** | Stationen untereinander | Kommandos von App zu App | robust, echtzeitfähig, keine Zentrale, funktioniert ohne Netzwerk |
 | **UDP-Brücke** (WLAN/Ethernet) | ESP32-Stationen ohne CAN ↔ Gateway am CAN-Bus | dieselben CAN-Frames wie auf dem Bus | signiert, Whitelist, nur bei `messageBus="udp"` |
-| **WebSocket** (HTTPS, WLAN/Ethernet) | Browser ↔ ESP32-Station | Bedienen, Status, Diagnose, Updates | nur ESP32-Stationen, Login nötig |
+| **WebSocket** (HTTPS, WLAN/Ethernet) | Browser ↔ ESP32-Station | Bedienen, Status, Diagnose, Updates | nur ESP32-Stationen, Login (derzeit abgeschaltet) |
 
 Das Haus funktioniert vollständig ohne WLAN: Taster, Lampen, Rollläden und Automatiken laufen über CAN.
 Nur die Stationen, die nicht am CAN-Bus hängen (Seitentür, Terrasse), brauchen für den Austausch mit dem
@@ -173,8 +173,8 @@ Hausschlüssel = Datei löschen, dann Pakete **aller** Brücken-Stationen neu ba
 
 **Grenzen:** Der Inhalt ist nicht verschlüsselt (wer im Netz mitliest, sieht, welche Lampe geschaltet
 wird). Wer das Stationspaket lesen kann (Weboberfläche, `/files/station.pkg`), hat die Schlüssel darin –
-das ist so viel Macht, wie die Weboberfläche der Station ohnehin gibt; mit abgeschaltetem Login (Stand
-2026-12-08) kann das jeder im Heimnetz. `deny` gilt trotzdem, weil das Blatt selbst filtert.
+das ist so viel Macht, wie die Weboberfläche der Station ohnehin gibt; mit abgeschaltetem Login (bis auf
+Weiteres für alle Stationen, Stand 2026-12-11) kann das jeder im Heimnetz. `deny` gilt trotzdem, weil das Blatt selbst filtert.
 
 ### Diagnose
 
@@ -193,7 +193,7 @@ im Journal (`UDP_BRIDGE_AUTH_FAIL`, `_REPLAY`, `_WHITELIST`, `_RATE_LIMIT`, `_QU
 sequenceDiagram
     participant B as Browser
     participant S as ESP32-Station
-    B->>S: HTTPS GET / (Login)
+    B->>S: HTTPS GET / (Login, falls eingeschaltet)
     S-->>B: Weboberfläche aus dem Stationspaket (webui.br)
     B->>S: WebSocket öffnen
     B->>S: RequestStatus(App-Nummern)
