@@ -26,6 +26,12 @@ CONFIG_MBEDTLS_ECP_FIXED_POINT_OPTIM=y
 # (mbedtls_ssl_setup returns -0x008D) on the second connection. Let mbedTLS's allocator
 # follow normal ESP-IDF malloc() behavior instead so it can spill into PSRAM.
 CONFIG_MBEDTLS_DEFAULT_MEM_ALLOC=y
+# Ladezeit der Weboberflaeche: sie besteht fast nur aus TLS-Handshakes (gemessen am 2026-12-12 an L0 mit
+# RSA-2048 und 160 MHz: 1,45 s je Verbindung, zwei davon je Seitenaufruf). Deshalb Session-Tickets (s.
+# main.cc), voller CPU-Takt und mbedTLS mit -O2; dazu EC-Zertifikate (builder, GenerateCertificates).
+CONFIG_ESP_TLS_SERVER_SESSION_TICKETS=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_MBEDTLS_COMPILER_OPTIMIZATION_PERF=y
 # Fuer die Task-CPU-Auslastungsstatistik (vTaskGetRunTimeStats in nodemaster.hh)
 # benoetigt; vTaskGetRunTimeStats() existiert nur mit allen drei Optionen (sonst
 # ueberspringt nodemaster.hh das Logging). Achtung: sdkconfig.defaults wirkt erst, wenn

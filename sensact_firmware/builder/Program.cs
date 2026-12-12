@@ -182,6 +182,15 @@ internal static class Program
 				Console.WriteLine($"Board-Zertifikat lautet auf '{cn}', Hostname ist '{ctx.Hostname}' -- neu ausstellen.");
 				force = true;
 			}
+			// RSA-2048 -> EC P-256: die RSA-Signatur im TLS-Handshake kostet den ESP32 etwa 0,7 s je
+			// Verbindung. Nur in diese Richtung: ein Rechner, auf dem appsettings.json noch RSA_2048 nennt,
+			// laesst ein vorhandenes EC-Zertifikat stehen.
+			using var rsa = System.Security.Cryptography.X509Certificates.RSACertificateExtensions.GetRSAPublicKey(crt);
+			if (rsa != null && string.Equals(ctx.Certificates.KeyAlgorithm, "EC_P256", StringComparison.OrdinalIgnoreCase))
+			{
+				Console.WriteLine("Board-Zertifikat hat einen RSA-Schluessel, konfiguriert ist EC_P256 -- neu ausstellen.");
+				force = true;
+			}
 		}
 		BoardCertificateService.EnsureBoardCertificate(ctx, hostname: ctx.Hostname, outputFileBaseName: "esp32", force: force);
 	}

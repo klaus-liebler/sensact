@@ -22,7 +22,8 @@ Rest des Hauses das Netz (s. [UDP-Brücke](#udp-brücke)).
 
 ### Nachrichtenformat im Betrieb („altes CAN-ID-Schema“)
 
-Bis zur Umstellung senden alle Stationen in diesem Schema (Hausmodell `<house canIds="old">`, Standard).
+In diesem Schema senden alle Stationen, deren Hausmodell `<house canIds="old">` sagt (Standard, wenn das
+Attribut fehlt). Das Haus Sattlerstraße 16 steht seit 2026-12-12 auf `canIds="new"`.
 Es kennt **nur Kommandos an Apps**:
 
 ```
@@ -95,6 +96,12 @@ NodeEvent, die Stationsnummer 1..255). Ablauf:
    Kommandos empfangen sollen): `canIds="new"` setzen, Pakete bauen und verteilen. Auch während der
    Verteilung verstehen sich alle, weil jede Station beides empfängt.
 3. Zurück geht es genauso (`canIds="old"`).
+
+Läuft auf einer Station noch Firmware von vor dem 2026-12-01 (empfängt nur das alte Schema), versteht sie
+Kommandos und **Heartbeats** umgestellter Stationen nicht: ein Standby-Netzteil auf ihr schaltet dann ab.
+Deshalb zuerst die Stationen mit Netzteilen für andere umstellen (`SNSCT_L3_TECH_HS_1`), das Gateway
+`SNSCT_L0` zuletzt. Das Flashen über CAN geht in jeder Reihenfolge: `START_IAP` geht immer im alten
+Schema hinaus, das alle Stationen empfangen.
 
 ### Diagnose
 

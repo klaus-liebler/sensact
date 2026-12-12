@@ -68,7 +68,9 @@ export class MobileController implements ISensactContext, MobileActions {
 			(ns, type, view) => this.onFrame(ns, type, view),
 			(s) => {
 				this.view?.SetConnection(s);
-				if (s === "online") this.requestStatus(this.devices);
+				if (s !== "online") return;
+				this.requestStatus(this.devices);
+				installPwa();
 			},
 		);
 	}
@@ -106,12 +108,11 @@ export class MobileController implements ISensactContext, MobileActions {
 		s.touchLocal();
 		this.view.Refresh();
 		navigator.vibrate?.(8);
-		if (d.kind === "switch") {
-			if (s.on) cmd.SendONCommand(d.id, 0, this);
-			else cmd.SendOFFCommand(d.id, 0, this);
-		} else {
-			cmd.SendTOGGLECommand(d.id, this);
-		}
+		// Immer das ausdrückliche Kommando, auch beim Dimmer (ON stellt dort die gemerkte Helligkeit wieder
+		// her): so bekommt die Lampe genau den Zustand, den der Knopf zeigt. Ein TOGGLE würde das Gegenteil
+		// bewirken, wenn die Anzeige nicht stimmt.
+		if (s.on) cmd.SendONCommand(d.id, 0, this);
+		else cmd.SendOFFCommand(d.id, 0, this);
 	}
 
 	dim(d: DeviceInfo, level: number, final: boolean): void {
@@ -222,6 +223,18 @@ function prepareDocument() {
 	meta("mobile-web-app-capable", "yes");
 	meta("apple-mobile-web-app-status-bar-style", "black-translucent");
 	meta("apple-mobile-web-app-title", "Licht");
+	document.title = "Sensact";
+	document.documentElement.removeAttribute("data-theme");
+	document.documentElement.style.background = "#070f1c";
+	document.body.style.margin = "0";
+	document.body.style.background = "#070f1c";
+	document.body.style.overscrollBehavior = "none";
+}
+
+/** Erst wenn die Verbindung steht: Manifest, Icon und Service Worker können eigene TLS-Verbindungen
+ *  öffnen, und die Station arbeitet Handshakes nacheinander ab -- vorher angefordert hielten sie den
+ *  WebSocket und damit die Bedienung auf. Mehrfacher Aufruf (Wiederverbinden) schadet nicht. */
+function installPwa() {
 	// Installierbar ("Installieren" in Chrome): Manifest und Icons liefert die Firmware ohne Login aus
 	// (main/pwa/pwa_routes.hh), dazu ein minimaler Service Worker. Ohne HTTPS mit vertrauenswürdigem
 	// Zertifikat (Root-CA auf dem Telefon installiert) bleibt es bei "Zum Startbildschirm hinzufügen".
@@ -237,12 +250,6 @@ function prepareDocument() {
 	if ("serviceWorker" in navigator) {
 		navigator.serviceWorker.register("/sensact-sw.js").catch((e) => console.warn("Service Worker nicht registriert", e));
 	}
-	document.title = "Sensact";
-	document.documentElement.removeAttribute("data-theme");
-	document.documentElement.style.background = "#070f1c";
-	document.body.style.margin = "0";
-	document.body.style.background = "#070f1c";
-	document.body.style.overscrollBehavior = "none";
 }
 
 export function StartMobileApp() {

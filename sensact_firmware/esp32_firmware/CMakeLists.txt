@@ -48,7 +48,13 @@ string(REGEX MATCH "CONFIG_IDF_TARGET=\"([a-z0-9]+)\"" _ "${board_sdkconfig_line
 set(IDF_TARGET "${CMAKE_MATCH_1}")
 # Defaults wirken nur fuer Werte, die in der vorhandenen sdkconfig noch fehlen. Widerspricht sie dem
 # Board (anderer PSRAM-Modus, andere Flash-Groesse, anderer Chip), wird sie aus den Defaults neu erzeugt.
+# Ebenso, wenn sdkconfig.defaults juenger ist: sonst blieben geaenderte Defaults ohne Wirkung.
 set(SDKCONFIG_FILE "${CMAKE_CURRENT_LIST_DIR}/sdkconfig")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.defaults")
+if(EXISTS "${SDKCONFIG_FILE}" AND "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.defaults" IS_NEWER_THAN "${SDKCONFIG_FILE}")
+    message(WARNING "sdkconfig.defaults ist juenger als sdkconfig -- sdkconfig wird neu erzeugt.")
+    file(REMOVE "${SDKCONFIG_FILE}")
+endif()
 if(EXISTS "${SDKCONFIG_FILE}")
     file(STRINGS "${SDKCONFIG_FILE}" current_sdkconfig_lines)
     foreach(line IN LISTS board_sdkconfig_lines)

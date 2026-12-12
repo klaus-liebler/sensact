@@ -34,6 +34,8 @@
 #include <esp_http_server.h>
 #endif
 
+#include <lwip/sockets.h>
+
 //klaus-liebler component components
 #include <common-esp32.hh>
 #include <adc_buttons.hh>
@@ -294,6 +296,18 @@ extern "C" void app_main(void)
     httpd_conf.prvtkey_len = esp32_pem_key_end-esp32_pem_key_start;
     httpd_conf.httpd.uri_match_fn = httpd_uri_match_wildcard;
     httpd_conf.httpd.max_uri_handlers = 22;  // Webmanager 14 + PWA/Logo 6 (pwa/pwa_routes.hh) + Reserve
+    // Wiederaufnahme der TLS-Sitzung (RFC 5077): der volle Handshake kostet je Verbindung viel Rechenzeit,
+    // und jeder Seitenaufruf braucht mindestens zwei (Seite, WebSocket), nacheinander im httpd-Task. Mit
+    // Ticket entfallen Signatur und Schluesselaustausch ab der zweiten Verbindung.
+    httpd_conf.session_tickets = true;
+    // Wird nach dem Handshake aufgerufen: kleine Antworten und WebSocket-Frames sofort senden, statt auf
+    // das verzoegerte ACK des Browsers zu warten (Nagle)
+    httpd_conf.httpd.open_fn = [](httpd_handle_t, int fd) -> esp_err_t
+    {
+        const int on = 1;
+        setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &on, sizeof(on));
+        return ESP_OK;
+    };
     ESP_ERROR_CHECK(httpd_ssl_start(&http_server, &httpd_conf));
     RTOS_LOG_INFO("Secure HTTPS Server listening on https://%s:%d", hostname, httpd_conf.port_secure);
 #elif defined(HTTP)
