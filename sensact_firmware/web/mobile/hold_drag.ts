@@ -8,11 +8,25 @@
 // Browser nicht nachträglich doch noch scrollt.
 //
 // Der Wert ändert sich relativ zur Startposition des Fingers (kein Sprung beim Ansetzen); RANGE_PX
-// Fingerweg entsprechen dem vollen Bereich 0..1.
+// Fingerweg entsprechen dem vollen Bereich 0..1. Reicht der Platz bis zum Bildrand dafür nicht (Knopf
+// ganz unten, Lampe hell: nach unten ist kaum Weg bis "aus"), wird die Übersetzung in dieser Richtung
+// feiner: der restliche Wertebereich verteilt sich auf den vorhandenen Weg bis EDGE_PX vor dem Rand,
+// mindestens aber MIN_TRAVEL_PX.
 
 export const HOLD_MS = 280;
 const SLOP_PX = 10;
 export const RANGE_PX = 220;
+const EDGE_PX = 8;
+const MIN_TRAVEL_PX = 48;
+
+/** Fingerweg (px) für den Bereich vom Startwert bis 1 (nach oben) und bis 0 (nach unten). */
+function travel(startValue: number, startY: number): { up: number; down: number } {
+	const fit = (ideal: number, room: number) => Math.max(1, Math.min(ideal, Math.max(MIN_TRAVEL_PX, room)));
+	return {
+		up: fit((1 - startValue) * RANGE_PX, startY - EDGE_PX),
+		down: fit(startValue * RANGE_PX, window.innerHeight - EDGE_PX - startY),
+	};
+}
 
 export interface HoldDragHandlers {
 	/** kurzer Tipp (auch Enter/Leertaste) */
@@ -35,6 +49,7 @@ export function attachHoldDrag(el: HTMLElement, h: HoldDragHandlers): () => void
 	let startX = 0;
 	let startY = 0;
 	let startValue = 0;
+	let way = { up: RANGE_PX, down: RANGE_PX };
 	let value = 0;
 	let timer = -1;
 	// nach Halten oder Bewegen keinen Klick mehr auslösen (der Browser schickt ihn trotzdem)
@@ -45,9 +60,17 @@ export function attachHoldDrag(el: HTMLElement, h: HoldDragHandlers): () => void
 		timer = -1;
 	};
 
+	// Bewegen/Loslassen werden am Fenster verfolgt, nicht am Knopf: Chrome nimmt dem Knopf die (implizite
+	// wie die mit setPointerCapture gesetzte) Zeigererfassung wieder weg, sobald sich der Finger während
+	// der Haltezeit auch nur ein paar Pixel bewegt hat -- die Geste brach dann mit lostpointercapture ab.
 	const toIdle = () => {
 		clearTimer();
 		if (phase === "pending") h.arming?.(false);
+		if (phase !== "idle") {
+			window.removeEventListener("pointermove", onMove, true);
+			window.removeEventListener("pointerup", onUp, true);
+			window.removeEventListener("pointercancel", onCancel, true);
+		}
 		phase = "idle";
 		pointerId = -1;
 	};
@@ -59,6 +82,9 @@ export function attachHoldDrag(el: HTMLElement, h: HoldDragHandlers): () => void
 		startX = e.clientX;
 		startY = e.clientY;
 		suppressClick = false;
+		window.addEventListener("pointermove", onMove, true);
+		window.addEventListener("pointerup", onUp, true);
+		window.addEventListener("pointercancel", onCancel, true);
 		h.arming?.(true);
 		timer = window.setTimeout(() => {
 			timer = -1;
@@ -67,16 +93,12 @@ export function attachHoldDrag(el: HTMLElement, h: HoldDragHandlers): () => void
 			phase = "dragging";
 			suppressClick = true;
 			startValue = value = h.holdStart(startX, startY);
-			try {
-				el.setPointerCapture(pointerId);
-			} catch {
-				/* Pointer schon weg */
-			}
+			way = travel(startValue, startY);
 			navigator.vibrate?.(12);
 		}, HOLD_MS);
 	};
 
-	const onMove = (e: PointerEvent) => {
+	function onMove(e: PointerEvent) {
 		if (e.pointerId !== pointerId) return;
 		if (phase === "pending") {
 			if (Math.hypot(e.clientX - startX, e.clientY - startY) > SLOP_PX) {
@@ -85,27 +107,40 @@ export function attachHoldDrag(el: HTMLElement, h: HoldDragHandlers): () => void
 				toIdle();
 			}
 		} else if (phase === "dragging") {
-			value = Math.max(0, Math.min(1, startValue + (startY - e.clientY) / RANGE_PX));
+			const dy = startY - e.clientY; // > 0: nach oben
+			const v = dy >= 0 ? startValue + (dy / way.up) * (1 - startValue) : startValue + (dy / way.down) * startValue;
+			value = Math.max(0, Math.min(1, v));
 			h.drag(value);
 		}
-	};
+	}
 
-	const onUp = (e: PointerEvent) => {
+	function onUp(e: PointerEvent) {
 		if (e.pointerId !== pointerId) return;
 		if (phase === "dragging") h.release(value);
 		toIdle();
-	};
+	}
 
-	const onCancel = (e: PointerEvent) => {
+	function onCancel(e: PointerEvent) {
 		if (e.pointerId !== pointerId) return;
 		suppressClick = true;
 		if (phase === "dragging") h.release(value);
 		toIdle();
-	};
+	}
 
-	// Muss nicht-passiv sein: nur so lässt sich das Scrollen des Browsers während des Ziehens verhindern.
+	// Muss nicht-passiv sein: nur so lässt sich das Scrollen des Browsers verhindern. touchmove geht
+	// immer an das Element, auf dem der Finger aufgesetzt hat, also an diesen Knopf.
+	// Auch während der Haltezeit blockieren, solange der Finger nahe am Startpunkt bleibt: Ein ruhig
+	// gehaltener Finger zittert immer ein paar Pixel. Bleibt das erste touchmove unblockiert, beginnt der
+	// Browser zu scrollen und schickt danach nur noch nicht abbrechbare touchmove -- dann scrollt nach
+	// Ablauf der Haltezeit die Seite, statt dass sich der Regler bewegt. Wandert der Finger weiter als
+	// SLOP_PX, gehört die Geste dem Browser (Scrollen, Stockwerk wechseln).
 	const onTouchMove = (e: TouchEvent) => {
-		if (phase === "dragging" && e.cancelable) e.preventDefault();
+		if (!e.cancelable || phase === "idle") return;
+		if (phase === "pending") {
+			const t = e.touches.length === 1 ? e.touches[0] : null;
+			if (!t || Math.hypot(t.clientX - startX, t.clientY - startY) > SLOP_PX) return;
+		}
+		e.preventDefault();
 	};
 
 	const onClick = (e: MouseEvent) => {
@@ -121,20 +156,12 @@ export function attachHoldDrag(el: HTMLElement, h: HoldDragHandlers): () => void
 	const onContextMenu = (e: Event) => e.preventDefault();
 
 	el.addEventListener("pointerdown", onDown);
-	el.addEventListener("pointermove", onMove);
-	el.addEventListener("pointerup", onUp);
-	el.addEventListener("pointercancel", onCancel);
-	el.addEventListener("lostpointercapture", onCancel);
 	el.addEventListener("touchmove", onTouchMove, { passive: false });
 	el.addEventListener("click", onClick);
 	el.addEventListener("contextmenu", onContextMenu);
 	return () => {
 		toIdle();
 		el.removeEventListener("pointerdown", onDown);
-		el.removeEventListener("pointermove", onMove);
-		el.removeEventListener("pointerup", onUp);
-		el.removeEventListener("pointercancel", onCancel);
-		el.removeEventListener("lostpointercapture", onCancel);
 		el.removeEventListener("touchmove", onTouchMove);
 		el.removeEventListener("click", onClick);
 		el.removeEventListener("contextmenu", onContextMenu);

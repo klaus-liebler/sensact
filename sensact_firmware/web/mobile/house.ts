@@ -67,6 +67,12 @@ const FLOORS: Array<{ key: string; name: string; short: string }> = [
 	{ key: "LX", name: "Außen", short: "Außen" },
 ];
 
+// Reihenfolge der Räume je Stockwerk (Raumkürzel aus dem App-Namen, z. B. LVNG = Wohnen). Die hier
+// genannten Räume kommen zuerst, in dieser Reihenfolge; alle übrigen folgen alphabetisch nach Anzeigenamen.
+export const ROOM_ORDER: Record<string, string[]> = {
+	L1: ["LVNG"],
+};
+
 /** Stockwerk, das beim ersten Öffnen gezeigt wird. */
 export const DEFAULT_FLOOR = "L1";
 
@@ -92,7 +98,16 @@ export function buildFloors(devices: DeviceInfo[], roomName: (room: string, leve
 		.map((k) => ({ key: k, name: k, short: k }));
 	return [...known, ...unknown].map((f) => ({
 		...f,
-		// Räume alphabetisch nach Anzeigenamen; die Geräte darin in der Reihenfolge des Hausmodells
-		rooms: [...byFloor.get(f.key)!.values()].sort((a, b) => a.name.localeCompare(b.name, "de")),
+		// Räume nach ROOM_ORDER, sonst alphabetisch nach Anzeigenamen; die Geräte darin in der Reihenfolge des Hausmodells
+		rooms: sortRooms(f.key, [...byFloor.get(f.key)!.entries()]),
 	}));
+}
+
+function sortRooms(level: string, rooms: Array<[string, Room]>): Room[] {
+	const order = ROOM_ORDER[level] ?? [];
+	const rank = (key: string) => {
+		const i = order.indexOf(key);
+		return i >= 0 ? i : order.length;
+	};
+	return rooms.sort(([ka, a], [kb, b]) => rank(ka) - rank(kb) || a.name.localeCompare(b.name, "de")).map(([, r]) => r);
 }

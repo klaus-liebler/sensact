@@ -227,7 +227,8 @@ export class SensactMobileElement extends HTMLElement {
 		const W = 64;
 		// Skala so legen, dass der Griff unter dem Finger startet und ihm 1:1 folgt; nur am Bildrand verschoben
 		let top = fingerY - (1 - value) * RANGE_PX;
-		top = Math.max(12, Math.min(vh - RANGE_PX - 12, top));
+		// Rand so groß, dass auch der Griff (52 px) an beiden Enden ganz sichtbar bleibt
+		top = Math.max(34, Math.min(vh - RANGE_PX - 34, top));
 		const cx = r.left + r.width / 2;
 		const left = Math.max(8, Math.min(window.innerWidth - W - 8, cx - W / 2));
 		this.overlay = { device: d, kind, value, top, left, labelLeft: cx > window.innerWidth / 2 };
