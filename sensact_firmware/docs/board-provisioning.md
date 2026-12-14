@@ -20,7 +20,7 @@ prüfen/aktualisieren.
 
 `board_info.json`-Schema (`BoardRecord`) – generischer, projektübergreifender Teil
 des Board-Zustands (Backing für `IBuildContext.WebAdminPassword`/`BoardSettings`,
-s. `dotnet_libs/firmware_builder_common`). Epoch-Zeitstempel in Sekunden,
+s. `rto5s/tools/builder/firmware_builder_common`). Epoch-Zeitstempel in Sekunden,
 camelCase-Feldnamen:
 
 ```json

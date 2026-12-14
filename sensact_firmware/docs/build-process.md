@@ -198,7 +198,7 @@ Verbindungen.
   Builder-Aufrufe bis `BuildFirmware`/`FlashFirmware` in PowerShell oder `cmd.exe`
   ausführen.
 - **`Konnte Repo-Wurzel nicht finden`**: `FindRootDir()` (gemeinsame Bibliothek
-  `dotnet_libs/firmware_builder_common`, `BuildContextPaths.cs`) sucht vom Builder-Ausgabeordner
+  `rto5s/tools/builder/firmware_builder_common`, `BuildContextPaths.cs`) sucht vom Builder-Ausgabeordner
   aufwärts das Verzeichnis, dessen `builder/` ein `*.csproj` enthält (oder, wie früher, neben einer
   `CMakeLists.txt` liegt). Das ESP-IDF-Projekt selbst liegt in `esp32_firmware/`
   (`SensactBuildContext.IdfProjectDir`).
