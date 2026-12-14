@@ -32,7 +32,7 @@
     "vite": "^6.0.11"
   },
   "devDependencies": {
-    "@klaus-liebler/vite-firmware-single-file": "file:../../../npm-packages/@klaus-liebler/vite-firmware-single-file",
+    "@rto5s/vite-firmware-single-file": "file:../../../rto5s/web/packages/vite-firmware-single-file",
     "@klaus-liebler/websocket_file_testserver": "file:../../../npm-packages/@klaus-liebler/websocket_file_testserver",
     "@types/ws": "^8.18.1",
     "rollup-plugin-visualizer": "^7.0.0",
