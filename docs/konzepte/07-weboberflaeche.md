@@ -9,7 +9,7 @@ Diagnose (Ein-/Ausgänge, CAN, Log) und der Wartung (Paket, Firmware, WLAN).
 
 ```mermaid
 flowchart TB
-    subgraph Shell["Anwendungs-Shell @rto5s/ui-shell (gemeinsam mit factory_in_a_box, labathome)"]
+    subgraph Shell["Anwendungs-Shell @klaus-liebler/ui-shell (gemeinsam mit factory_in_a_box, labathome)"]
         TL["Titelleiste: Verbindung, Glocke (Warnungen/Fehler), Hell/Dunkel, Vollbild, Benutzer"]
         RB["Arbeitsbereich-Umschalter + Ribbon"]
         SL["Statusleiste: Verbindung, Zustand, Build und Modell"]

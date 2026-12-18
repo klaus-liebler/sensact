@@ -135,7 +135,7 @@ Paket- und Firmware-Upload funktionieren.
 
 ## Weboberfläche
 
-Rahmen ist die Anwendungs-Shell `@rto5s/ui-shell` (Repo `npm-packages`, gemeinsam mit
+Rahmen ist die Anwendungs-Shell `@klaus-liebler/ui-shell` (Repo `npm-packages`, gemeinsam mit
 factory_in_a_box und labathome): Titelleiste (Verbindung, Glocke für Warnungen/Fehler im
 Firmware-Log, Vollbild, Benutzer/Abmelden), Arbeitsbereich-Umschalter mit Ribbon,
 Statusleiste (Verbindung, Zustand des Arbeitsbereichs, Build/Modell). sensact nutzt das dunkle

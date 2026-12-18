@@ -98,7 +98,7 @@ Zurzeit keine.
 ### 2026-11-17 (6) – Weboberfläche: Anwendungs-Shell aus factory_in_a_box, Firmware-Log
 
 - Shell (Titelleiste, Arbeitsbereich-Umschalter mit Ribbon, Statusleiste, Hell/Dunkel, Vollbild) als
-  gemeinsames Paket `@rto5s/ui-shell` nach `npm-packages` verschoben; factory_in_a_box nutzt es
+  gemeinsames Paket `@klaus-liebler/ui-shell` nach `npm-packages` verschoben; factory_in_a_box nutzt es
   von dort. `AppController` (web-components) baut sensact und labathome darauf auf: jeder ScreenController
   ist ein Arbeitsbereich, Startseite mit Kacheln, Benutzer/Abmelden in der Titelleiste, Build und Modell in
   der Statusleiste. Altes Grid-Layout und Google-Font entfernt.
